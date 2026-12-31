@@ -1,0 +1,38 @@
+name: runtime-native
+on:
+  pull_request:
+    paths:
+      - 'bridge/runtime.py'
+      - 'bridge/cli.py'
+      - 'bridge/render.py'
+      - 'bridge/runtime_trust.py'
+      - 'scripts/runtime_smoke.py'
+      - '.github/workflows/runtime-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: runtime-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Install and launch official pinned native runtimes (no auth)
+        env:
+          AOK_CI_RELEASE_METADATA_TOKEN: ${{ github.token }}
+        run: uv run --frozen python scripts/runtime_smoke.py --evidence runtime-evidence.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runtime-native-${{ runner.os }}
+          path: runtime-evidence.json
+          if-no-files-found: warn

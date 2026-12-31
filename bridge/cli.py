@@ -20,10 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from . import install, orchestrator, osutil
-from . import platforms
-from .accounts import (CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env, capture_env_secrets,
+from . import platforms, runtime, runtime_trust
+from .accounts import (Account, CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env, capture_env_secrets,
                        delete_credential_file, global_auth_fingerprint, keychain_available,
-                       global_claude_identity, global_login_marker, keychain, keychain_account,
+                       global_claude_identity, global_login_marker, keychain, keychain_account, keychain_executable,
                        load_registry, login_argv, login_status,
                        pick_account, register, resolve_profile, shell_use,
                        store_credential_file, unregister)
@@ -52,7 +52,7 @@ def _server_entry() -> dict[str, Any]:
 
 
 # Commands a person reads: a table in a terminal, JSON with --json or through a pipe.
-VIEWS = {"account-list": "accounts_view", "health": "health_view", "agents": "agents_view",
+VIEWS = {"doctor": "doctor_view", "account-list": "accounts_view", "health": "health_view", "agents": "agents_view",
          "list": "tasks_view", "tasks": "projects_view", "usage": "usage_view",
          "config-check": "config_view", "config-migrate": "migrate_view",
          "project-account-add": "account_added_view", "config-set": "config_change_view",
@@ -107,10 +107,14 @@ def _pick(args: argparse.Namespace, known: dict[str, str]) -> str:
 
 def _login(cfg: Any, acc: Any, device_auth: bool, api_key: bool = False) -> Any:
     """Run the provider's own login inside the account's home; refuse if the global one moved."""
+    project_root = None
+    with contextlib.suppress(RuntimeError):
+        project_root = find_root()
+    if api_key and (acc.provider != "openai" or acc.home is None):
+        raise ValueError("--with-api-key is for an openai account with its own home")
+    argv = login_argv(cfg, acc, device_auth, api_key, root=project_root)
     key = None
     if api_key:
-        if acc.provider != "openai" or acc.home is None:
-            raise ValueError("--with-api-key is for an openai account with its own home")
         # Typed here and piped to codex: never on a command line, in the env or in a log.
         key = getpass.getpass("OpenAI API key (not echoed): ").strip()
         if not key.startswith("sk-"):
@@ -118,7 +122,7 @@ def _login(cfg: Any, acc: Any, device_auth: bool, api_key: bool = False) -> Any:
     if acc.home is not None:
         acc.home.mkdir(mode=0o700, parents=True, exist_ok=True)
     markers = {"openai": lambda: global_auth_fingerprint(),
-               "anthropic": lambda: global_claude_identity(cfg),
+               "anthropic": lambda: global_claude_identity(cfg, root=project_root),
                "google": lambda: global_login_marker(cfg, "google")}
     marker = markers.get(acc.provider) if acc.home is not None else None
     if acc.provider == "google":
@@ -126,13 +130,13 @@ def _login(cfg: Any, acc: Any, device_auth: bool, api_key: bool = False) -> Any:
               file=sys.stderr)
     before = marker() if marker else None
     try:
-        subprocess.run(login_argv(cfg, acc, device_auth, api_key), env=account_env(acc, os.environ),
-                       check=False, input=key, text=True)
+        subprocess.run(argv, env=account_env(acc, runtime_trust.probe_env(os.environ, root=project_root)),
+                       cwd=Path.home(), check=False, input=key, text=True)
     finally:
         if marker and marker() != before:
             print("ERROR: global auth was modified", file=sys.stderr)
             raise SystemExit(3)
-    return login_status(cfg, acc)
+    return login_status(cfg, acc, root=project_root, allow_credential_probe=True)
 
 
 def _providers(orch: Any) -> dict[str, str]:
@@ -150,7 +154,7 @@ def _set_token(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError(f"account {name} needs `credential: file` (or `credential: keychain` "
                          f"on macOS) in {orchestrator.account_owner(orch, name)}")
     if acc.credential == "file":
-        return _set_file_token(args, cfg, acc)
+        return _set_file_token(args, cfg, acc, root=root)
     if not keychain_available():
         raise ValueError("the macOS Keychain is not available on this host: set `credential: "
                          f"file` for {name} in {orchestrator.account_owner(orch, name)}")
@@ -163,14 +167,18 @@ def _set_token(args: argparse.Namespace) -> dict[str, Any]:
           sep="", file=sys.stderr)
     # -w last: `security` prompts on the terminal itself, so the token never passes through
     # argv or this process.
-    done = subprocess.run(["security", "add-generic-password", "-U", *item,
-                           "-l", f"aok {name}", "-w"], check=False)
+    exe = keychain_executable()
+    if not exe:
+        raise ValueError("system Keychain command is unavailable")
+    done = subprocess.run([exe, "add-generic-password", "-U", *item,
+                           "-l", f"aok {name}", "-w"],
+                          env=runtime_trust.probe_env(os.environ, root=root), check=False)
     if done.returncode != 0:
         raise SystemExit(done.returncode)
-    return {"account": name, "stored": True, "logged_in": login_status(cfg, acc) is True}
+    return {"account": name, "stored": True, "logged_in": login_status(cfg, acc, root=root, allow_credential_probe=True) is True}
 
 
-def _set_file_token(args: argparse.Namespace, cfg: BridgeConfig, acc: Any) -> dict[str, Any]:
+def _set_file_token(args: argparse.Namespace, cfg: BridgeConfig, acc: Any, *, root: Path) -> dict[str, Any]:
     """The value comes from a no-echo prompt or a pipe, never argv, and is checked before it
     replaces the stored one."""
     if args.delete:
@@ -187,7 +195,7 @@ def _set_file_token(args: argparse.Namespace, cfg: BridgeConfig, acc: Any) -> di
         raise ValueError(f"that is not {what}: it must start with {prefix}; nothing was stored")
     path = store_credential_file(acc, value)
     return {"account": acc.name, "stored": True, "file": str(path),
-            "logged_in": login_status(cfg, acc) is True}
+            "logged_in": login_status(cfg, acc, root=root, allow_credential_probe=True) is True}
 
 
 def _managed_paths() -> tuple[Path, Path, Path]:
@@ -781,9 +789,147 @@ def _read_spec(path: str) -> dict[str, Any]:
     return data
 
 
+# Public CLI names are the tools users recognize; internal provider IDs in
+# existing accounts/configuration and immutable runtime receipts do not change.
+PROVIDER_COMMANDS = {spec.command: name for name, spec in runtime.PROVIDERS.items()}
+
+
+def _provider_context() -> tuple[BridgeConfig, Path | None]:
+    root = None
+    with contextlib.suppress(RuntimeError, OSError):
+        root = find_root()
+    return (load_config(root) if root else BridgeConfig()), root
+
+
+def _provider_account(cfg: BridgeConfig, root: Path | None, provider: str,
+                      name: str | None = None, *, create: bool = False) -> Account:
+    command = runtime.PROVIDERS[provider].command
+    desired = name or f"{command}-work"
+    # Never source machine registration/auth homes from inside this checkout.
+    if root is not None and registry_dir().resolve().is_relative_to(root):
+        raise ValueError("provider account registry must be outside the worktree")
+    if root is not None:
+        orch = orchestrator.load(root, cfg)
+        choices = {k: a.provider for k, a in {**orch.catalog, **orch.accounts}.items()}
+        same = {k: v for k, v in choices.items() if v == provider}
+        selected = pick_account(desired, None, same)
+        if selected in same:
+            return resolve_account(orch, cfg, root, selected)
+    registry = load_registry()
+    same = {k: e["provider"] for k, e in registry.items() if e["provider"] == provider}
+    selected = pick_account(desired, None, same)
+    if selected not in same and provider == "opencode" and same and name is None:
+        selected = next(iter(same))
+    if selected in same:
+        return resolve_profile(selected, provider, registry[selected].get("home"), root)
+    if name is not None:
+        raise ValueError(f"unknown {command} account {name!r}")
+    if create:
+        return register(desired, provider)
+    return Account("global", None, provider)
+
+
+def _provider_health(cfg: BridgeConfig, root: Path | None,
+                     provider: str | None = None, *, probe: bool = True) -> list[dict]:
+    rows = runtime.status(cfg, root)
+    rows = [row for row in rows if provider is None or row["provider"] == provider]
+    for row in rows:
+        row["account"] = None
+        if not probe or not row["executable"]:
+            continue
+        try:
+            acc = _provider_account(cfg, root, row["provider"])
+            row["account"] = acc.name
+            # Passive probes must never read/forward checkout-selected credentials.
+            if acc.token_env or acc.credential:
+                row["auth_status"] = "NOT_CHECKED"
+                continue
+            value = login_status(cfg, acc, root=root)
+            row["auth_status"] = ("AUTHENTICATED" if value is True else
+                                  "NOT_AUTHENTICATED" if value is False else "UNKNOWN")
+        except (OSError, ValueError, RuntimeError, TypeError) as exc:
+            row["auth_status"] = "UNKNOWN"
+            row["account_error"] = str(exc)
+    return rows
+
+
+def _provider_update(cfg: BridgeConfig, root: Path | None, provider: str | None) -> dict:
+    platforms.require_execution_host()
+    results = []
+    for row in runtime.status(cfg, root):
+        if provider is not None and row["provider"] != provider:
+            continue
+        name = row["provider"]
+        result = {"provider": row["command"], "source": row["source"]}
+        if row["source"] != "managed":
+            if row.get("error") and row["error"] != "runtime not installed or executable override is not trusted":
+                results.append({**result, "status": "FAILED", "reason": row["error"]})
+                continue
+            results.append({**result, "status": "SKIPPED" if provider is None else "BLOCKED",
+                            "reason": "Not AOK-managed; use the official vendor update/installer.",
+                            "guide": row["install_url"]})
+            continue
+        try:
+            active = runtime.active_runtime(name, root=root)
+            installed = runtime.install_runtime(name, root=root)
+            results.append({**result, "status": "UNCHANGED" if str(active) == installed["path"]
+                            else "UPDATED", "version": installed["version"]})
+        except (OSError, ValueError, RuntimeError) as exc:
+            results.append({**result, "status": "FAILED", "reason": str(exc)})
+    return {"providers": results, "ok": all(r["status"] not in ("FAILED", "BLOCKED") for r in results),
+            "note": "Only already selected AOK-managed packages are updated; no login or model calls."}
+
+
 async def _run(args: argparse.Namespace) -> Any:
     if args.cmd == "doctor":
-        return platforms.capabilities()
+        cfg, root = _provider_context()
+        return platforms.capabilities(_provider_health(cfg, root, probe=not args.no_auth))
+    if args.cmd == "provider":
+        cfg, project_root = _provider_context()
+        command = getattr(args, "provider", None)
+        provider = PROVIDER_COMMANDS.get(command)
+        action = args.provider_cmd
+        if action == "list":
+            return runtime.status(cfg, project_root)
+        if action == "health":
+            return _provider_health(cfg, project_root, provider)
+        if action == "guide":
+            return runtime.guide(provider)
+        if action == "plan":
+            return runtime.release_plan(provider, args.version)
+        if action == "install":
+            if not runtime._platform_asset(provider):
+                if args.version == "latest" and (path := runtime.resolve_provider(cfg, provider, project_root)):
+                    return {"provider": command, "status": "DETECTED", "path": path,
+                            "note": "Already available; vendor-managed, not installed by AOK."}
+                raise ValueError(f"{command} uses its official vendor installer on this host: "
+                                 f"{runtime.PROVIDERS[provider].install_url}; "
+                                 f"then run aok provider auth {command}")
+            return runtime.install_runtime(provider, args.version, root=project_root)
+        if action == "auth":
+            platforms.require_execution_host()
+            if not (sys.stdin.isatty() and sys.stdout.isatty()):
+                raise ValueError("provider auth requires an interactive terminal (human only)")
+            if not runtime.resolve_provider(cfg, provider, project_root):
+                raise ValueError(f"trusted {command} executable missing; run aok provider install {command}")
+            acc = _provider_account(cfg, project_root, provider, args.account, create=True)
+            if acc.home is None and provider != "opencode":
+                raise ValueError("provider auth requires an isolated named account")
+            if acc.token_env or acc.credential:
+                raise ValueError("use aok account-set-token or account-verify for credential-backed accounts")
+            logged_in = (login_status(cfg, acc, root=project_root) is True or
+                         _login(cfg, acc, args.device_auth))
+            return {"provider": command, "account": acc.name, "logged_in": logged_in,
+                    "ok": logged_in is True}
+        if action == "update":
+            return _provider_update(cfg, project_root, provider)
+        if action == "use":
+            return runtime.use_runtime(provider, args.version, root=project_root)
+        if action == "adopt":
+            return runtime_trust.adopt_binary(provider, Path(args.path), root=project_root)
+        if action == "forget":
+            return {"provider": command, "forgotten": runtime_trust.clear_adoption(
+                provider, root=project_root)}
     if args.cmd == "integrations":
         from .integrations import describe_integrations, export_integration
         if args.integration_cmd == "list":
@@ -918,7 +1064,10 @@ async def _run(args: argparse.Namespace) -> Any:
         acc = register(args.name, args.provider, args.home)
         print(f"registered {acc.name} ({acc.provider}) at {acc.home or 'its global login'}")
         cfg = _config_here()
-        logged_in = login_status(cfg, acc) is True or _login(cfg, acc, args.device_auth)
+        project_root = None
+        with contextlib.suppress(RuntimeError):
+            project_root = find_root()
+        logged_in = login_status(cfg, acc, root=project_root) is True or _login(cfg, acc, args.device_auth)
         return {"account": acc.name, "provider": acc.provider, "logged_in": logged_in}
     if args.cmd == "account-remove":
         name = _pick(args, {k: e["provider"] for k, e in load_registry().items()})
@@ -1048,6 +1197,38 @@ def main(argv: list[str] | None = None) -> None:
     web.add_argument("--read-only", action="store_true", help="view only: no actions from the page")
     sub.add_parser("serve", help="run the MCP stdio server")
     sub.add_parser("doctor", help="report host capabilities and execution prerequisites (no project or login required)")
+    sub.choices["doctor"].add_argument("--no-auth", action="store_true",
+                                        help="discover tools without provider login-status probes")
+    providers = sub.add_parser("provider", help="discover, install, authenticate and update AI providers")
+    rt = providers.add_subparsers(dest="provider_cmd", required=True)
+    choices = sorted(PROVIDER_COMMANDS)
+    rt.add_parser("list", help="show local provider installations without login or network")
+    health = rt.add_parser("health", help="check trusted provider authentication (no model calls)")
+    health.add_argument("provider", nargs="?", choices=choices)
+    for name in ("list", "health"):
+        rt.choices[name].add_argument("--json", action="store_true", help="print JSON")
+    guide = rt.add_parser("guide", help="show the selected provider's official onboarding steps")
+    guide.add_argument("provider", choices=choices)
+    for action, helptext in (
+            ("plan", "resolve an official stable release and checksum without installing"),
+            ("install", "install a verified native package or identify the official vendor installer")):
+        op = rt.add_parser(action, help=helptext)
+        op.add_argument("provider", choices=choices)
+        op.add_argument("--version", default="latest", help="stable release tag, or latest")
+    auth = rt.add_parser("auth", help="sign in with the provider's own interactive login")
+    auth.add_argument("provider", choices=choices)
+    auth.add_argument("--account", help="existing project or machine account (default: <provider>-work)")
+    auth.add_argument("--device-auth", action="store_true", help="device or no-browser login where supported")
+    update = rt.add_parser("update", help="update only already selected AOK-managed providers")
+    update.add_argument("provider", nargs="?", choices=choices)
+    use = rt.add_parser("use", help="activate an already installed version; does not delete or download")
+    use.add_argument("provider", choices=choices)
+    use.add_argument("version")
+    adopt = rt.add_parser("adopt", help="explicitly pin an existing absolute external executable")
+    adopt.add_argument("provider", choices=choices)
+    adopt.add_argument("path")
+    forget = rt.add_parser("forget", help="forget an external pin; never delete its binary")
+    forget.add_argument("provider", choices=choices)
     integrations = sub.add_parser("integrations", help="describe or export AI tool adapters without modifying global settings")
     integration_sub = integrations.add_subparsers(dest="integration_cmd", required=True)
     integration_sub.add_parser("list", help="list supported host configuration formats and verification boundaries")
@@ -1263,11 +1444,13 @@ def main(argv: list[str] | None = None) -> None:
         if not _signalled:
             raise
         raise SystemExit(128 + _signalled[0]) from None
-    except (ValueError, KeyError, RuntimeError) as e:
+    except (ValueError, KeyError, RuntimeError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         raise SystemExit(1) from e
     if out is not None:
         view = VIEWS.get(args.cmd)
+        if args.cmd == "provider" and args.provider_cmd in ("list", "health"):
+            view = "provider_view"
         if view and not getattr(args, "json", False) and sys.stdout.isatty():
             from rich.console import Console
 
@@ -1291,6 +1474,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(1)
     if _signalled:
         raise SystemExit(128 + _signalled[0])  # the run was stopped; its task is PAUSED
+    if args.cmd == "provider" and args.provider_cmd in ("auth", "update") and not out["ok"]:
+        raise SystemExit(1)
     if args.cmd in ("health", "config-check", "account-verify") and not out["ok"]:
         raise SystemExit(1)  # scripts and CI can gate on both
 

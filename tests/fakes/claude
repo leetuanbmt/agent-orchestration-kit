@@ -36,6 +36,14 @@ if argv[:1] == ["--version"]:
 if argv[:2] == ["auth", "status"]:
     print(json.dumps({"loggedIn": logged_in, "authMethod": "fake"}))
     sys.exit(0)
+if argv[:2] == ["auth", "login"]:
+    if not config_dir:
+        sys.exit("fixture refuses global login")
+    target = Path(config_dir) / ".credentials.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("{}")
+    print("Signed in (fixture)")
+    sys.exit(0)
 
 state = Path(os.environ["FAKE_CLAUDE_DIR"])
 state.mkdir(parents=True, exist_ok=True)

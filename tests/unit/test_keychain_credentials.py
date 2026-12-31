@@ -31,6 +31,12 @@ def fake_security(tmp_path, monkeypatch, fake_codex):
     # The fake stands in for the macOS Keychain on every host, Linux CI included.
     monkeypatch.setattr(accounts, "keychain_available", lambda: True)
     monkeypatch.setattr(cli, "keychain_available", lambda: True)
+    monkeypatch.setattr(accounts, "keychain_executable", lambda: str(exe))
+    monkeypatch.setattr(cli, "keychain_executable", lambda: str(exe))
+    # Test instrumentation only; production allowlist must not carry this variable.
+    original_probe = accounts.runtime_trust.probe_env
+    monkeypatch.setattr(accounts.runtime_trust, "probe_env",
+                        lambda env, **kw: {**original_probe(env, **kw), "FAKE_SECURITY_DIR": str(state)})
     return state
 
 
@@ -129,7 +135,7 @@ def test_set_token_prompts_and_deletes(fake_security, fake_claude, tmp_path, mon
     real = subprocess.run
 
     def typed(argv, *a, **k):  # stands in for the human typing at security's TTY prompt
-        if argv[:2] == ["security", "add-generic-password"]:
+        if os.path.basename(argv[0]) == "security" and argv[1] == "add-generic-password":
             k["input"], k["text"] = TOKEN_A + "\n", True
         return real(argv, *a, **k)
 

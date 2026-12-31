@@ -45,7 +45,15 @@ def test_home_discovery(tmp_path, monkeypatch, fake_codex, failure):
     if failure in ("json", "schema"):
         monkeypatch.setenv("FAKE_CODEX_SWITCH_HOMES", "bad" if failure == "json" else "{}")
     cfg = BridgeConfig(accounts={"alias": {"codex_home": rows[0]["codex_home"]}})
-    switch = discover(cfg, tmp_path / "project")["codex_switch"]
+    project = tmp_path / "project"
+    project.mkdir()
+    # The fake CLI receives only its synthetic protocol controls, never the
+    # real ambient environment through the production security boundary.
+    from bridge import runtime_trust
+    original = runtime_trust.probe_env
+    monkeypatch.setattr(runtime_trust, "probe_env", lambda env, **kw: {
+        **original(env, **kw), **{k: v for k, v in env.items() if k.startswith("FAKE_CODEX_SWITCH_")}})
+    switch = discover(cfg, project)["codex_switch"]
     if failure:
         assert switch["homes"] == []
         assert switch["homes_error"]

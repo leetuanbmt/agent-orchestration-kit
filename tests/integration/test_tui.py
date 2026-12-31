@@ -144,9 +144,9 @@ def test_account_rows() -> None:
 # @pt.legacy none
 def test_tui_account_actions(make_orch, monkeypatch) -> None:
     monkeypatch.setattr("bridge.accounts.codex_switch_profiles",
-                        lambda: {"installed": False, "profiles": []})
+                        lambda root=None: {"installed": False, "profiles": []})
     monkeypatch.setattr("bridge.accounts.claude_switch_profiles",
-                        lambda: {"installed": False, "profiles": []})
+                        lambda root=None: {"installed": False, "profiles": []})
     b = make_orch("""
 accounts:
   cx: {provider: openai, home: {home}/cx}

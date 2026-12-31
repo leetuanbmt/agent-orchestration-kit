@@ -79,8 +79,8 @@ def test_config_init_writes_both_files(tmp_path, monkeypatch, capsys):
 
     init(None)
     names = [line.split()[0] for line in capsys.readouterr().out.splitlines() if line.strip()]
-    assert names[:6] == sorted(p.stem for p in EXAMPLES.glob("*.yaml")
-                               if not p.name.endswith(".accounts.yaml"))
+    expected = sorted(p.stem for p in EXAMPLES.glob("*.yaml") if not p.name.endswith(".accounts.yaml"))
+    assert names[:len(expected)] == expected
     assert not any(n.endswith(".accounts") for n in names)
     init()
     assert orch.read_text() == (EXAMPLES / "single-agent.yaml").read_text()
@@ -298,7 +298,7 @@ def test_slots(tmp_path):
 # @pt.target bridge.cli._run, bridge.accounts.global_claude_identity
 # @pt.method unit
 # @pt.legacy none
-def test_claude_login(tmp_path, monkeypatch):
+def test_claude_login(tmp_path, monkeypatch, fake_claude):
     import asyncio
     from unittest.mock import Mock
 
@@ -310,16 +310,17 @@ def test_claude_login(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "load_config", lambda root: BridgeConfig())
     monkeypatch.setattr(cli.sys, "stdin", Mock(isatty=lambda: True))
     monkeypatch.setattr(cli.sys, "stdout", Mock(isatty=lambda: True))
-    monkeypatch.setattr(cli, "login_status", lambda cfg, acc: True)
+    monkeypatch.setattr(cli, "login_status", lambda cfg, acc, **kw: True)
     runner = Mock()
     monkeypatch.setattr(cli.subprocess, "run", runner)
     args = cli.argparse.Namespace(cmd="account-login", name="cl", device_auth=False)
-    monkeypatch.setattr(cli, "global_claude_identity", lambda cfg: "same")
+    monkeypatch.setattr(cli, "global_claude_identity", lambda cfg, **kw: "same")
     assert asyncio.run(cli._run(args)) is True
-    assert runner.call_args.args[0] == ["claude", "auth", "login"]
+    assert Path(runner.call_args.args[0][0]).name == "claude"
+    assert runner.call_args.args[0][1:] == ["auth", "login"]
     assert runner.call_args.kwargs["env"]["CLAUDE_CONFIG_DIR"] == str(home.resolve())
     identities = iter(["before", "after"])
-    monkeypatch.setattr(cli, "global_claude_identity", lambda cfg: next(identities))
+    monkeypatch.setattr(cli, "global_claude_identity", lambda cfg, **kw: next(identities))
     with pytest.raises(SystemExit) as stop:
         asyncio.run(cli._run(args))
     assert stop.value.code == 3

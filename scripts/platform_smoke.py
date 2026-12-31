@@ -153,7 +153,14 @@ def main() -> None:
         evidence["checks"]["candidate_wheel_idempotent_init"] = "PASS"
         if legacy_error is None:
             evidence["checks"]["wheel_upgrade_idempotent_init"] = "PASS"
-        doctor = json.loads(cli("doctor"))
+        doctor = json.loads(cli("doctor", "--no-auth"))
+        runtimes = json.loads(cli("provider", "list"))
+        assert {r["provider"] for r in runtimes} == {"openai", "anthropic", "google", "opencode"}
+        assert {r["command"] for r in runtimes} == {"codex", "claude", "agy", "opencode"}
+        assert all(r["auth_status"] == "NOT_CHECKED" for r in runtimes)
+        if doctor["mode"] == "observer":
+            assert not any(r["managed_install_supported"] for r in runtimes)
+        evidence["checks"]["runtime_inventory_no_login"] = "PASS"
         exported = work / "adapter-pack"
         cli("integrations","export","generic",str(exported),"--project",str(project))
         assert (exported/".agents/skills/agent-orchestration/SKILL.md").is_file()

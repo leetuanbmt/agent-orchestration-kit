@@ -45,7 +45,7 @@ def test_verification_ignores_env_allow(repo: Path, monkeypatch) -> None:
         "python3", "-c",
         f"import os,sys; sys.exit(0 if os.environ.get('{name}') == 'synthetic-value' else 3)",
     ])
-    monkeypatch.setattr(agent, "available", lambda: "python3")
+    monkeypatch.setattr(agent, "available", lambda: shutil.which("python3"))
     monkeypatch.setattr(agent, "finish", lambda res, tmp, ctx: True)
     req = RunRequest(prompt="", account=Account("default", None),
                      sandbox="read-only", timeout_s=10)

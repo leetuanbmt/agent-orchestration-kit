@@ -282,6 +282,22 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
 
 <img alt="Dashboard điều phối với tác vụ cần xử lý, đang chạy và quota tài khoản" src="docs/images/web-overview-light.png" width="900">
 
+## Chọn runtime provider
+
+`aok doctor` hiển thị trạng thái phần lõi, Git, provider, MCP và sandbox. Chỉ cài provider cần dùng: `aok provider list` và `aok provider guide <provider>`.
+Codex/OpenCode có cài đặt gói native được xác minh: `aok provider install codex` hoặc `aok provider install opencode`; không cần Node/npm.
+Claude Code/AGY dùng installer/login chính thức; `aok provider adopt <provider> <đường-dẫn-tuyệt-đối>` để pin binary ngoài PATH.
+Dùng `aok config-init single-agent` cho Codex hoặc `aok config-init single-claude` cho Claude (write opt-in, Bash tắt).
+`aok provider auth claude` / `aok provider auth codex` đăng nhập chính thức vào account được chọn; `aok provider health` kiểm tra xác thực, `aok provider update` chỉ cập nhật gói AOK đã quản lý.
+`aok provider plan` chỉ xem release/checksum; `install` là thao tác rõ ràng, không tự update/login; `use` chuyển về version đã cài; `forget` chỉ xóa pin, không xóa binary.
+Ảnh dưới đây được chụp từ AOK đã cài đặt với tài khoản fixture; không phải bằng chứng xác thực tài khoản thật hay thực thi model thật.
+
+<img alt="aok doctor: host, xác thực provider, MCP cục bộ và sandbox" src="docs/images/cli-doctor.svg" width="800">
+<img alt="aok provider list" src="docs/images/cli-provider.svg" width="800">
+<img alt="aok provider health" src="docs/images/cli-provider-health.svg" width="800">
+
+Auth/subscription/API billing và native inference là các gate riêng.
+
 ## Cấu hình
 
 Ba file tùy chọn trong thư mục `.ai/` của project, mỗi cài đặt chỉ có một file sở hữu:
@@ -597,7 +613,7 @@ aok tasks         # task của mọi project và worktree trên máy
 
 Ảnh chụp màn hình lấy từ một lượt chạy end-to-end của tool đã cài trên dữ liệu giả (agent CLI
 giả, `HOME` mới, một project demo). Tạo lại bằng
-`"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images`.
+`"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. Cài Node và Playwright đúng phiên bản CI để chụp Web. Demo dùng fixture trong project tạm; trạng thái account trên Web là trạng thái routing đã ghi nhận, không phải kết quả xác thực trực tiếp.
 
 ### Dashboard web
 
@@ -634,7 +650,7 @@ trên màn hình. Theme sáng, tối hoặc theo hệ thống và tiếng Anh ho
 luôn có ký hiệu và nhãn, không chỉ dựa vào màu. Quy tắc thiết kế và các bước kiểm tra accessibility
 nằm trong [docs/design/web-dashboard.md](docs/design/web-dashboard.md) (chỉ có bản tiếng Anh).
 
-<img alt="View Tài khoản với theme tối: chuyển dự phòng đang bật, cửa sổ quota và trạng thái tài khoản" src="docs/images/web-accounts-dark.png" width="900">
+<img alt="View Tài khoản với theme tối: quota và trạng thái routing đã ghi nhận" src="docs/images/web-accounts-dark.png" width="900">
 
 <img alt="Ngăn chi tiết task với thanh vòng đời, bước tiếp theo và bằng chứng xác minh trước khi duyệt" src="docs/images/web-drawer-light.png" width="640"> <img alt="Trang tổng quan trên điện thoại với nút menu" src="docs/images/web-mobile-light.png" width="240">
 

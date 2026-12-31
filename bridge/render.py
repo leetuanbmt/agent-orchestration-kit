@@ -447,3 +447,50 @@ def tasks_view(tasks: list[dict[str, Any]], now: float | None = None,
                       *cells, (t["objective"].splitlines() or [""])[0])
     hints = [hint for t in tasks if (hint := _next_for(t))]
     return Group(*([head] if head else []), table, *_steps(hints, "● needs you:"))
+
+
+def _provider_mark(row: dict[str, Any]) -> tuple[str, str]:
+    if not row["executable"]:
+        return "Not installed / untrusted", "yellow"
+    status = row["auth_status"]
+    return {"AUTHENTICATED": ("Authenticated", "green"),
+            "NOT_AUTHENTICATED": ("Not authenticated", "yellow"),
+            "UNKNOWN": ("Auth unknown", "yellow")}.get(status, ("Detected", "cyan"))
+
+
+def provider_view(rows: list[dict[str, Any]]) -> Group:
+    table = Table("Provider", "Status", "Source", "Account", title="AI providers",
+                  title_justify="left")
+    for row in rows:
+        mark, color = _provider_mark(row)
+        table.add_row(row["label"], Text(mark, style=color), row["source"],
+                      row.get("account") or "-")
+    return Group(table, Text("Optional providers can be absent. Authentication does not verify live inference.",
+                             style="dim"))
+
+
+def doctor_view(data: dict[str, Any]) -> Group:
+    from rich.panel import Panel
+
+    table = Table.grid(expand=True, padding=(0, 2))
+    table.add_column(ratio=1)
+    table.add_column(justify="right")
+    table.add_row("Core runtime", Text(f"Python {data['python']}", style="green"))
+    table.add_row("Git", Text("Detected" if data["git"] else "Not installed",
+                              style="green" if data["git"] else "yellow"))
+    for row in data["runtimes"]:
+        mark, color = _provider_mark(row)
+        account = row.get("account")
+        table.add_row(row["label"] + (f" ({account})" if account else ""), Text(mark, style=color))
+    table.add_row("MCP (local stdio)", Text(data["capabilities"]["mcp_stdio"].replace("_", " ").title(),
+                                            style="cyan"))
+    table.add_row("Execution sandbox", Text(data["verification_backend"] or "Unavailable",
+                                             style="green" if data["verification_backend"] else "yellow"))
+    summary = Text(f"Host: {data['host']} · {data['mode']}\n", style="bold")
+    if data["execution_block_reason"]:
+        summary.append(data["execution_block_reason"] + "\n", style="yellow")
+    authenticated = sum(row["auth_status"] == "AUTHENTICATED" for row in data["runtimes"])
+    summary.append(f"{authenticated}/{len(data['runtimes'])} providers authenticated (optional)\n", style="dim")
+    summary.append("Optional tools are not required; detected ≠ verified.\n"
+                   "Next: aok provider list · aok provider auth <provider> · aok health", style="dim")
+    return Group(Panel(table, title="aok doctor", title_align="left", width=88), summary)

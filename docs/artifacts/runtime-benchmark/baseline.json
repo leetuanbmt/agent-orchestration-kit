@@ -1,0 +1,4136 @@
+{
+  "git_commit": "2a582a27aa8ec09feafeced2e07d7eac50fd3eff",
+  "kernel": "6.18.64",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "machine": "x86_64",
+  "cpu_count": 9,
+  "deps": {
+    "mcp": "2.3.0",
+    "pyyaml": "6.0.3",
+    "textual": "8.2.8",
+    "pydantic": "2.14.1"
+  },
+  "fixture": "101 tracked Python files, single deterministic checked task, real runtime, fake providers",
+  "repeat_runs": 3,
+  "polls": 6,
+  "summary": [
+    {
+      "accounts": 1,
+      "operation": "doctor",
+      "samples": 18,
+      "median_wall_ms": 0.2063510000880342,
+      "median_self_cpu_ms": 0.20800000000001373,
+      "median_children_cpu_ms": 0.0,
+      "median_self_peak_rss_kib": 35524.0,
+      "median_largest_child_peak_rss_kib": 35524.0,
+      "median_direct_child_spawns": 0.0,
+      "spawns_per_sample": {}
+    },
+    {
+      "accounts": 1,
+      "operation": "health",
+      "samples": 18,
+      "median_wall_ms": 86.00511899931007,
+      "median_self_cpu_ms": 3.6035000000000093,
+      "median_children_cpu_ms": 81.81599999999997,
+      "median_self_peak_rss_kib": 35524.0,
+      "median_largest_child_peak_rss_kib": 35524.0,
+      "median_direct_child_spawns": 4.0,
+      "spawns_per_sample": {
+        "codex --version": 2,
+        "codex login": 1,
+        "git status": 1
+      }
+    },
+    {
+      "accounts": 1,
+      "operation": "account_list",
+      "samples": 18,
+      "median_wall_ms": 28.62171550077619,
+      "median_self_cpu_ms": 1.6479999999999828,
+      "median_children_cpu_ms": 26.97749999999996,
+      "median_self_peak_rss_kib": 35524.0,
+      "median_largest_child_peak_rss_kib": 35524.0,
+      "median_direct_child_spawns": 1.0,
+      "spawns_per_sample": {
+        "codex login": 1
+      }
+    },
+    {
+      "accounts": 1,
+      "operation": "agents",
+      "samples": 18,
+      "median_wall_ms": 27.40579999954207,
+      "median_self_cpu_ms": 1.3955000000000077,
+      "median_children_cpu_ms": 26.123499999999968,
+      "median_self_peak_rss_kib": 35524.0,
+      "median_largest_child_peak_rss_kib": 35524.0,
+      "median_direct_child_spawns": 1.0,
+      "spawns_per_sample": {
+        "codex login": 1
+      }
+    },
+    {
+      "accounts": 1,
+      "operation": "paired_list_accounts_agents",
+      "samples": 18,
+      "median_wall_ms": 27.911016000871314,
+      "median_self_cpu_ms": 2.558999999999992,
+      "median_children_cpu_ms": 25.198000000000054,
+      "median_self_peak_rss_kib": 35524.0,
+      "median_largest_child_peak_rss_kib": 35524.0,
+      "median_direct_child_spawns": 1.0,
+      "spawns_per_sample": {
+        "codex login": 1
+      }
+    },
+    {
+      "accounts": 1,
+      "operation": "task_lifecycle",
+      "samples": 3,
+      "median_wall_ms": 167.11988200404448,
+      "median_self_cpu_ms": 68.38,
+      "median_children_cpu_ms": 101.68700000000008,
+      "median_self_peak_rss_kib": 36552,
+      "median_largest_child_peak_rss_kib": 36552,
+      "median_direct_child_spawns": 41,
+      "spawns_per_sample": {
+        "git ls-files": 13,
+        "git config": 5,
+        "git rev-parse": 12,
+        "git other": 4,
+        "git write-tree": 2,
+        "codex exec": 1,
+        "git diff": 3,
+        "python3": 1
+      }
+    },
+    {
+      "accounts": 4,
+      "operation": "doctor",
+      "samples": 18,
+      "median_wall_ms": 0.167271002283087,
+      "median_self_cpu_ms": 0.16900000000000248,
+      "median_children_cpu_ms": 0.0,
+      "median_self_peak_rss_kib": 35484.0,
+      "median_largest_child_peak_rss_kib": 35484.0,
+      "median_direct_child_spawns": 0.0,
+      "spawns_per_sample": {}
+    },
+    {
+      "accounts": 4,
+      "operation": "health",
+      "samples": 18,
+      "median_wall_ms": 148.6534514951927,
+      "median_self_cpu_ms": 5.616499999999997,
+      "median_children_cpu_ms": 142.81050000000002,
+      "median_self_peak_rss_kib": 35484.0,
+      "median_largest_child_peak_rss_kib": 35484.0,
+      "median_direct_child_spawns": 7.0,
+      "spawns_per_sample": {
+        "codex --version": 2,
+        "codex login": 1,
+        "agy --version": 1,
+        "claude --version": 1,
+        "opencode --version": 1,
+        "git status": 1
+      }
+    },
+    {
+      "accounts": 4,
+      "operation": "account_list",
+      "samples": 18,
+      "median_wall_ms": 69.29195250268094,
+      "median_self_cpu_ms": 3.512500000000002,
+      "median_children_cpu_ms": 65.8915,
+      "median_self_peak_rss_kib": 35484.0,
+      "median_largest_child_peak_rss_kib": 35484.0,
+      "median_direct_child_spawns": 3.0,
+      "spawns_per_sample": {
+        "codex login": 1,
+        "claude auth": 1,
+        "opencode auth": 1
+      }
+    },
+    {
+      "accounts": 4,
+      "operation": "agents",
+      "samples": 18,
+      "median_wall_ms": 72.95946600061143,
+      "median_self_cpu_ms": 4.246499999999973,
+      "median_children_cpu_ms": 68.99050000000001,
+      "median_self_peak_rss_kib": 35484.0,
+      "median_largest_child_peak_rss_kib": 35484.0,
+      "median_direct_child_spawns": 3.0,
+      "spawns_per_sample": {
+        "opencode auth": 1,
+        "claude auth": 1,
+        "codex login": 1
+      }
+    },
+    {
+      "accounts": 4,
+      "operation": "paired_list_accounts_agents",
+      "samples": 18,
+      "median_wall_ms": 72.29335499869194,
+      "median_self_cpu_ms": 5.557999999999994,
+      "median_children_cpu_ms": 66.52250000000004,
+      "median_self_peak_rss_kib": 35484.0,
+      "median_largest_child_peak_rss_kib": 35484.0,
+      "median_direct_child_spawns": 3.0,
+      "spawns_per_sample": {
+        "codex login": 1,
+        "claude auth": 1,
+        "opencode auth": 1
+      }
+    },
+    {
+      "accounts": 4,
+      "operation": "task_lifecycle",
+      "samples": 3,
+      "median_wall_ms": 165.95990899804747,
+      "median_self_cpu_ms": 64.49599999999994,
+      "median_children_cpu_ms": 98.96100000000007,
+      "median_self_peak_rss_kib": 36508,
+      "median_largest_child_peak_rss_kib": 36508,
+      "median_direct_child_spawns": 41,
+      "spawns_per_sample": {
+        "git ls-files": 13,
+        "git config": 5,
+        "git rev-parse": 12,
+        "git other": 4,
+        "git write-tree": 2,
+        "codex exec": 1,
+        "git diff": 3,
+        "python3": 1
+      }
+    },
+    {
+      "accounts": 6,
+      "operation": "doctor",
+      "samples": 18,
+      "median_wall_ms": 0.16628099911031313,
+      "median_self_cpu_ms": 0.16800000000000148,
+      "median_children_cpu_ms": 0.0,
+      "median_self_peak_rss_kib": 35452.0,
+      "median_largest_child_peak_rss_kib": 35452.0,
+      "median_direct_child_spawns": 0.0,
+      "spawns_per_sample": {}
+    },
+    {
+      "accounts": 6,
+      "operation": "health",
+      "samples": 18,
+      "median_wall_ms": 143.36710499992478,
+      "median_self_cpu_ms": 5.7855000000000265,
+      "median_children_cpu_ms": 136.9869999999999,
+      "median_self_peak_rss_kib": 35510.0,
+      "median_largest_child_peak_rss_kib": 35510.0,
+      "median_direct_child_spawns": 7.0,
+      "spawns_per_sample": {
+        "codex --version": 2,
+        "codex login": 1,
+        "agy --version": 1,
+        "claude --version": 1,
+        "opencode --version": 1,
+        "git status": 1
+      }
+    },
+    {
+      "accounts": 6,
+      "operation": "account_list",
+      "samples": 18,
+      "median_wall_ms": 112.5970339999185,
+      "median_self_cpu_ms": 5.145999999999984,
+      "median_children_cpu_ms": 108.06700000000025,
+      "median_self_peak_rss_kib": 35510.0,
+      "median_largest_child_peak_rss_kib": 35510.0,
+      "median_direct_child_spawns": 5.0,
+      "spawns_per_sample": {
+        "codex login": 2,
+        "claude auth": 2,
+        "opencode auth": 1
+      }
+    },
+    {
+      "accounts": 6,
+      "operation": "agents",
+      "samples": 18,
+      "median_wall_ms": 108.6326625008951,
+      "median_self_cpu_ms": 5.762500000000004,
+      "median_children_cpu_ms": 103.6045000000002,
+      "median_self_peak_rss_kib": 35568.0,
+      "median_largest_child_peak_rss_kib": 35568.0,
+      "median_direct_child_spawns": 5.0,
+      "spawns_per_sample": {
+        "opencode auth": 1,
+        "codex login": 2,
+        "claude auth": 2
+      }
+    },
+    {
+      "accounts": 6,
+      "operation": "paired_list_accounts_agents",
+      "samples": 18,
+      "median_wall_ms": 112.86726549951709,
+      "median_self_cpu_ms": 7.684499999999983,
+      "median_children_cpu_ms": 105.51400000000017,
+      "median_self_peak_rss_kib": 35568.0,
+      "median_largest_child_peak_rss_kib": 35568.0,
+      "median_direct_child_spawns": 5.0,
+      "spawns_per_sample": {
+        "codex login": 2,
+        "claude auth": 2,
+        "opencode auth": 1
+      }
+    },
+    {
+      "accounts": 6,
+      "operation": "task_lifecycle",
+      "samples": 3,
+      "median_wall_ms": 160.0233470016974,
+      "median_self_cpu_ms": 63.805999999999976,
+      "median_children_cpu_ms": 93.8399999999997,
+      "median_self_peak_rss_kib": 36472,
+      "median_largest_child_peak_rss_kib": 36472,
+      "median_direct_child_spawns": 41,
+      "spawns_per_sample": {
+        "git ls-files": 13,
+        "git config": 5,
+        "git rev-parse": 12,
+        "git other": 4,
+        "git write-tree": 2,
+        "codex exec": 1,
+        "git diff": 3,
+        "python3": 1
+      }
+    }
+  ],
+  "runs": [
+    {
+      "account_count": 1,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.29046699637547135,
+          "self_cpu_ms": 0.2999999999999947,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35268,
+          "largest_child_peak_rss_kib": 34092,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 91.21433300606441,
+          "self_cpu_ms": 5.075000000000024,
+          "children_cpu_ms": 86.51100000000001,
+          "self_peak_rss_kib": 35396,
+          "largest_child_peak_rss_kib": 35396,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 38.8004499982344,
+          "self_cpu_ms": 1.911999999999997,
+          "children_cpu_ms": 36.282999999999994,
+          "self_peak_rss_kib": 35396,
+          "largest_child_peak_rss_kib": 35396,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 29.014783998718485,
+          "self_cpu_ms": 1.806000000000002,
+          "children_cpu_ms": 27.287000000000006,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 29.63368500059005,
+          "self_cpu_ms": 2.807000000000004,
+          "children_cpu_ms": 26.934999999999988,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.19146800332237035,
+          "self_cpu_ms": 0.19300000000002648,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 90.67049699660856,
+          "self_cpu_ms": 3.6590000000000233,
+          "children_cpu_ms": 87.29599999999996,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 27.242254000157118,
+          "self_cpu_ms": 1.3950000000000073,
+          "children_cpu_ms": 25.81400000000006,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 26.845473003049847,
+          "self_cpu_ms": 1.3219999999999898,
+          "children_cpu_ms": 25.72099999999994,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 28.338516000076197,
+          "self_cpu_ms": 2.240999999999993,
+          "children_cpu_ms": 26.206000000000063,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.22880399774294347,
+          "self_cpu_ms": 0.23000000000000798,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 85.8256240026094,
+          "self_cpu_ms": 3.599000000000019,
+          "children_cpu_ms": 82.19999999999995,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 28.628758998820558,
+          "self_cpu_ms": 1.6439999999999788,
+          "children_cpu_ms": 27.071000000000012,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 32.43771300185472,
+          "self_cpu_ms": 1.2959999999999916,
+          "children_cpu_ms": 31.06000000000003,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 28.978087997529656,
+          "self_cpu_ms": 2.0909999999999815,
+          "children_cpu_ms": 27.00199999999997,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14663000183645636,
+          "self_cpu_ms": 0.14799999999998148,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 77.69818999804556,
+          "self_cpu_ms": 3.608,
+          "children_cpu_ms": 74.51399999999997,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 24.05332199850818,
+          "self_cpu_ms": 1.4419999999999988,
+          "children_cpu_ms": 22.701000000000082,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 23.991315996681806,
+          "self_cpu_ms": 1.1619999999999964,
+          "children_cpu_ms": 22.910999999999902,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 28.019277000566944,
+          "self_cpu_ms": 3.0950000000000144,
+          "children_cpu_ms": 24.996000000000016,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.25203900440828875,
+          "self_cpu_ms": 0.25399999999997647,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 78.17891000013333,
+          "self_cpu_ms": 3.529999999999922,
+          "children_cpu_ms": 74.98800000000006,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 28.614672002731822,
+          "self_cpu_ms": 1.8299999999999983,
+          "children_cpu_ms": 26.883999999999908,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 30.461221998848487,
+          "self_cpu_ms": 1.456999999999986,
+          "children_cpu_ms": 29.113999999999972,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 29.828805003489833,
+          "self_cpu_ms": 3.348999999999991,
+          "children_cpu_ms": 26.522000000000045,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20917499932693318,
+          "self_cpu_ms": 0.21099999999996122,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 78.10588899883442,
+          "self_cpu_ms": 3.695000000000004,
+          "children_cpu_ms": 74.55600000000007,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 31.48214799875859,
+          "self_cpu_ms": 1.3299999999999979,
+          "children_cpu_ms": 30.252000000000056,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 26.06585900502978,
+          "self_cpu_ms": 1.2639999999999874,
+          "children_cpu_ms": 24.89599999999992,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 27.41432699986035,
+          "self_cpu_ms": 2.607999999999999,
+          "children_cpu_ms": 24.91599999999994,
+          "self_peak_rss_kib": 35524,
+          "largest_child_peak_rss_kib": 35524,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 163.00845699879574,
+          "self_cpu_ms": 68.38,
+          "children_cpu_ms": 91.87500000000004,
+          "self_peak_rss_kib": 36676,
+          "largest_child_peak_rss_kib": 36676,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 1,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.2601410014904104,
+          "self_cpu_ms": 0.26999999999999247,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35092,
+          "largest_child_peak_rss_kib": 33940,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 86.18461399601074,
+          "self_cpu_ms": 5.111000000000004,
+          "children_cpu_ms": 81.432,
+          "self_peak_rss_kib": 35220,
+          "largest_child_peak_rss_kib": 35220,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 25.696835000417195,
+          "self_cpu_ms": 1.6519999999999868,
+          "children_cpu_ms": 24.156999999999996,
+          "self_peak_rss_kib": 35220,
+          "largest_child_peak_rss_kib": 35220,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 31.46141499746591,
+          "self_cpu_ms": 1.4139999999999986,
+          "children_cpu_ms": 30.154999999999987,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 33.13960899686208,
+          "self_cpu_ms": 2.536999999999984,
+          "children_cpu_ms": 30.766000000000016,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.18467799964128062,
+          "self_cpu_ms": 0.18700000000002048,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 84.27908700105036,
+          "self_cpu_ms": 3.5169999999999924,
+          "children_cpu_ms": 81.139,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 30.086407001363114,
+          "self_cpu_ms": 1.9579999999999875,
+          "children_cpu_ms": 28.24500000000002,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 26.31702799408231,
+          "self_cpu_ms": 1.8420000000000103,
+          "children_cpu_ms": 24.68999999999999,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 30.849720002152026,
+          "self_cpu_ms": 3.1069999999999984,
+          "children_cpu_ms": 27.847999999999985,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.23034599871607497,
+          "self_cpu_ms": 0.23299999999998322,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 79.43227799842134,
+          "self_cpu_ms": 3.696000000000005,
+          "children_cpu_ms": 76.07200000000003,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 30.89817799627781,
+          "self_cpu_ms": 1.8680000000000085,
+          "children_cpu_ms": 29.119000000000007,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 29.836335001164116,
+          "self_cpu_ms": 1.691999999999999,
+          "children_cpu_ms": 28.173000000000002,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 27.35815000050934,
+          "self_cpu_ms": 2.581,
+          "children_cpu_ms": 24.75399999999994,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.2138819982064888,
+          "self_cpu_ms": 0.21599999999999397,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 81.0709430006682,
+          "self_cpu_ms": 3.4030000000000173,
+          "children_cpu_ms": 78.06999999999998,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 30.016741999133956,
+          "self_cpu_ms": 1.4480000000000048,
+          "children_cpu_ms": 28.665000000000052,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 28.315602001384832,
+          "self_cpu_ms": 1.5190000000000203,
+          "children_cpu_ms": 27.005999999999975,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 27.802755001175683,
+          "self_cpu_ms": 2.5320000000000062,
+          "children_cpu_ms": 25.40000000000009,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.16372599930036813,
+          "self_cpu_ms": 0.16499999999999848,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 98.31405199656729,
+          "self_cpu_ms": 4.102999999999995,
+          "children_cpu_ms": 94.59099999999987,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 28.48050600005081,
+          "self_cpu_ms": 1.807000000000003,
+          "children_cpu_ms": 26.6860000000001,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 27.478183998027816,
+          "self_cpu_ms": 1.358999999999999,
+          "children_cpu_ms": 26.046999999999933,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 40.045690002443735,
+          "self_cpu_ms": 2.967999999999998,
+          "children_cpu_ms": 37.37599999999996,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20501900144154206,
+          "self_cpu_ms": 0.20600000000001173,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 89.72518199880142,
+          "self_cpu_ms": 3.5069999999999824,
+          "children_cpu_ms": 86.26400000000001,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 26.285612002538983,
+          "self_cpu_ms": 1.8399999999999805,
+          "children_cpu_ms": 24.529000000000135,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 27.33341600105632,
+          "self_cpu_ms": 1.2649999999999884,
+          "children_cpu_ms": 26.200000000000003,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 26.375897003163118,
+          "self_cpu_ms": 2.58899999999998,
+          "children_cpu_ms": 23.901999999999866,
+          "self_peak_rss_kib": 35476,
+          "largest_child_peak_rss_kib": 35476,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 167.11988200404448,
+          "self_cpu_ms": 62.30299999999997,
+          "children_cpu_ms": 101.68700000000008,
+          "self_peak_rss_kib": 36500,
+          "largest_child_peak_rss_kib": 36500,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 1,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.2190589948440902,
+          "self_cpu_ms": 0.22700000000000498,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35272,
+          "largest_child_peak_rss_kib": 34096,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 84.1053149997606,
+          "self_cpu_ms": 4.765999999999993,
+          "children_cpu_ms": 79.70899999999999,
+          "self_peak_rss_kib": 35400,
+          "largest_child_peak_rss_kib": 35400,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 26.177437997830566,
+          "self_cpu_ms": 1.5240000000000253,
+          "children_cpu_ms": 24.834000000000024,
+          "self_peak_rss_kib": 35400,
+          "largest_child_peak_rss_kib": 35400,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 24.64453299762681,
+          "self_cpu_ms": 1.3940000000000063,
+          "children_cpu_ms": 23.33299999999999,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 25.12849999766331,
+          "self_cpu_ms": 2.2200000000000273,
+          "children_cpu_ms": 23.073999999999984,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14645999908680096,
+          "self_cpu_ms": 0.14800000000000924,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 86.5418960020179,
+          "self_cpu_ms": 3.3669999999999813,
+          "children_cpu_ms": 83.569,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 31.87874199647922,
+          "self_cpu_ms": 1.5219999999999956,
+          "children_cpu_ms": 30.43699999999999,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 26.03515500231879,
+          "self_cpu_ms": 1.5999999999999903,
+          "children_cpu_ms": 24.54400000000001,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 29.458021999744233,
+          "self_cpu_ms": 2.855999999999997,
+          "children_cpu_ms": 26.700000000000003,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20768299873452634,
+          "self_cpu_ms": 0.21000000000001573,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 86.53233500081114,
+          "self_cpu_ms": 3.9550000000000143,
+          "children_cpu_ms": 82.93299999999998,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 25.472296998486854,
+          "self_cpu_ms": 1.7039999999999833,
+          "children_cpu_ms": 23.849999999999984,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 28.050725006323773,
+          "self_cpu_ms": 1.785999999999982,
+          "children_cpu_ms": 26.36000000000005,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 25.1708539944957,
+          "self_cpu_ms": 2.428999999999987,
+          "children_cpu_ms": 22.818999999999924,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.1613529966562055,
+          "self_cpu_ms": 0.16299999999999648,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 81.37739400262944,
+          "self_cpu_ms": 3.5419999999999896,
+          "children_cpu_ms": 78.22600000000013,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 25.6187180057168,
+          "self_cpu_ms": 1.4640000000000208,
+          "children_cpu_ms": 24.22399999999991,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 26.40824599802727,
+          "self_cpu_ms": 1.1470000000000091,
+          "children_cpu_ms": 25.355000000000018,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 26.597173004120123,
+          "self_cpu_ms": 2.505000000000007,
+          "children_cpu_ms": 24.18699999999996,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.15560400061076507,
+          "self_cpu_ms": 0.15699999999999048,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 86.6737549949903,
+          "self_cpu_ms": 3.5580000000000056,
+          "children_cpu_ms": 83.21800000000013,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 30.290023001725785,
+          "self_cpu_ms": 1.7260000000000053,
+          "children_cpu_ms": 28.669999999999973,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 29.49472700129263,
+          "self_cpu_ms": 1.3970000000000093,
+          "children_cpu_ms": 27.943999999999857,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 26.74094000394689,
+          "self_cpu_ms": 2.255000000000007,
+          "children_cpu_ms": 24.59300000000009,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.15441199502674863,
+          "self_cpu_ms": 0.15500000000001624,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 90.58039799856488,
+          "self_cpu_ms": 3.536000000000011,
+          "children_cpu_ms": 87.45999999999998,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 4,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 32.29281100357184,
+          "self_cpu_ms": 1.2199999999999989,
+          "children_cpu_ms": 31.160999999999994,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 27.045954004279338,
+          "self_cpu_ms": 1.1819999999999886,
+          "children_cpu_ms": 25.96799999999999,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 26.388008998765144,
+          "self_cpu_ms": 2.1960000000000033,
+          "children_cpu_ms": 24.296000000000095,
+          "self_peak_rss_kib": 35528,
+          "largest_child_peak_rss_kib": 35528,
+          "direct_child_spawns": 1,
+          "spawns": {
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 177.6799990038853,
+          "self_cpu_ms": 72.67000000000002,
+          "children_cpu_ms": 102.61299999999984,
+          "self_peak_rss_kib": 36552,
+          "largest_child_peak_rss_kib": 36552,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 4,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.24975599808385596,
+          "self_cpu_ms": 0.2580000000000082,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35100,
+          "largest_child_peak_rss_kib": 33948,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 193.6910100048408,
+          "self_cpu_ms": 14.333000000000013,
+          "children_cpu_ms": 179.63000000000002,
+          "self_peak_rss_kib": 35356,
+          "largest_child_peak_rss_kib": 35356,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 77.22983699932229,
+          "self_cpu_ms": 4.106999999999999,
+          "children_cpu_ms": 72.92599999999999,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 119.98820000007981,
+          "self_cpu_ms": 4.597999999999991,
+          "children_cpu_ms": 115.62299999999998,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "opencode auth": 1,
+            "claude auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 72.65413500135764,
+          "self_cpu_ms": 8.499000000000006,
+          "children_cpu_ms": 64.51099999999998,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.2334609962417744,
+          "self_cpu_ms": 0.23499999999998522,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 140.12579600239405,
+          "self_cpu_ms": 6.893000000000038,
+          "children_cpu_ms": 133.90600000000003,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 81.24385299743153,
+          "self_cpu_ms": 3.8870000000000013,
+          "children_cpu_ms": 76.84500000000006,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 66.65114700444974,
+          "self_cpu_ms": 4.79899999999997,
+          "children_cpu_ms": 62.25199999999986,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "opencode auth": 1,
+            "claude auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 65.26966900128173,
+          "self_cpu_ms": 5.237999999999992,
+          "children_cpu_ms": 60.26900000000002,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.15807800082257017,
+          "self_cpu_ms": 0.15899999999999248,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 149.30448299855925,
+          "self_cpu_ms": 5.465999999999998,
+          "children_cpu_ms": 143.10200000000006,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 67.2688510021544,
+          "self_cpu_ms": 3.025,
+          "children_cpu_ms": 64.47499999999995,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 73.30866000120295,
+          "self_cpu_ms": 4.563999999999985,
+          "children_cpu_ms": 69.03599999999987,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "opencode auth": 1,
+            "claude auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 81.94787999673281,
+          "self_cpu_ms": 5.91400000000003,
+          "children_cpu_ms": 76.15300000000013,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.16052100545493886,
+          "self_cpu_ms": 0.16199999999999548,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 149.3731820009998,
+          "self_cpu_ms": 5.766999999999994,
+          "children_cpu_ms": 144.3319999999999,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 70.75844299833989,
+          "self_cpu_ms": 3.3180000000000156,
+          "children_cpu_ms": 67.81300000000013,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 67.31598199985456,
+          "self_cpu_ms": 3.84000000000001,
+          "children_cpu_ms": 63.74100000000005,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "opencode auth": 1,
+            "claude auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 74.58787799987476,
+          "self_cpu_ms": 5.8429999999999875,
+          "children_cpu_ms": 69.06400000000002,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.1802709957701154,
+          "self_cpu_ms": 0.18199999999998773,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 141.3479430048028,
+          "self_cpu_ms": 5.946000000000007,
+          "children_cpu_ms": 135.89799999999985,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 68.9068230058183,
+          "self_cpu_ms": 2.9459999999999766,
+          "children_cpu_ms": 66.16400000000012,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 73.76094900246244,
+          "self_cpu_ms": 3.7820000000000076,
+          "children_cpu_ms": 70.33199999999984,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "opencode auth": 1,
+            "claude auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 73.53600600617938,
+          "self_cpu_ms": 6.242000000000026,
+          "children_cpu_ms": 67.63700000000017,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.17402099911123514,
+          "self_cpu_ms": 0.17600000000000948,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 148.80938399437582,
+          "self_cpu_ms": 5.97700000000001,
+          "children_cpu_ms": 143.48099999999997,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 69.67708199954359,
+          "self_cpu_ms": 4.272999999999971,
+          "children_cpu_ms": 65.61899999999987,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 162.9706720050308,
+          "self_cpu_ms": 11.50000000000001,
+          "children_cpu_ms": 152.5780000000001,
+          "self_peak_rss_kib": 35484,
+          "largest_child_peak_rss_kib": 35484,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "opencode auth": 1,
+            "claude auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 69.81535499653546,
+          "self_cpu_ms": 5.26099999999996,
+          "children_cpu_ms": 64.8089999999999,
+          "self_peak_rss_kib": 35612,
+          "largest_child_peak_rss_kib": 35612,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 184.02917699859245,
+          "self_cpu_ms": 72.515,
+          "children_cpu_ms": 107.69699999999993,
+          "self_peak_rss_kib": 36508,
+          "largest_child_peak_rss_kib": 36508,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 4,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.22917400201549754,
+          "self_cpu_ms": 0.23700000000001498,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35104,
+          "largest_child_peak_rss_kib": 33952,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 148.4975189960096,
+          "self_cpu_ms": 6.522999999999973,
+          "children_cpu_ms": 142.51899999999998,
+          "self_peak_rss_kib": 35360,
+          "largest_child_peak_rss_kib": 35360,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 68.47495999681996,
+          "self_cpu_ms": 3.5499999999999976,
+          "children_cpu_ms": 65.167,
+          "self_peak_rss_kib": 35360,
+          "largest_child_peak_rss_kib": 35360,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 75.83995500317542,
+          "self_cpu_ms": 4.3079999999999785,
+          "children_cpu_ms": 71.81499999999997,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 72.62998799706111,
+          "self_cpu_ms": 5.534999999999984,
+          "children_cpu_ms": 67.39300000000003,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14570000348612666,
+          "self_cpu_ms": 0.14700000000000824,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 149.4000579987187,
+          "self_cpu_ms": 5.198999999999981,
+          "children_cpu_ms": 144.86599999999999,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 66.88546900113579,
+          "self_cpu_ms": 3.247,
+          "children_cpu_ms": 63.92699999999996,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 65.11068499821704,
+          "self_cpu_ms": 4.015000000000018,
+          "children_cpu_ms": 61.397000000000034,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 69.5969270018395,
+          "self_cpu_ms": 5.402999999999992,
+          "children_cpu_ms": 64.48100000000001,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.17803700029617175,
+          "self_cpu_ms": 0.17999999999998573,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 145.66419499897165,
+          "self_cpu_ms": 6.485999999999992,
+          "children_cpu_ms": 140.02000000000004,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 65.60594300390221,
+          "self_cpu_ms": 3.712999999999994,
+          "children_cpu_ms": 62.31200000000003,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 69.6267320017796,
+          "self_cpu_ms": 4.105999999999998,
+          "children_cpu_ms": 65.82199999999993,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 71.95672200032277,
+          "self_cpu_ms": 5.1259999999999915,
+          "children_cpu_ms": 66.85099999999989,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.15839099796721712,
+          "self_cpu_ms": 0.15999999999999348,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 149.64992200111737,
+          "self_cpu_ms": 5.347999999999992,
+          "children_cpu_ms": 144.66400000000013,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 64.72032799501903,
+          "self_cpu_ms": 4.009000000000013,
+          "children_cpu_ms": 60.94599999999994,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 74.17163599893684,
+          "self_cpu_ms": 5.462999999999996,
+          "children_cpu_ms": 68.98800000000006,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 71.33206199796405,
+          "self_cpu_ms": 4.877999999999993,
+          "children_cpu_ms": 66.716,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14875699707772583,
+          "self_cpu_ms": 0.14999999999998348,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 184.41605899715796,
+          "self_cpu_ms": 8.84299999999999,
+          "children_cpu_ms": 177.2189999999998,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 72.9203650043928,
+          "self_cpu_ms": 3.756999999999983,
+          "children_cpu_ms": 69.45800000000024,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 85.43007100524846,
+          "self_cpu_ms": 7.6229999999999905,
+          "children_cpu_ms": 81.2440000000001,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 75.05495499935932,
+          "self_cpu_ms": 5.581000000000003,
+          "children_cpu_ms": 69.8319999999999,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.15008899936219677,
+          "self_cpu_ms": 0.15199999999998548,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 145.79342200158862,
+          "self_cpu_ms": 5.340000000000011,
+          "children_cpu_ms": 141.1690000000001,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 71.81068999489071,
+          "self_cpu_ms": 3.301000000000054,
+          "children_cpu_ms": 68.89999999999974,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 68.8282210030593,
+          "self_cpu_ms": 4.258999999999958,
+          "children_cpu_ms": 65.10799999999995,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 75.63080199906835,
+          "self_cpu_ms": 9.689999999999976,
+          "children_cpu_ms": 66.32900000000008,
+          "self_peak_rss_kib": 35488,
+          "largest_child_peak_rss_kib": 35488,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 165.95990899804747,
+          "self_cpu_ms": 64.49599999999994,
+          "children_cpu_ms": 98.96100000000007,
+          "self_peak_rss_kib": 36512,
+          "largest_child_peak_rss_kib": 36512,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 4,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20566999592119828,
+          "self_cpu_ms": 0.21199999999998997,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35080,
+          "largest_child_peak_rss_kib": 33928,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 139.1379560009227,
+          "self_cpu_ms": 6.184000000000022,
+          "children_cpu_ms": 133.63799999999998,
+          "self_peak_rss_kib": 35336,
+          "largest_child_peak_rss_kib": 35336,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 75.60823600215372,
+          "self_cpu_ms": 4.837000000000008,
+          "children_cpu_ms": 70.85499999999998,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 74.86750000680331,
+          "self_cpu_ms": 5.045999999999995,
+          "children_cpu_ms": 70.33200000000001,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 67.46744399424642,
+          "self_cpu_ms": 5.861000000000005,
+          "children_cpu_ms": 61.871000000000066,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.1575499991304241,
+          "self_cpu_ms": 0.15999999999999348,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 152.26846999576082,
+          "self_cpu_ms": 5.354999999999971,
+          "children_cpu_ms": 147.26799999999994,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 63.79769100021804,
+          "self_cpu_ms": 3.200000000000008,
+          "children_cpu_ms": 60.87900000000002,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 72.6102720000199,
+          "self_cpu_ms": 4.14500000000001,
+          "children_cpu_ms": 68.99299999999997,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 80.02243300143164,
+          "self_cpu_ms": 5.511999999999989,
+          "children_cpu_ms": 74.87500000000003,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.17885099805425853,
+          "self_cpu_ms": 0.17999999999998573,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 143.40565699967556,
+          "self_cpu_ms": 5.404999999999993,
+          "children_cpu_ms": 138.5970000000001,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 82.62952299992321,
+          "self_cpu_ms": 3.919000000000006,
+          "children_cpu_ms": 79.19999999999993,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 83.66923100402346,
+          "self_cpu_ms": 4.2339999999999876,
+          "children_cpu_ms": 78.9359999999999,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 91.0032859974308,
+          "self_cpu_ms": 6.7949999999999955,
+          "children_cpu_ms": 83.08500000000008,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.21964100596960634,
+          "self_cpu_ms": 0.22199999999999998,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 168.9222900022287,
+          "self_cpu_ms": 5.26299999999999,
+          "children_cpu_ms": 163.621,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 61.384098000417,
+          "self_cpu_ms": 2.674999999999983,
+          "children_cpu_ms": 58.91999999999986,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 67.38382200273918,
+          "self_cpu_ms": 3.456999999999988,
+          "children_cpu_ms": 64.18400000000003,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 70.47970200073905,
+          "self_cpu_ms": 5.115000000000008,
+          "children_cpu_ms": 65.60000000000011,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14287899830378592,
+          "self_cpu_ms": 0.14400000000000523,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 134.14883999939775,
+          "self_cpu_ms": 4.390999999999979,
+          "children_cpu_ms": 129.33300000000014,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 66.26807299471693,
+          "self_cpu_ms": 2.939999999999998,
+          "children_cpu_ms": 63.53299999999984,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 65.0749599953997,
+          "self_cpu_ms": 3.8539999999999965,
+          "children_cpu_ms": 61.36699999999995,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 63.756376002856996,
+          "self_cpu_ms": 5.008000000000012,
+          "children_cpu_ms": 58.93900000000008,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.16011400293791667,
+          "self_cpu_ms": 0.16199999999993997,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 140.01645999815082,
+          "self_cpu_ms": 5.18200000000002,
+          "children_cpu_ms": 135.5010000000001,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 79.5427019984345,
+          "self_cpu_ms": 3.475000000000006,
+          "children_cpu_ms": 76.42399999999982,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 72.56327000504825,
+          "self_cpu_ms": 4.2159999999999975,
+          "children_cpu_ms": 68.74599999999998,
+          "self_peak_rss_kib": 35464,
+          "largest_child_peak_rss_kib": 35464,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "opencode auth": 1,
+            "claude auth": 1,
+            "codex login": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 66.8267960063531,
+          "self_cpu_ms": 5.600999999999967,
+          "children_cpu_ms": 61.54400000000004,
+          "self_peak_rss_kib": 35592,
+          "largest_child_peak_rss_kib": 35592,
+          "direct_child_spawns": 3,
+          "spawns": {
+            "codex login": 1,
+            "claude auth": 1,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 150.77247400040505,
+          "self_cpu_ms": 58.62099999999998,
+          "children_cpu_ms": 89.87600000000029,
+          "self_peak_rss_kib": 36488,
+          "largest_child_peak_rss_kib": 36488,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 6,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.2963239967357367,
+          "self_cpu_ms": 0.29000000000001247,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35184,
+          "largest_child_peak_rss_kib": 34032,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 143.62882600107696,
+          "self_cpu_ms": 6.900000000000017,
+          "children_cpu_ms": 137.514,
+          "self_peak_rss_kib": 35440,
+          "largest_child_peak_rss_kib": 35440,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 109.55337100313045,
+          "self_cpu_ms": 5.808000000000008,
+          "children_cpu_ms": 104.50099999999998,
+          "self_peak_rss_kib": 35440,
+          "largest_child_peak_rss_kib": 35440,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 105.3552670055069,
+          "self_cpu_ms": 5.45000000000001,
+          "children_cpu_ms": 100.20600000000002,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "opencode auth": 1,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 179.08197799988557,
+          "self_cpu_ms": 14.341999999999993,
+          "children_cpu_ms": 166.70399999999995,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.22832299873698503,
+          "self_cpu_ms": 0.23000000000003573,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 143.5792769989348,
+          "self_cpu_ms": 7.408999999999999,
+          "children_cpu_ms": 136.87799999999996,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 105.58734399819514,
+          "self_cpu_ms": 4.390999999999979,
+          "children_cpu_ms": 101.5370000000001,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 105.80252700310666,
+          "self_cpu_ms": 5.195999999999978,
+          "children_cpu_ms": 101.04299999999999,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "opencode auth": 1,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 109.98896800447255,
+          "self_cpu_ms": 7.302999999999976,
+          "children_cpu_ms": 103.055,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.13815699639962986,
+          "self_cpu_ms": 0.14000000000000123,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 129.71342299715616,
+          "self_cpu_ms": 5.027000000000004,
+          "children_cpu_ms": 125.20700000000006,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 109.96680700191064,
+          "self_cpu_ms": 5.08699999999998,
+          "children_cpu_ms": 105.33499999999995,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 106.89213799923891,
+          "self_cpu_ms": 5.665000000000004,
+          "children_cpu_ms": 101.62899999999996,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "opencode auth": 1,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 107.97472099511651,
+          "self_cpu_ms": 7.03999999999999,
+          "children_cpu_ms": 101.34600000000016,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.1449470000807196,
+          "self_cpu_ms": 0.14500000000000624,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 143.15493300091475,
+          "self_cpu_ms": 5.497000000000002,
+          "children_cpu_ms": 138.2199999999998,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 112.77325700211804,
+          "self_cpu_ms": 4.81899999999999,
+          "children_cpu_ms": 108.36000000000001,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 113.50922899873694,
+          "self_cpu_ms": 5.247000000000002,
+          "children_cpu_ms": 107.92800000000003,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "opencode auth": 1,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 128.09713699971326,
+          "self_cpu_ms": 7.703999999999988,
+          "children_cpu_ms": 120.62499999999999,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14235299749998376,
+          "self_cpu_ms": 0.14399999999997748,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 162.65115300484467,
+          "self_cpu_ms": 6.197000000000008,
+          "children_cpu_ms": 156.56899999999996,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 122.80941100470955,
+          "self_cpu_ms": 6.187000000000054,
+          "children_cpu_ms": 116.96000000000018,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 105.54443999717478,
+          "self_cpu_ms": 5.001999999999951,
+          "children_cpu_ms": 100.8899999999997,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "opencode auth": 1,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 110.34348500106717,
+          "self_cpu_ms": 6.8509999999999955,
+          "children_cpu_ms": 103.85299999999998,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.134982998133637,
+          "self_cpu_ms": 0.13599999999996948,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 177.258392002841,
+          "self_cpu_ms": 9.705999999999992,
+          "children_cpu_ms": 168.35699999999986,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 112.42081099771895,
+          "self_cpu_ms": 5.139000000000005,
+          "children_cpu_ms": 107.77400000000048,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 111.30071899970062,
+          "self_cpu_ms": 5.930999999999964,
+          "children_cpu_ms": 105.75999999999964,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "opencode auth": 1,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 113.16354600421619,
+          "self_cpu_ms": 7.807000000000008,
+          "children_cpu_ms": 105.7330000000003,
+          "self_peak_rss_kib": 35568,
+          "largest_child_peak_rss_kib": 35568,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 147.7158560010139,
+          "self_cpu_ms": 57.65399999999998,
+          "children_cpu_ms": 87.70199999999973,
+          "self_peak_rss_kib": 36464,
+          "largest_child_peak_rss_kib": 36464,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 6,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20933299674652517,
+          "self_cpu_ms": 0.21499999999999297,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35196,
+          "largest_child_peak_rss_kib": 34016,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 134.78541299991775,
+          "self_cpu_ms": 5.746000000000029,
+          "children_cpu_ms": 129.465,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 98.7638299993705,
+          "self_cpu_ms": 4.219,
+          "children_cpu_ms": 94.82499999999999,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 120.69546500424622,
+          "self_cpu_ms": 7.719000000000031,
+          "children_cpu_ms": 113.4,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 114.4496480046655,
+          "self_cpu_ms": 8.213999999999999,
+          "children_cpu_ms": 106.657,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.1660109992371872,
+          "self_cpu_ms": 0.16800000000000148,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 148.74216900352621,
+          "self_cpu_ms": 7.175000000000015,
+          "children_cpu_ms": 142.32199999999995,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 123.2567699989886,
+          "self_cpu_ms": 5.430999999999991,
+          "children_cpu_ms": 118.3670000000001,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 116.87555200478528,
+          "self_cpu_ms": 7.69499999999998,
+          "children_cpu_ms": 111.39399999999999,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 111.14304999500746,
+          "self_cpu_ms": 7.645000000000013,
+          "children_cpu_ms": 103.96499999999986,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.21422300051199272,
+          "self_cpu_ms": 0.19900000000000473,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 141.86302199959755,
+          "self_cpu_ms": 5.407999999999996,
+          "children_cpu_ms": 137.0959999999999,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 234.06410199822858,
+          "self_cpu_ms": 15.414999999999985,
+          "children_cpu_ms": 208.46600000000004,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 137.71513900428545,
+          "self_cpu_ms": 7.0230000000000015,
+          "children_cpu_ms": 131.10300000000018,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 131.59085500228684,
+          "self_cpu_ms": 9.026000000000007,
+          "children_cpu_ms": 123.1739999999999,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.2998329946422018,
+          "self_cpu_ms": 0.3019999999999967,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 145.01020400348352,
+          "self_cpu_ms": 8.069999999999993,
+          "children_cpu_ms": 136.43399999999994,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 120.44862599577755,
+          "self_cpu_ms": 5.741999999999997,
+          "children_cpu_ms": 114.81200000000014,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 130.81359899661038,
+          "self_cpu_ms": 6.946999999999981,
+          "children_cpu_ms": 123.44800000000001,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 157.92417200282216,
+          "self_cpu_ms": 10.151000000000021,
+          "children_cpu_ms": 147.327,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.16655099898343906,
+          "self_cpu_ms": 0.16800000000000148,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35452,
+          "largest_child_peak_rss_kib": 35452,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 158.56251699733548,
+          "self_cpu_ms": 5.825000000000024,
+          "children_cpu_ms": 153.34599999999998,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 120.21687100059353,
+          "self_cpu_ms": 5.152999999999963,
+          "children_cpu_ms": 115.52799999999985,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 114.31879199517425,
+          "self_cpu_ms": 6.415999999999977,
+          "children_cpu_ms": 108.38500000000018,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 116.070074000163,
+          "self_cpu_ms": 8.209000000000021,
+          "children_cpu_ms": 108.60099999999973,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14310599362943321,
+          "self_cpu_ms": 0.14399999999997748,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 137.17272100620903,
+          "self_cpu_ms": 5.106000000000055,
+          "children_cpu_ms": 132.463,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 110.76689100445947,
+          "self_cpu_ms": 4.591000000000012,
+          "children_cpu_ms": 106.54900000000023,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 107.13533500529593,
+          "self_cpu_ms": 5.170000000000008,
+          "children_cpu_ms": 102.33599999999976,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 102.45589300029678,
+          "self_cpu_ms": 6.4269999999999605,
+          "children_cpu_ms": 96.32300000000038,
+          "self_peak_rss_kib": 35580,
+          "largest_child_peak_rss_kib": 35580,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 160.0233470016974,
+          "self_cpu_ms": 63.83800000000001,
+          "children_cpu_ms": 93.8399999999997,
+          "self_peak_rss_kib": 36476,
+          "largest_child_peak_rss_kib": 36476,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    },
+    {
+      "account_count": 6,
+      "rows": [
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20034299814142287,
+          "self_cpu_ms": 0.20799999999998597,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35192,
+          "largest_child_peak_rss_kib": 34012,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 143.6421469989,
+          "self_cpu_ms": 6.896999999999986,
+          "children_cpu_ms": 137.29999999999998,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 122.30601299961563,
+          "self_cpu_ms": 5.649000000000015,
+          "children_cpu_ms": 117.25600000000003,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 120.95890100317774,
+          "self_cpu_ms": 5.860000000000004,
+          "children_cpu_ms": 115.39899999999997,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "opencode auth": 1,
+            "codex login": 2,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 112.57098499481799,
+          "self_cpu_ms": 7.664999999999978,
+          "children_cpu_ms": 105.29500000000003,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.15409299521706998,
+          "self_cpu_ms": 0.15499999999998848,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 135.47451700287638,
+          "self_cpu_ms": 5.458999999999992,
+          "children_cpu_ms": 130.034,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 108.30173900467344,
+          "self_cpu_ms": 4.689999999999972,
+          "children_cpu_ms": 103.98999999999991,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 109.67221500322921,
+          "self_cpu_ms": 5.449999999999982,
+          "children_cpu_ms": 104.58000000000011,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "opencode auth": 1,
+            "codex login": 2,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 113.25496899371501,
+          "self_cpu_ms": 7.413999999999977,
+          "children_cpu_ms": 106.18899999999987,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.20878500072285533,
+          "self_cpu_ms": 0.21099999999998897,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 126.37395699857734,
+          "self_cpu_ms": 5.04300000000002,
+          "children_cpu_ms": 121.86300000000006,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 104.27421200438403,
+          "self_cpu_ms": 4.432000000000019,
+          "children_cpu_ms": 100.15200000000002,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 106.31291699974099,
+          "self_cpu_ms": 5.65199999999999,
+          "children_cpu_ms": 101.14899999999993,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "opencode auth": 1,
+            "codex login": 2,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 108.25970600126311,
+          "self_cpu_ms": 7.75099999999998,
+          "children_cpu_ms": 100.68200000000016,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.145238998811692,
+          "self_cpu_ms": 0.14600000000000724,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 130.71164099528687,
+          "self_cpu_ms": 5.350999999999995,
+          "children_cpu_ms": 126.14299999999989,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 115.61608699412318,
+          "self_cpu_ms": 5.445000000000006,
+          "children_cpu_ms": 110.44399999999999,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 106.2763410009211,
+          "self_cpu_ms": 6.149000000000015,
+          "children_cpu_ms": 100.42299999999993,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "opencode auth": 1,
+            "codex login": 2,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 181.63932400057092,
+          "self_cpu_ms": 19.792000000000005,
+          "children_cpu_ms": 163.81500000000005,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.3783409993047826,
+          "self_cpu_ms": 0.38099999999999246,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35448,
+          "largest_child_peak_rss_kib": 35448,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 145.60377000452718,
+          "self_cpu_ms": 5.932999999999994,
+          "children_cpu_ms": 140.2730000000003,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 102.32022999844048,
+          "self_cpu_ms": 4.234000000000016,
+          "children_cpu_ms": 98.36699999999965,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 107.59310999856098,
+          "self_cpu_ms": 5.286000000000013,
+          "children_cpu_ms": 102.6290000000003,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "opencode auth": 1,
+            "codex login": 2,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 110.98530099843629,
+          "self_cpu_ms": 7.309999999999983,
+          "children_cpu_ms": 103.99899999999995,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "doctor",
+          "wall_ms": 0.14187399938236922,
+          "self_cpu_ms": 0.14300000000000423,
+          "children_cpu_ms": 0.0,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 0,
+          "spawns": {}
+        },
+        {
+          "operation": "health",
+          "wall_ms": 137.20094299787888,
+          "self_cpu_ms": 5.203000000000014,
+          "children_cpu_ms": 132.6369999999999,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 7,
+          "spawns": {
+            "codex --version": 2,
+            "codex login": 1,
+            "agy --version": 1,
+            "claude --version": 1,
+            "opencode --version": 1,
+            "git status": 1
+          }
+        },
+        {
+          "operation": "account_list",
+          "wall_ms": 152.85637399938423,
+          "self_cpu_ms": 6.197000000000008,
+          "children_cpu_ms": 146.7109999999998,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "agents",
+          "wall_ms": 106.43562200129963,
+          "self_cpu_ms": 6.523999999999974,
+          "children_cpu_ms": 100.31200000000018,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "opencode auth": 1,
+            "codex login": 2,
+            "claude auth": 2
+          }
+        },
+        {
+          "operation": "paired_list_accounts_agents",
+          "wall_ms": 112.2128339993651,
+          "self_cpu_ms": 7.265999999999995,
+          "children_cpu_ms": 105.25399999999996,
+          "self_peak_rss_kib": 35576,
+          "largest_child_peak_rss_kib": 35576,
+          "direct_child_spawns": 5,
+          "spawns": {
+            "codex login": 2,
+            "claude auth": 2,
+            "opencode auth": 1
+          }
+        },
+        {
+          "operation": "task_lifecycle",
+          "wall_ms": 165.27379800390918,
+          "self_cpu_ms": 63.805999999999976,
+          "children_cpu_ms": 98.89799999999971,
+          "self_peak_rss_kib": 36472,
+          "largest_child_peak_rss_kib": 36472,
+          "direct_child_spawns": 41,
+          "spawns": {
+            "git ls-files": 13,
+            "git config": 5,
+            "git rev-parse": 12,
+            "git other": 4,
+            "git write-tree": 2,
+            "codex exec": 1,
+            "git diff": 3,
+            "python3": 1
+          }
+        }
+      ],
+      "task_outcome": {
+        "state": "DONE",
+        "provider": "fake codex",
+        "verified": true
+      }
+    }
+  ]
+}
