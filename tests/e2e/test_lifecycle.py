@@ -94,6 +94,7 @@ def test_full_lifecycle_over_mcp(repo, fake_codex, monkeypatch) -> None:
 # @pt.legacy none (new kit)
 def test_high_risk_needs_human(make_bridge, repo, monkeypatch) -> None:
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
+    _server(repo)  # configuration is part of the verified input, prepare it before execution
     b = make_bridge()
     t = run(b.create_task(spec(risk_level="high")))["task_id"]
     run(b.execute_task(t, wait=True))

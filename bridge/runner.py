@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import os
 import time
@@ -145,8 +146,8 @@ class TaskRunner:
             account = b._account(agent.account or "")
             adapter = b._adapter(agent.adapter)
             sandbox = (spec.get("sandbox") or b.cfg.sandbox) if agent.writes else "read-only"
-            before = b._snapshot()
-            self.store.set_baseline(task_id, n, {k: before[k] for k in ("head", "tree", "files")})
+            before = b._snapshot([*spec.get("allowed_paths", []), *spec.get("excluded_paths", [])])
+            self.store.set_baseline(task_id, n, {k: before[k] for k in ("version", "head", "tree", "files", "index", "ignored", "watch", "strict_ignored")})
             log_path = b._attempt_log(task_id, n)
             log_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.chmod(log_path.parent, 0o700)
@@ -268,6 +269,8 @@ class TaskRunner:
         skipped = ("agent reported blocked and changed nothing"
                    if agent_status == "blocked" and not changes["files"]
                    and not changes["head_changed"] else None)
+        if violations:
+            skipped = "scope violated before verification"
         commands = ([] if skipped or "test" not in b.orch.workflow.stages
                     else spec.get("verification_commands", []))
         if b.progress and commands:
@@ -286,15 +289,27 @@ class TaskRunner:
                                              b.cfg.credential_paths)) if commands else [])
         stopped = cancelled()  # checks cut short (or never started) prove nothing
         touched, later = changes["files"], []
+        verified_manifest = changes.get("manifest")
         if commands:  # the checks ran code in the worktree: judge what they changed too
             final = recheck(b.root, before, changes, b.cfg)
             touched, later = final["files"], final["changed_by_verification"]
+            verified_manifest = final["manifest"]
             violations = self._scope(task_id, n, spec, final, files=touched,
                                      enforce_ignored=enforce,
                                      verification_ignored=[f for f in final["ignored_files"]
                                                            if f not in changes["ignored_files"]])
-        passed, dst, failure = verdict(violations, checks, agent_status, stopped, used, max_att)
-        record["verification"] = {"passed": passed, "scope_violations": violations,
+            violations += [f"verification changed tested input: {f}" for f in final["invalidated"]
+                           if not any(f in v for v in violations)]
+        if commands and final.get("index_changed") and not any("git index changed" in v for v in violations):
+            violations.append("git index changed during task; restore staged content and reverify")
+        # A deliberate review-only route is not a passing deterministic test; it waits for the client.
+        review_only = not commands and "review" in b.orch.workflow.stages and not violations and not skipped
+        passed, dst, failure = verdict(violations, checks, agent_status, stopped, used, max_att,
+                                       require_checks=not review_only)
+        record["verification"] = {"passed": passed and bool(checks),
+                                  "contract_sha256": hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest(),
+                                  "status": "REVIEW_ONLY" if passed and review_only else ("VERIFIED" if passed else "FAILED"),
+                                  "scope_violations": violations,
                                   "checks": checks, "agent_status": agent_status,
                                   **({"changed_by_verification": later} if later else {}),
                                   **({"skipped": skipped} if skipped else {}),
@@ -304,10 +319,14 @@ class TaskRunner:
         # Earlier attempts' files stay part of the evidence, and their out-of-scope leftovers
         # stay violations: `_scope` judges them against the task's first baseline.
         touched_all = self._all_touched(task_id, n, touched)
-        changes["after_hashes"] = content_hashes(b.root, touched_all)
-        changes["verified_head"] = current_head(b.root)
+        if verified_manifest is not None and not violations:
+            changes["after_hashes"] = content_hashes(b.root, touched_all)
+            changes["verified_manifest"] = verified_manifest
+            changes["verified_head"] = current_head(b.root)
+        # Do not retain redundant manifest data in the public patch/evidence output.
+        changes.pop("manifest", None)
         self.store.finish_attempt(task_id, n, **record)
-        needs_human = bool(row["needs_human"]) or touches_sensitive(touched_all, b.cfg)
+        needs_human = bool(row["needs_human"]) or review_only or touches_sensitive(touched_all, b.cfg)
         if self._park_if_stopping(task_id, used):
             return  # stopped while verifying: the checks were cut short, not failed
         if self.store.get(task_id)["state"] != State.VERIFYING:
@@ -327,17 +346,19 @@ class TaskRunner:
         head_changed = changes["head_changed"]
 
         def judge(f: list[str], ig: list[str], head: bool) -> list[str]:
-            return scope_violations(f, spec, b.cfg, head, ig, enforce_ignored=enforce_ignored,
-                                    root=b.root, verification_ignored=verification_ignored)
+            violations = scope_violations(f, spec, b.cfg, head, ig, enforce_ignored=enforce_ignored,
+                                          root=b.root, verification_ignored=verification_ignored)
+            if changes.get("index_changed"):
+                violations.append("git index changed during task")
+            return violations
 
         earlier_atts = sorted((a for a in self.store.attempts(task_id) if a.get("n", n) < n),
                               key=lambda a: a["n"])
         if not earlier_atts or not earlier_atts[0].get("baseline"):
             return judge(files, ignored, head_changed)
-        try:
-            since_start = diff(b.root, earlier_atts[0]["baseline"], b.cfg.protected_paths)
-        except EvidenceError:
-            return judge(files, ignored, head_changed)
+        if earlier_atts[0]["baseline"].get("version") != 2:
+            raise EvidenceError("legacy attempt has no complete baseline; create a new verified task")
+        since_start = diff(b.root, earlier_atts[0]["baseline"], b.cfg.protected_paths)
         earlier: set[str] = set()
         earlier_ignored: set[str] = set()
         for att in earlier_atts:
@@ -419,12 +440,25 @@ class TaskRunner:
                               attempts=used - 1)
         return True
 
+    def _lean_review(self, task_id: str) -> bool:
+        """A low-risk task can omit LLM review only under an owner-approved gate policy."""
+        b = self.bridge
+        row = self.store.get(task_id)
+        ver = self.store.attempts(task_id)[-1].get("verification") or {}
+        checks = ver.get("checks") or []
+        return bool(b.orch.workflow.review_policy == "risk_based"
+                    and row["spec"].get("risk_level") == "low" and not row["needs_human"]
+                    and not row["spec"].get("business") and ver.get("status") == "VERIFIED"
+                    and checks and all(c.get("passed") and c.get("command") in b.cfg.trusted_verification
+                                       for c in checks))
+
     async def _review_stage(self, task_id: str) -> None:
         b = self.bridge
         try:
-            if "review" not in b.orch.workflow.stages:
-                b._apply_review(task_id, "approve", "Deterministic gates passed; the workflow "
-                                "has no review stage.", Actor.BRIDGE, "bridge")
+            if "review" not in b.orch.workflow.stages or self._lean_review(task_id):
+                reason = ("owner-approved low-risk deterministic route" if "review" in b.orch.workflow.stages
+                          else "configured test-only workflow")
+                b._apply_review(task_id, "approve", f"Deterministic gates passed: {reason}.", Actor.BRIDGE, "bridge")
                 return
             try:
                 name = b._pick("reviewer", "read")
@@ -434,6 +468,9 @@ class TaskRunner:
             if b.orch.agents[name].adapter == "client":
                 return  # the MCP client reviews through bridge_review_task
             row = self.store.get(task_id)
+            if (self.store.attempts(task_id)[-1].get("verification") or {}).get("status") == "REVIEW_ONLY":
+                self.store.log(task_id, Actor.BRIDGE, "agent_review_skipped", {"reason": "no deterministic verification; client evidence decision required"})
+                return
             prompt = build_review_prompt(task_id, row["spec"], self.store.attempts(task_id)[-1])
             try:
                 res = await b._consult(

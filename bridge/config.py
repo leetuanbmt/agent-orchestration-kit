@@ -35,6 +35,13 @@ class AutoSwitchConfig(BaseModel):
     fallback_accounts: list[str] = []
 
 
+class ApprovedBusinessSource(BaseModel):
+    """Owner-approved digest and deciding authority for one local source snapshot."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    authority: str = Field(min_length=1, max_length=1000)
+
+
 class BridgeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -50,6 +57,10 @@ class BridgeConfig(BaseModel):
     # Files or directories holding secrets (e.g. the env file a wrapper sources token_env from):
     # denied to Claude agents' reads and Bash and to verification commands, like account homes.
     credential_paths: list[str] = []
+    # Owner-managed evidence allowlist; agent declarations alone grant no decision authority.
+    business_sources: dict[str, ApprovedBusinessSource] = {}
+    # Only these exact owner-approved command strings qualify for risk-based no-review.
+    trusted_verification: list[str] = []
     opencode_bin: str = "opencode"
     agy_bin: str = "agy"
     model: str | None = None

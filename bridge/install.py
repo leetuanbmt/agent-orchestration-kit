@@ -201,7 +201,9 @@ def install(target: Path, force: bool = False, server: dict | None = None,
     for name, source in copies.items():
         data = source.read_bytes()
         old = t.read(name)
-        if old is not None and old != data and not force:
+        managed = manifest["files"].get(name)
+        known = old is not None and managed is not None and hashlib.sha256(old).hexdigest() == managed.get("sha256")
+        if old is not None and old != data and not force and not known:
             sys.exit("Conflicting file: " + name + "; use --force")
         if old != data:
             record = manifest["files"].setdefault(name, {"original": _encode(old)})
@@ -225,6 +227,32 @@ def install(target: Path, force: bool = False, server: dict | None = None,
         manifest.setdefault("claude", {"original": _encode(raw)})
         manifest["claude"]["installed"] = _encode(updated)
         plan("CLAUDE.md", updated)
+    # Codex and other hosts consume the same thin portable contract. Preserve any existing
+    # AGENTS.md content and restore the original bytes on uninstall when unmodified.
+    name = "AGENTS.md"
+    raw_agents = t.read(name)
+    content_agents = raw_agents or b""
+    agents_block = START + (b"\nUse the project-owned requirements and safety rules. When coding with "
+        b"agent-bridge, read .claude/skills/agent-orchestration/SKILL.md and only the applicable "
+        b".claude/rules/{orchestration,delegation,security}.md. The Bridge owns state and verification; "
+        b"do not start redundant agents, access credentials, approve your own work or bypass gates. "
+        b"Hold unresolved business decisions and verify exact evidence.\n") + END
+    if START in content_agents or END in content_agents:
+        if (content_agents.count(START) != 1 or content_agents.count(END) != 1
+                or content_agents.index(END) < content_agents.index(START)):
+            sys.exit("Malformed managed AGENTS.md block")
+        a, b = content_agents.index(START), content_agents.index(END) + len(END)
+        updated_agents = content_agents[:a] + agents_block + content_agents[b:]
+    else:
+        updated_agents = content_agents + (b"\n" if content_agents and not content_agents.endswith(b"\n") else b"") + agents_block + b"\n"
+    if updated_agents != raw_agents:
+        record = manifest["files"].get(name)
+        if START in content_agents and raw_agents is not None and not force and (
+                record is None or hashlib.sha256(raw_agents).hexdigest() != record.get("sha256")):
+            sys.exit("Conflicting managed AGENTS.md block; use --force only after checking project instructions")
+        record = manifest["files"].setdefault(name, {"original": _encode(raw_agents)})
+        record["sha256"] = hashlib.sha256(updated_agents).hexdigest()
+        plan(name, updated_agents)
     if t.read(".ai/.gitignore") is None:
         data = b"*\n!.gitignore\n!config.json\n"
         plan(".ai/.gitignore", data)

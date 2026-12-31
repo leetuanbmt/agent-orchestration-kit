@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+import re
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class State(StrEnum):
@@ -106,18 +107,19 @@ def leftover_failure(violations: list[str]) -> str:
 
 
 def verdict(violations: list[str], checks: list[dict], agent_status: str, stopped: bool,
-            used: int, max_attempts: int) -> tuple[bool, State, str | None]:
+            used: int, max_attempts: int, *, require_checks: bool = True) -> tuple[bool, State, str | None]:
     """The bridge's gate on a verified attempt: (passed, next state, failure text).
 
     Only a clean scope, every check passed, checks not cut short and the agent reporting
     `completed` reach REVIEW. A changed protected file (config, secrets, .git) BLOCKS: the
     worktree may now hold tampered settings, so a human looks before anything runs again.
     Anything else is REWORK, BLOCKED once the budget is gone."""
-    passed = (not violations and not stopped and all(c["passed"] for c in checks)
+    passed = (not violations and not stopped and (bool(checks) or not require_checks)
+              and all(c["passed"] for c in checks)
               and agent_status == "completed")
     if passed:
         return True, S.REVIEW, None
-    failure = "; ".join(violations + [f"check failed: {c['command']}" for c in checks
+    failure = "; ".join(violations + (["verification required but no checks ran"] if require_checks and not checks else []) + [f"check failed: {c['command']}" for c in checks
                                       if not c["passed"]]
                         + ([f"agent status: {agent_status}"]
                            if agent_status != "completed" else []))[:1000]
@@ -126,6 +128,47 @@ def verdict(violations: list[str], checks: list[dict], agent_status: str, stoppe
         return False, S.BLOCKED, (f"PROTECTED: {', '.join(protected)}: inspect and restore "
                                   f"them, then create a new task; {failure}")[:1000]
     return False, S.REWORK if used < max_attempts else S.BLOCKED, failure
+
+
+Text = Annotated[str, Field(min_length=1, max_length=1000)]
+TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "refactor", "migration", "review", "security", "ui", "testing", "docs"]
+
+
+class BusinessDecision(BaseModel):
+    """Declared decision evidence. The source digest must be verified independently."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    source: Text
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    authority: Text
+    status: Literal["approved", "provisional", "unknown", "superseded"]
+    capture_scope: Text
+    supersedes: list[Text] = Field(default_factory=list, max_length=20)
+
+
+class CriterionBinding(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    criterion: int = Field(ge=1)
+    commands: list[int] = Field(min_length=1, max_length=10)
+
+
+class BusinessContract(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    flow: Text
+    actors: list[Text] = Field(min_length=1, max_length=20)
+    invariants: list[Text] = Field(min_length=1, max_length=30)
+    transitions: list[Text] = Field(min_length=1, max_length=30)
+    effects: list[Text] = Field(default_factory=list, max_length=30)
+    decisions: list[BusinessDecision] = Field(min_length=1, max_length=30)
+    open_questions: list[Text] = Field(default_factory=list, max_length=30)
+    # Each numbered acceptance criterion (1-based) maps to command indexes (0-based).
+    coverage: list[CriterionBinding] = Field(min_length=1, max_length=30)
+
+    @field_validator("coverage", mode="before")
+    @classmethod
+    def support_mapping(cls, value):
+        if isinstance(value, dict):
+            return [{"criterion": int(k), "commands": v} for k, v in value.items()]
+        return value
 
 
 class TaskSpec(BaseModel):
@@ -142,12 +185,37 @@ class TaskSpec(BaseModel):
     allowed_paths: list[str] = Field(min_length=1, max_length=50)
     excluded_paths: list[str] = Field(default_factory=list, max_length=50)
     depends_on: list[str] = Field(default_factory=list, max_length=20)
-    acceptance_criteria: list[str] = Field(min_length=1, max_length=30)
+    acceptance_criteria: list[Text] = Field(min_length=1, max_length=30)
     verification_commands: list[str] = Field(default_factory=list, max_length=10)
     risk_level: Literal["low", "medium", "high"] = "low"
+    kind: TaskKind = "routine"
+    business: BusinessContract | None = None
     timeout_s: int | None = Field(None, ge=30)
     max_attempts: int | None = Field(None, ge=1, le=5)
     sandbox: Literal["read-only", "workspace-write"] | None = None
+
+
+    def apply_risk_floor(self) -> None:
+        """Never downgrade material impact just because a planner declared low risk."""
+        material = re.compile(r"\b(?:auth(?:entication|orization)?|permission|tenant|payments?|financial|credential|migration|production|deployment|privacy|security|trade|trading)\b", re.I)
+        if self.kind in {"security", "migration"} or material.search(self.objective + " " + " ".join(self.allowed_paths)):
+            self.risk_level = "high"
+        elif self.business is not None and self.risk_level == "low":
+            self.risk_level = "medium"
+
+    @model_validator(mode="after")
+    def validate_business(self) -> "TaskSpec":
+        if self.kind in {"greenfield", "brownfield", "feature", "change_request", "ui", "security", "migration"} and self.business is None:
+            raise ValueError("business-impact task requires a source-backed business contract")
+        if self.business is not None:
+            b = self.business
+            if b.open_questions or any(d.status != "approved" for d in b.decisions):
+                raise ValueError("unresolved or provisional business decisions; hold dependent work")
+            if (len(b.coverage) != len(self.acceptance_criteria) or {r.criterion for r in b.coverage} != set(range(1, len(self.acceptance_criteria) + 1)) or any(
+                    len(set(r.commands)) != len(r.commands) or any(i < 0 or i >= len(self.verification_commands) for i in r.commands)
+                    for r in b.coverage)):
+                raise ValueError("each acceptance criterion must map to real verification commands")
+        return self
 
 
 class ReviewDecision(BaseModel):

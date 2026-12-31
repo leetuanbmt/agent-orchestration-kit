@@ -223,7 +223,7 @@ def test_scope_violation_blocks_review(make_bridge, monkeypatch, scenario, write
     b = make_bridge()
     t = run(b.create_task(spec()))["task_id"]
     out = run(b.execute_task(t, wait=True))
-    expected = State.BLOCKED if needle.startswith("protected") else State.REWORK
+    expected = State.BLOCKED if needle.startswith("protected") or scenario == "commit" else State.REWORK
     assert out["state"] == expected and needle in out["failure"]
 
 

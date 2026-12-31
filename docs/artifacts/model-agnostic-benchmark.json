@@ -1,0 +1,457 @@
+{
+  "baseline_commit": "4caebe8175b7366c70810cc5612a59a895862344",
+  "task": "Change src/app.py x = 1 to x = 2; independently assert exact content",
+  "measurement": "Local synthetic CLI transport; fake model, no billed tokens or model quality inference",
+  "repetitions_per_arm": 5,
+  "baseline": {
+    "rows": [
+      {
+        "run": 1,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1422,
+        "git_subprocesses": 41,
+        "seconds": 0.2672
+      },
+      {
+        "run": 1,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3012,
+        "git_subprocesses": 43,
+        "seconds": 0.2624
+      },
+      {
+        "run": 1,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 3837,
+        "git_subprocesses": 45,
+        "seconds": 0.3343
+      },
+      {
+        "run": 2,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1422,
+        "git_subprocesses": 41,
+        "seconds": 0.1715
+      },
+      {
+        "run": 2,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3012,
+        "git_subprocesses": 43,
+        "seconds": 0.2199
+      },
+      {
+        "run": 2,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 3837,
+        "git_subprocesses": 45,
+        "seconds": 0.251
+      },
+      {
+        "run": 3,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1422,
+        "git_subprocesses": 41,
+        "seconds": 0.1624
+      },
+      {
+        "run": 3,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3012,
+        "git_subprocesses": 43,
+        "seconds": 0.2134
+      },
+      {
+        "run": 3,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 3837,
+        "git_subprocesses": 45,
+        "seconds": 0.2617
+      },
+      {
+        "run": 4,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1422,
+        "git_subprocesses": 41,
+        "seconds": 0.16
+      },
+      {
+        "run": 4,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3012,
+        "git_subprocesses": 43,
+        "seconds": 0.1933
+      },
+      {
+        "run": 4,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 3837,
+        "git_subprocesses": 45,
+        "seconds": 0.2703
+      },
+      {
+        "run": 5,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1422,
+        "git_subprocesses": 41,
+        "seconds": 0.2387
+      },
+      {
+        "run": 5,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3012,
+        "git_subprocesses": 43,
+        "seconds": 0.2097
+      },
+      {
+        "run": 5,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 3837,
+        "git_subprocesses": 45,
+        "seconds": 0.2657
+      }
+    ],
+    "median": {
+      "test-only": {
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1422,
+        "git_subprocesses": 41,
+        "seconds": 0.1715,
+        "checks": 1
+      },
+      "execute-review": {
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3012,
+        "git_subprocesses": 43,
+        "seconds": 0.2134,
+        "checks": 1
+      },
+      "full-plan-review": {
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 3837,
+        "git_subprocesses": 45,
+        "seconds": 0.2657,
+        "checks": 1
+      }
+    }
+  },
+  "candidate": {
+    "rows": [
+      {
+        "run": 1,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.152
+      },
+      {
+        "run": 1,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3193,
+        "git_subprocesses": 39,
+        "seconds": 0.2182
+      },
+      {
+        "run": 1,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 4379,
+        "git_subprocesses": 41,
+        "seconds": 0.2888
+      },
+      {
+        "run": 1,
+        "arm": "risk-based",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1526
+      },
+      {
+        "run": 2,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1522
+      },
+      {
+        "run": 2,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3193,
+        "git_subprocesses": 39,
+        "seconds": 0.1859
+      },
+      {
+        "run": 2,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 4379,
+        "git_subprocesses": 41,
+        "seconds": 0.2274
+      },
+      {
+        "run": 2,
+        "arm": "risk-based",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1359
+      },
+      {
+        "run": 3,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1464
+      },
+      {
+        "run": 3,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3193,
+        "git_subprocesses": 39,
+        "seconds": 0.1791
+      },
+      {
+        "run": 3,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 4379,
+        "git_subprocesses": 41,
+        "seconds": 0.236
+      },
+      {
+        "run": 3,
+        "arm": "risk-based",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1472
+      },
+      {
+        "run": 4,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1393
+      },
+      {
+        "run": 4,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3193,
+        "git_subprocesses": 39,
+        "seconds": 0.2514
+      },
+      {
+        "run": 4,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 4379,
+        "git_subprocesses": 41,
+        "seconds": 0.2568
+      },
+      {
+        "run": 4,
+        "arm": "risk-based",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1522
+      },
+      {
+        "run": 5,
+        "arm": "test-only",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1665
+      },
+      {
+        "run": 5,
+        "arm": "execute-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3193,
+        "git_subprocesses": 39,
+        "seconds": 0.1829
+      },
+      {
+        "run": 5,
+        "arm": "full-plan-review",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 4379,
+        "git_subprocesses": 41,
+        "seconds": 0.2269
+      },
+      {
+        "run": 5,
+        "arm": "risk-based",
+        "state": "DONE",
+        "correct": true,
+        "checks": 1,
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1703
+      }
+    ],
+    "median": {
+      "test-only": {
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.152,
+        "checks": 1
+      },
+      "execute-review": {
+        "fake_cli_calls": 2,
+        "prompt_utf8_bytes": 3193,
+        "git_subprocesses": 39,
+        "seconds": 0.1859,
+        "checks": 1
+      },
+      "full-plan-review": {
+        "fake_cli_calls": 3,
+        "prompt_utf8_bytes": 4379,
+        "git_subprocesses": 41,
+        "seconds": 0.236,
+        "checks": 1
+      },
+      "risk-based": {
+        "fake_cli_calls": 1,
+        "prompt_utf8_bytes": 1469,
+        "git_subprocesses": 37,
+        "seconds": 0.1522,
+        "checks": 1
+      }
+    }
+  },
+  "native_model_benchmark": "BLOCKED",
+  "instruction_utf8_bytes": {
+    "baseline": 32545,
+    "candidate": 9195
+  }
+}

@@ -226,7 +226,7 @@ def test_estimate_cost():
     assert estimate_cost(usage, no_cached) == pytest.approx(3.0 + 2.0 + 4.0)
     odd = {"input_tokens": "lots", "output_tokens": True, "cache_read_input_tokens": None,
            "cache_creation_input_tokens": 1_000_000}
-    assert estimate_cost(odd, pricing) == pytest.approx(2.0)
+    assert estimate_cost(odd, pricing) is None
     codex = {"input_tokens": 1_000_000, "cached_input_tokens": 800_000, "output_tokens": 0}
     assert estimate_cost(codex, pricing) == pytest.approx(2.0)
     assert estimate_cost(usage, None) is None
@@ -373,7 +373,7 @@ def test_window_reset_recovery():
 # @pt.id KIT-LIMIT-025-window-unavailable
 # @pt.item Percentage limits without provider data
 # @pt.condition no rate_limits at all, and an empty dict
-# @pt.expected every percentage check has source unavailable, used/remaining/resets_at None, no breach; status ok
+# @pt.expected every percentage check has source unavailable, used/remaining/resets_at None, no breach; status unknown
 # @pt.target bridge.quota.evaluate_limits
 # @pt.method unit
 # @pt.legacy none
@@ -381,7 +381,7 @@ def test_window_reset_recovery():
 def test_window_unavailable(rate_limits):
     limits = AccountLimits(five_hour_pct=50, weekly_pct=50, any_window_pct=50)
     result = evaluate_limits(limits, rate_limits, None, NOW)
-    assert result["status"] == "ok" and result["reason"] is None
+    assert result["status"] == "unknown" and "unavailable" in result["reason"]
     assert [c["limit"] for c in result["checks"]] == ["five_hour_pct", "weekly_pct",
                                                       "any_window_pct"]
     for c in result["checks"]:

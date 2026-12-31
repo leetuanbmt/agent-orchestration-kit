@@ -120,7 +120,8 @@ def test_exact_value_redaction(make_orch, repo, tmp_path, monkeypatch, fake_clau
     monkeypatch.setenv("FAKE_CLAUDE_LEAK", "CLAUDE_CODE_OAUTH_TOKEN")
     b = make_orch(YAML % f"token_env: {VAR}")
     tid = run(b.create_task({"objective": "o", "allowed_paths": ["src/**"],
-                             "acceptance_criteria": ["a"]}))["task_id"]
+                             "acceptance_criteria": ["fixture source exists"],
+                             "verification_commands": ["python3 -c \"from pathlib import Path; assert Path('src/app.py').is_file()\""]}))["task_id"]
     run(b.execute_task(tid, wait=True))
     texts = json.dumps([run(b.task_result(tid)), run(b.task_status(tid)),
                         b.store.events(tid, 500)])

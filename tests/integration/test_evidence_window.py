@@ -164,5 +164,5 @@ def test_recheck_cases(repo):
     (repo / "__pycache__" / "m.pyc").write_text("x")
     final = recheck(repo, before, changes, cfg)
     assert final["files"] == [".gitignore", "notes.txt", "src/app.py"]
-    assert set(final["changed_by_verification"]) == {".gitignore", "notes.txt", "__pycache__/m.pyc"}
+    assert set(final["changed_by_verification"]) == {".gitignore", "notes.txt", "__pycache__/m.pyc", "src/app.py"}
     assert final["head_changed"] is False

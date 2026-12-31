@@ -23,10 +23,10 @@ roles: {{planner: planner, executor: codex, reviewer: {reviewer}}}
 workflow: {{stages: [plan, execute, test, review]}}
 """
 TWO_STEPS = json.dumps([
-    {"objective": "Step one", "allowed_paths": ["src/**"], "acceptance_criteria": ["a"],
-     "verification_commands": [], "depends_on": [], "risk_level": "low"},
-    {"objective": "Step two", "allowed_paths": ["src/**"], "acceptance_criteria": ["b"],
-     "verification_commands": [], "depends_on": [0], "risk_level": "low"}])
+    {"objective": "Step one", "allowed_paths": ["src/**"], "acceptance_criteria": ["Fixture source exists"],
+     "verification_commands": ["python3 -c \"assert open('src/app.py').read().strip() in ('x = 1', 'x = 2')\""], "depends_on": [], "risk_level": "low"},
+    {"objective": "Step two", "allowed_paths": ["src/**"], "acceptance_criteria": ["Fixture source exists"],
+     "verification_commands": ["python3 -c \"assert open('src/app.py').read().strip() in ('x = 1', 'x = 2')\""], "depends_on": [0], "risk_level": "low"}])
 
 
 def workflow(box: Sandbox, wid: str, until: set[str], timeout: float = 30) -> dict:
@@ -136,7 +136,7 @@ def test_session_closed_mid_run(sandbox: Sandbox) -> None:
     while alive(agent) and time.monotonic() < deadline:
         time.sleep(0.2)
     assert not alive(agent)
-    assert sandbox.ok("resume", task)["state"] == "REVIEW"
+    assert sandbox.ok("resume", task, env={"FAKE_CODEX_WRITE": "src/app.py=x = 2\n"})["state"] == "REVIEW"
 
 
 def storage_processes() -> list[dict]:

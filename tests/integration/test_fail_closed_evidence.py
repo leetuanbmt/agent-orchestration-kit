@@ -17,13 +17,13 @@ from tests.integration.test_evidence_window import gates_only
 
 
 def broken_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, marker: Path) -> None:
-    """A `git` first on PATH whose `status` fails (exit 128) while `marker` exists."""
+    """A `git` first on PATH whose `ls-files` fails (exit 128) while `marker` exists."""
     real = shutil.which("git")
     wrap = tmp_path / "gitwrap"
     wrap.mkdir()
     exe = wrap / "git"
     exe.write_text("#!/bin/sh\n"
-                   f'if [ -e "{marker}" ] && [ "$3" = status ]; then\n'
+                   f'if [ -e "{marker}" ] && [ "$3" = ls-files ]; then\n'
                    '  echo "fatal: index file corrupt" >&2; exit 128\nfi\n'
                    f'exec "{real}" "$@"\n')
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
@@ -32,7 +32,7 @@ def broken_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, marker: Path) ->
 
 # @pt.id KIT-UNIT-048-git-failure-raises
 # @pt.item A failing git command is an error, not an empty result
-# @pt.condition `git status` exits 128 during diff; a repository without any commit
+# @pt.condition `git ls-files` exits 128 during diff; a repository without any commit
 # @pt.expected diff raises EvidenceError naming the command and git's message; a repository with no HEAD still snapshots with head None
 # @pt.target bridge.review._git, bridge.review.diff, bridge.review.snapshot
 # @pt.method unit
@@ -43,7 +43,7 @@ def test_git_failure_raises(repo, tmp_path, monkeypatch):
     marker = tmp_path / "fail"
     marker.touch()
     broken_git(tmp_path, monkeypatch, marker)
-    with pytest.raises(EvidenceError, match="git status failed with exit 128: fatal: index file corrupt"):
+    with pytest.raises(EvidenceError, match="git ls-files failed with exit 128: fatal: index file corrupt"):
         diff(repo, before, [])
     fresh = tmp_path / "fresh"
     fresh.mkdir()
@@ -54,7 +54,7 @@ def test_git_failure_raises(repo, tmp_path, monkeypatch):
 
 # @pt.id KIT-REL-EVID-001-after-run
 # @pt.item Git fails after the agent ran
-# @pt.condition gates-only workflow; the agent's run creates the marker that makes `git status` fail
+# @pt.condition gates-only workflow; the agent's run creates the marker that makes `git ls-files` fail
 # @pt.expected the task is PAUSED with EVIDENCE_ERROR and its attempt given back; it never reaches DONE or REVIEW; the attempt is closed as evidence_error
 # @pt.target TaskRunner._run, TaskRunner._park_without_evidence
 # @pt.method integration
@@ -67,24 +67,24 @@ def test_git_failure_after_run_pauses(repo, fake_codex, tmp_path, monkeypatch):
     t = run(b.create_task(spec()))["task_id"]
     run(b.execute_task(t, wait=True))
     row = b.store.get(t)
-    assert row["state"] == State.PAUSED and row["failure"].startswith("EVIDENCE_ERROR: git status")
+    assert row["state"] == State.PAUSED and row["failure"].startswith("EVIDENCE_ERROR: git ls-files")
     assert row["attempts"] == 0
     assert b.store.attempts(t)[-1]["outcome"] == "evidence_error"
 
 
 # @pt.id KIT-REL-EVID-002-before-run
 # @pt.item Git fails before the agent starts
-# @pt.condition `git status` fails from the start
+# @pt.condition `git ls-files` fails from the start
 # @pt.expected the agent never runs and the task is PAUSED with EVIDENCE_ERROR, attempt given back
 # @pt.target TaskRunner._run_inner setup
 # @pt.method integration
 # @pt.legacy the run started with an empty snapshot
 def test_git_failure_before_run_pauses(repo, fake_codex, tmp_path, monkeypatch):
     marker = tmp_path / "fail"
-    marker.touch()
     broken_git(tmp_path, monkeypatch, marker)
     b = gates_only(repo, fake_codex)
     t = run(b.create_task(spec()))["task_id"]
+    marker.touch()
     run(b.execute_task(t, wait=True))
     row = b.store.get(t)
     assert row["state"] == State.PAUSED and row["failure"].startswith("EVIDENCE_ERROR")

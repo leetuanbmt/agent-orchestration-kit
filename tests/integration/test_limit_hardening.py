@@ -340,7 +340,8 @@ def test_config_check_warnings(tmp_path, monkeypatch):
                 "{budget_usd: {day: 1.0}, pricing: {input_per_mtok: 1, output_per_mtok: 1}}")
     assert out["warnings"] == [f"accounts.cl1.limits: {estimate}", f"accounts.cl2.limits: {estimate}"]
     assert set(out) == {"ok", "source", "stages", "accounts", "agents", "roles", "warnings",
-                        "deprecated"}
+                        "deprecated", "review_policy"}
+    assert out["review_policy"] == "always"
     out = check("{enabled: false, budget_usd: {day: 1.0}}", "{five_hour_pct: 80}")
     assert "warnings" not in out
 
@@ -669,11 +670,11 @@ def test_estimate_ignores_bad_token_counts():
     pricing = TokenPricing(input_per_mtok=1.0, output_per_mtok=2.0)
     usage = {"input_tokens": -1_000_000, "output_tokens": math.nan,
              "cache_read_input_tokens": math.inf, "cache_creation_input_tokens": 1_000_000}
-    assert quota.estimate_cost(usage, pricing) == pytest.approx(1.0)
+    assert quota.estimate_cost(usage, pricing) is None
     bad = {"input_tokens": -math.inf, "output_tokens": -5, "cache_read_input_tokens": math.nan}
-    assert quota.estimate_cost(bad, pricing) == 0.0
+    assert quota.estimate_cost(bad, pricing) is None
     cost, source = quota.run_cost(None, usage, pricing)
-    assert cost == pytest.approx(1.0) and source == "estimated"
+    assert cost is None and source == "unavailable"
 
 
 # @pt.id KIT-HARDEN-017-report-read-only

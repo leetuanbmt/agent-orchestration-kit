@@ -200,6 +200,10 @@ Without installing the tool, `scripts/setup.sh <dir> [--force]` and
 `scripts/uninstall.sh <dir> [--purge]` do the same from a checkout. The `.mcp.json` they write
 runs `uv run --project <kit> agent-bridge serve`, an absolute path that breaks if the kit moves.
 
+## Model-agnostic evidence gate
+
+The runtime preserves a single task-state owner across CLI/MCP. Low-risk tasks can use `workflow.review_policy: risk_based` with owner-configured `trusted_verification` commands, avoiding an LLM reviewer without skipping deterministic checks. Business-impact tasks can declare a `kind` and a source-backed `business` contract; owner-pinned local sources, explicit authority, coverage and unresolved decisions are validated. Test-only work cannot close without checks; review-only work waits for human approval. Verified task contracts and input manifests are rechecked before approval; legacy unbound attempts must be reverified. Native and cross-model capability claims still require real host pilots.
+
 ## Quick start
 
 Four commands set up a project; the fifth step is asking Claude Code for a change.

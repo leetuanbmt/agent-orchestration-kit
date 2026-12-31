@@ -66,8 +66,13 @@ class Sandbox:
         return proc
 
     def spec(self, objective: str = "Set x to 2 in src/app.py", **extra: Any) -> Path:
+        # State-machine fixtures may use a no-op executor. Check the fixture invariant;
+        # tests about a specific change supply their own exact verification command.
+        default_check = "python3 -c \"assert open('src/app.py').read().strip() in ('x = 1', 'x = 2')\""
+        criteria = (["src/app.py contains x = 2"] if "verification_commands" in extra
+                    else ["Fixture source remains a valid x = 1 or x = 2 assignment"])
         data = {"objective": objective, "allowed_paths": ["src/**"],
-                "acceptance_criteria": ["src/app.py contains x = 2"], **extra}
+                "acceptance_criteria": criteria, "verification_commands": [default_check], **extra}
         path = self.base / f"spec-{time.monotonic_ns()}.json"
         path.write_text(json.dumps(data))
         return path

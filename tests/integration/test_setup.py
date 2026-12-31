@@ -66,6 +66,7 @@ def test_fresh_install(repo):
         assert (repo / f'.claude/rules/{name}.md').read_bytes() == (KIT / f'.claude/rules/{name}.md').read_bytes()
     assert (repo / '.claude/skills/agent-orchestration/SKILL.md').read_bytes() == (KIT / '.claude/skills/agent-orchestration/SKILL.md').read_bytes()
     assert '<!-- agent-bridge:start -->' in (repo / 'CLAUDE.md').read_text()
+    assert '<!-- agent-bridge:start -->' in (repo / 'AGENTS.md').read_text()
     assert (repo / '.ai/.gitignore').read_bytes() == b'*\n!.gitignore\n!config.json\n'
     manifest = manifest_path(repo)
     assert manifest.is_file()
@@ -85,6 +86,7 @@ def test_fresh_install(repo):
     assert not (repo / '.mcp.json').exists()
     assert not (repo / '.claude/settings.json').exists()
     assert not (repo / 'CLAUDE.md').exists()
+    assert not (repo / 'AGENTS.md').exists()
     assert not list((repo / '.claude').rglob('*.md'))
     assert (repo / '.ai').is_dir()
 
@@ -99,6 +101,7 @@ def test_fresh_install(repo):
 def test_preserve_existing(repo):
     originals = {
         'CLAUDE.md': 'Project instructions\r\nDo not change this.',
+        'AGENTS.md': 'Existing portable instructions\nDo not change this.',
         '.mcp.json': '{"mcpServers":{"other":{"command":"other"}},"extra":true}\n',
         '.claude/settings.json': '{"enabledMcpjsonServers":["other"],"permissions":{"deny":["existing"],"allow":["Read"]},"extra":42}\n',
     }
@@ -294,6 +297,7 @@ def test_old_server_name(repo):
     assert not (repo / '.mcp.json').exists()
     assert not (repo / '.claude/settings.json').exists()
     assert not (repo / 'CLAUDE.md').exists()
+    assert not (repo / 'AGENTS.md').exists()
 
 
 # @pt.id KIT-SETUP-011-cli-init

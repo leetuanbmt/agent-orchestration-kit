@@ -31,7 +31,7 @@ def homes(box: Sandbox) -> list[str]:
 # @pt.id QA-E2E-040-config-views
 # @pt.item A two-account setup as the user sees it
 # @pt.condition two claude-cli executors on cl1 and cl2, cl1 with a five-hour limit
-# @pt.expected config-check OK; agents lists both available in order; usage shows cl1's limit as ok and cl2 without limits
+# @pt.expected config-check OK; agents lists both available in order; usage shows cl1's limit as unknown until measured and cl2 without limits
 # @pt.target bridge.cli config-check/agents/usage
 # @pt.method e2e
 # @pt.legacy none
@@ -41,7 +41,7 @@ def test_config_views(sandbox: Sandbox) -> None:
     agents = {a["agent"]: a for a in sandbox.ok("agents")["agents"]}
     assert agents["claude1"]["available"] and agents["claude2"]["available"]
     usage = {a["name"]: a for a in sandbox.ok("usage")["accounts"]}
-    assert usage["cl1"]["limits"]["status"] == "ok"
+    assert usage["cl1"]["limits"]["status"] == "unknown"
     assert usage["cl2"]["limits"]["status"] == "none"
 
 

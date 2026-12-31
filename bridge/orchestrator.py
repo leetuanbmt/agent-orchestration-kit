@@ -94,6 +94,8 @@ class AccountLimits(BaseModel):
     pricing: TokenPricing | None = None
     # Lifts a QUOTA mark after this long when no reset time is readable.
     cooldown_s: int | None = Field(None, ge=60, le=604800)
+    # Report unknown by default for providers that cannot expose windows; strict owners can block.
+    unknown_quota_policy: Literal["report", "block"] = "report"
 
     @model_validator(mode="after")
     def _reserve(self) -> AccountLimits:
@@ -253,6 +255,7 @@ class WorkflowConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     stages: list[str] = ["execute", "test", "review"]
+    review_policy: Literal["always", "risk_based"] = "always"
     max_rework: int = Field(2, ge=0, le=4)
     # Verification runs code the executor wrote. auto: confine its writes to the worktree and a
     # private temp dir where the kernel supports Landlock; strict: also deny TCP, and refuse to

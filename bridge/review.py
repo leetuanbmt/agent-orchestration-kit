@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hashlib
+import stat
 import os
 import re
 import shlex
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from . import osutil, sandbox
-from .config import DEFAULT_ENV_DENY, BridgeConfig
+from .config import DEFAULT_ENV_DENY, BridgeConfig, state_dir
 from .executor import AGENT_ENV
 from .models import PROTECTED_VIOLATION
 from .security import clean_env, literal_prefix, matches, redact
@@ -36,10 +37,14 @@ def _git(root: Path, *args: str, env: dict[str, str] | None = None,
     internals before git runs."""
     if args and args[0] == "diff":
         args = (args[0], "--no-ext-diff", "--no-textconv", *args[1:])
-    clean = clean_env(os.environ, DEFAULT_ENV_DENY, [])
-    overrides = {"GIT_CONFIG_COUNT": "2",
+    clean = {k: v for k, v in clean_env(os.environ, DEFAULT_ENV_DENY, []).items()
+             if not k.startswith("GIT_")}
+    overrides = {"GIT_CONFIG_COUNT": "4",
                  "GIT_CONFIG_KEY_0": "core.fsmonitor", "GIT_CONFIG_VALUE_0": "false",
-                 "GIT_CONFIG_KEY_1": "core.hooksPath", "GIT_CONFIG_VALUE_1": "/dev/null"}
+                 "GIT_CONFIG_KEY_1": "core.hooksPath", "GIT_CONFIG_VALUE_1": "/dev/null",
+                 "GIT_CONFIG_KEY_2": "core.ignoreStat", "GIT_CONFIG_VALUE_2": "false",
+                 "GIT_CONFIG_KEY_3": "core.fileMode", "GIT_CONFIG_VALUE_3": "true",
+                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
     try:
         out = subprocess.run(["git", "-C", str(root), *args],
                              capture_output=True, check=False,
@@ -62,30 +67,76 @@ TREE_SKIP_DIRS = (".codex-tmp", ".cache", "__pycache__", ".pytest_cache", ".pyte
 UNTRACKED_TREE_CAP = 5 << 20
 
 
-def _worktree_tree(root: Path) -> str | None:
-    """Tree object of the working tree (tracked + untracked, .gitignore respected), built in a
-    throwaway index so the real index and history are untouched. It feeds only the stat and the
-    patch: untracked files under TREE_SKIP_DIRS or over UNTRACKED_TREE_CAP are left out, so their
-    blobs never reach the object store. `changes.files` and the scope check come from git status
-    and sha256 hashes, so they still list those paths, and `diff` names them as omitted."""
-    real = Path(_git(root, "rev-parse", "--path-format=absolute", "--git-path", "index").strip())
-    big = []
-    for f in untracked(root):
-        with contextlib.suppress(OSError):
-            if os.lstat(root / f).st_size > UNTRACKED_TREE_CAP:
-                big.append(f)
-    specs = [":/", *(f":(exclude,glob)**/{d}/**" for d in TREE_SKIP_DIRS),
-             *(f":(exclude,literal){f}" for f in big)]
+def _object_env(root: Path) -> dict[str, str]:
+    """Keep temporary review blobs outside the repository's actual object database."""
+    _, common = git_dirs(root)
+    base = state_dir(root).resolve()
+    directory = base / "evidence-objects"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    if directory.is_symlink() or directory.resolve().parent != base:
+        raise EvidenceError("unsafe evidence object store")
+    directory.chmod(0o700)
+    return {"GIT_OBJECT_DIRECTORY": str(directory),
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(common / "objects")}
+
+
+def _inventory(root: Path) -> tuple[dict[str, str], set[str]]:
+    """Read staged entries, flags and untracked paths with one Git subprocess."""
+    out = _git(root, "ls-files", "-v", "-s", "-z", "--cached", "--others", "--exclude-standard")
+    entries: dict[str, str] = {}
+    untracked_paths: set[str] = set()
+    for entry in filter(None, out.split("\0")):
+        if entry.startswith("? "):
+            untracked_paths.add(entry[2:])
+            continue
+        try:
+            meta, path = entry.split("\t", 1)
+            flag, mode, oid, stage = meta.split()
+        except ValueError as exc:
+            raise EvidenceError("invalid index entry") from exc
+        if flag != "H" or stage != "0" or path in entries:
+            raise EvidenceError(f"unsupported index flags/stages for {path}; restore a normal index")
+        entries[path] = f"{mode} {oid}"
+    if set(entries) & untracked_paths:
+        raise EvidenceError("ambiguous index inventory")
+    return entries, untracked_paths
+
+
+def _guard_transforms(root: Path) -> None:
+    """Git add may execute configured filters; do not execute them in the verifier."""
+    config = _git(root, "config", "--null", "--list")
+    for entry in config.split("\0"):
+        key = entry.split("\n", 1)[0].lower()
+        if key.startswith("filter.") or key in {"core.worktree", "core.attributesfile"}:
+            raise EvidenceError(f"unsupported Git transform/redirect: {key}; use a clean review checkout")
+
+
+def _worktree_tree(root: Path, index: dict[str, str], paths: set[str], protected: list[str]) -> str | None:
+    """Build review patch tree in a private object store, never staging protected paths."""
+    real = git_dirs(root)[0] / "index"
+    skip = set()
+    for f in paths:
+        if matches(f, protected):
+            skip.add(f)
+        elif f not in index:
+            if any(f == d or f.startswith(d + "/") or ("/" + d + "/") in ("/" + f)
+                   for d in TREE_SKIP_DIRS):
+                skip.add(f)
+            else:
+                with contextlib.suppress(OSError):
+                    if os.lstat(root / f).st_size > UNTRACKED_TREE_CAP:
+                        skip.add(f)
+    specs = [":/", *(f":(exclude,literal){f}" for f in sorted(skip))]
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d) / "index"
         if real.is_file():
-            shutil.copyfile(real, tmp)  # reuse stat cache: only touched files get rehashed
+            shutil.copyfile(real, tmp)
         (Path(d) / "pathspec").write_text("\0".join(specs))
-        env = {"GIT_INDEX_FILE": str(tmp)}
-        _git(root, "add", "-A", f"--pathspec-from-file={Path(d) / 'pathspec'}",
-             "--pathspec-file-nul", env=env)
-        # Tracked files inside a skipped directory. No pathspec: `:/` fails on an empty index.
-        _git(root, "add", "-u", env=env)
+        env = {**_object_env(root), "GIT_INDEX_FILE": str(tmp)}
+        # Do not run git add when every path was excluded or the repository is empty.
+        if paths - skip:
+            _git(root, "add", "-A", f"--pathspec-from-file={Path(d) / 'pathspec'}",
+                 "--pathspec-file-nul", env=env)
         return _git(root, "write-tree", env=env).strip() or None
 
 
@@ -112,42 +163,67 @@ def untracked(root: Path) -> set[str]:
     return paths
 
 
-def _dirty(root: Path) -> set[str]:
-    out = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
-    paths, parts = set(), out.split("\0")
-    i = 0
-    while i < len(parts):
-        entry = parts[i]
-        if len(entry) > 3:
-            paths.add(entry[3:])
-            if entry[0] in "RC":  # rename/copy: next field is the source path
-                i += 1
-                if i < len(parts) and parts[i]:
-                    paths.add(parts[i])
-        i += 1
-    return paths
 
 
-def snapshot(root: Path, protected: list[str]) -> dict[str, Any]:
-    """Hashes of every dirty/untracked file plus top-level protected files (often gitignored).
+def _fingerprint(root: Path, path: str, index: str | None = None) -> str | None:
+    """Raw working bytes, file kind/mode and stage identity; never follow a symlink."""
+    p = root / path
+    try:
+        info = p.lstat()
+    except FileNotFoundError:
+        return f"missing:{index}" if index else None
+    if stat.S_ISLNK(info.st_mode):
+        data = hashlib.sha256(os.fsencode(os.readlink(p))).hexdigest()
+    elif stat.S_ISREG(info.st_mode):
+        # No reparse through symlinked parents, which could expose outside files.
+        if not p.parent.resolve().is_relative_to(root.resolve()):
+            raise EvidenceError(f"unsafe parent path: {path}")
+        data = _hash(p)
+    elif index and index.startswith("160000 ") and p.is_dir():
+        if not (p / ".git").exists() or _git(p, "status", "--porcelain=v1", "-z"):
+            raise EvidenceError(f"dirty/unavailable submodule: {path}; review that repository separately")
+        data = current_head(p)
+    else:
+        raise EvidenceError(f"unsupported file kind: {path}")
+    return f"{info.st_mode:o}:{index or '-'}:{data}"
 
-    ponytail: nested gitignored secrets (e.g. pkg/.env) are not hashed; walking ignored trees
-    (.venv, node_modules) on every run is too slow. The sandbox and prompt rules cover them.
-    """
-    files = _dirty(root)
+
+def manifest(root: Path, protected: list[str], watch: list[str] | None = None) -> dict[str, Any]:
+    """Fingerprint tracked, untracked, protected and non-cache ignored inputs once per gate."""
+    root = root.resolve()
+    _guard_transforms(root)
+    index, untracked_paths = _inventory(root)
+    files = set(index) | untracked_paths
+    patch_paths = sorted(files)
     for pat in protected:
-        if "**" in pat:
-            continue
-        files.update(str(p.relative_to(root)) for p in root.glob(pat) if p.is_file())
-    # The bridge's own config; orchestrator.yaml is git-ignored, so _dirty misses it.
+        if "**" not in pat:
+            files.update(str(p.relative_to(root)) for p in root.glob(pat)
+                         if p.is_file() or p.is_symlink())
     files.update(f for f in (".ai/config.json", ".ai/orchestrator.yaml") if (root / f).is_file())
-    return {
-        # A repository without commits has no HEAD; that is not an evidence failure.
-        "head": _git(root, "rev-parse", "--verify", "-q", "HEAD", required=False).strip() or None,
-        "tree": _worktree_tree(root),
-        "files": {**{f: _hash(root / f) for f in files}, **_git_internals(root)},
-        "ignored": {f: s for f, s in _ignored(root).items() if f not in files},
-    }
+    raw = {f: _fingerprint(root, f, index.get(f)) for f in files}
+    strict = [*protected, *(watch or [])]
+    ignored = {f: value for f, value in _ignored(root, strict).items() if f not in files}
+    return {"index": index, "paths": patch_paths, "files": {**raw, **_git_internals(root)},
+            "ignored": ignored, "watch": list(watch or []),
+            "strict_ignored": sorted(f for f in ignored if matches(f, strict))}
+
+
+def snapshot(root: Path, protected: list[str], watch: list[str] | None = None) -> dict[str, Any]:
+    """Complete evidence basis; patch trees are an aid, never the authority for scope."""
+    data = manifest(root, protected, watch)
+    return {**data, "version": 2, "head": current_head(root),
+            "tree": _worktree_tree(root, data["index"], set(data["paths"]), protected)}
+
+
+def manifest_delta(before: dict[str, Any], after: dict[str, Any], *, include_cache: bool = False) -> list[str]:
+    """Exact input drift across tracked/staged/ignored views; reported cache changes are optional."""
+    b, a = before["files"], after["files"]
+    changed = {f for f in set(b) | set(a) if b.get(f) != a.get(f)}
+    ib, ia = before.get("ignored", {}), after.get("ignored", {})
+    changed |= {f for f in set(ib) | set(ia) if ib.get(f) != ia.get(f)
+                and (include_cache or f in before.get("strict_ignored", []) or f in after.get("strict_ignored", [])
+                     or not matches(f, IGNORED_NOISE))}
+    return sorted(changed)
 
 
 def _git_dirs(root: Path) -> tuple[Path, Path] | None:
@@ -255,15 +331,18 @@ def tampered_internals(root: Path, before: dict[str, Any]) -> list[str]:
     return sorted(k for k in set(b) | set(now) if b.get(k) != now.get(k))
 
 
-def _ignored(root: Path) -> dict[str, tuple[int, int] | None]:
-    """(size, mtime_ns) of every git-ignored file. No hashing: 100 000 files take ~0.2 s."""
+def _ignored(root: Path, protected: list[str] | None = None) -> dict[str, Any]:
+    """Hash ignored inputs; known disposable caches use metadata (not a safety exception)."""
     out = _git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
-    stats: dict[str, tuple[int, int] | None] = {}
+    stats: dict[str, Any] = {}
     for name in filter(None, out.split("\0")):
         try:
             st = os.lstat(root / name)
-            stats[name] = (st.st_size, st.st_mtime_ns)
-        except OSError:
+            if matches(name, IGNORED_NOISE) and not matches(name, protected or []):
+                stats[name] = [st.st_mode, st.st_size, st.st_mtime_ns]
+            else:
+                stats[name] = _fingerprint(root, name)
+        except FileNotFoundError:
             stats[name] = None
     return stats
 
@@ -318,19 +397,20 @@ def diff(root: Path, before: dict[str, Any], protected: list[str]) -> Changes:
         return {"files": tampered, "head_before": before["head"], "head_after": before["head"],
                 "head_changed": False, "stat": "", "patch": "", "patch_truncated": False,
                 "patch_omitted_files": [], "ignored_files": []}
-    after = snapshot(root, protected)
+    after = snapshot(root, protected, before.get("watch"))
     b, a = before["files"], after["files"]
     # Clean before and dirty now => changed. Dirty before => compare with the current content.
     changed = sorted(f for f in set(b) | set(a)
-                     if f not in b or b[f] != (a[f] if f in a else _hash(root / f)))
+                     if b.get(f) != a.get(f))
     trees = (before.get("tree"), after["tree"])
     stat = patch = ""
     in_patch: set[str] = set()
     if all(trees) and trees[0] != trees[1]:
-        stat = _git(root, "diff", "--stat", *trees)  # type: ignore[arg-type]
-        patch = _git(root, "diff", "--no-color", *trees)  # type: ignore[arg-type]
+        obj_env = _object_env(root)
+        stat = _git(root, "diff", "--stat", *trees, env=obj_env)  # type: ignore[arg-type]
+        patch = _git(root, "diff", "--no-color", *trees, env=obj_env)  # type: ignore[arg-type]
         in_patch = set(_git(root, "diff", "--name-only", "--no-renames", "-z",
-                            *trees).split("\0"))  # type: ignore[arg-type]
+                            *trees, env=obj_env).split("\0"))  # type: ignore[arg-type]
     shown, truncated, omitted = bounded_patch(patch, PATCH_LIMIT)
     # Changed files the trees leave out (caches, big untracked files, ignored protected files)
     # are not in the patch either: name them so the reviewer reads them in the worktree.
@@ -351,6 +431,9 @@ def diff(root: Path, before: dict[str, Any], protected: list[str]) -> Changes:
         "patch_truncated": truncated,
         "patch_omitted_files": omitted,
         "ignored_files": ignored,
+        "manifest": {k: after[k] for k in ("files", "ignored", "index", "watch", "strict_ignored")},
+        "index_changed": sorted(f for f in set(before.get("index", {})) | set(after["index"])
+                                if before.get("index", {}).get(f) != after["index"].get(f)),
     }
 
 
@@ -411,6 +494,8 @@ def scope_violations(changed: list[str], spec: dict[str, Any], cfg: BridgeConfig
             v.append(f"symlink escapes the project: {f}")
         if matches(f, cfg.protected_paths):
             v.append(f"{PROTECTED_VIOLATION}{f}")
+        elif matches(f, spec.get("excluded_paths", [])):
+            v.append(f"excluded path changed: {f}")
         elif ((enforce_ignored or f not in (verification_ignored or []))
               and not matches(f, IGNORED_NOISE)
               and not matches(f, spec["allowed_paths"])):
@@ -422,7 +507,7 @@ def scope_violations(changed: list[str], spec: dict[str, Any], cfg: BridgeConfig
 
 def content_hashes(root: Path, files: list[str]) -> dict[str, str | None]:
     """sha256 of each file as it is now (None for a missing file): what approval binds to."""
-    return {f: _hash(root / f) for f in files}
+    return {f: _fingerprint(root, f) for f in files}
 
 
 def protected_after(root: Path, violations: list[str]) -> dict[str, dict[str, str | None]]:
@@ -494,17 +579,33 @@ def parse_command(cmd: str, cfg: BridgeConfig) -> list[str]:
 
 def recheck(root: Path, before: dict[str, Any], changes: dict[str, Any],
             cfg: BridgeConfig) -> dict[str, Any]:
-    """The worktree again after verification, against the same snapshot. Whatever the checks
-    changed or left behind is judged like the agent's own changes, except test-cache files."""
-    final = diff(root, before, cfg.protected_paths)
-    later = [f for f in final["files"] if f not in changes["files"]]
-    later_ignored = [f for f in final["ignored_files"] if f not in changes["ignored_files"]]
-    return {"files": sorted({*changes["files"],
-                             *(f for f in later if not matches(f, VERIFICATION_NOISE))}),
-            "ignored_files": sorted({*changes["ignored_files"], *(
-                f for f in later_ignored if not matches(f, IGNORED_NOISE))}),
-            "changed_by_verification": later + later_ignored,
-            "head_changed": changes["head_changed"] or final["head_changed"]}
+    """Compare the exact pre-test inputs to post-test inputs, including same-path changes."""
+    seen = changes.get("manifest")
+    if seen is None:
+        raise EvidenceError("missing pre-verification manifest")
+    if tampered := tampered_internals(root, seen):
+        return {"files": sorted(set(changes["files"]) | set(tampered)),
+                "ignored_files": changes["ignored_files"], "changed_by_verification": tampered,
+                "invalidated": tampered, "index_changed": [], "manifest": None,
+                "head_changed": changes["head_changed"]}
+    final = manifest(root, cfg.protected_paths, seen.get("watch"))
+    changed = manifest_delta(seen, final, include_cache=True)
+    later = [f for f in changed if f in seen["files"] or f in final["files"]]
+    later_ignored = [f for f in changed if f not in later]
+    # Verification may create artifacts, but cannot change the actual tested product inputs.
+    invalidated = [f for f in later if not matches(f, VERIFICATION_NOISE)] + [
+        f for f in later_ignored if not matches(f, IGNORED_NOISE) or f in seen.get("strict_ignored", []) or f in final.get("strict_ignored", [])]
+    # Allow a newly generated ignored report with explicit review, not any overwritten input.
+    invalidated = [f for f in invalidated if f not in later_ignored or f in seen["ignored"]]
+    index_changed = sorted(f for f in set(seen.get("index", {})) | set(final["index"])
+                           if seen.get("index", {}).get(f) != final["index"].get(f))
+    return {"files": sorted({*changes["files"], *(f for f in later if not matches(f, VERIFICATION_NOISE))}),
+            "ignored_files": sorted({*changes["ignored_files"], *(f for f in later_ignored
+                                                                 if not matches(f, IGNORED_NOISE))}),
+            "changed_by_verification": sorted(changed), "invalidated": sorted(invalidated),
+            "index_changed": sorted(set(index_changed) | set(changes.get("index_changed", []))),
+            "manifest": {k: final[k] for k in ("files", "ignored", "index", "watch", "strict_ignored")},
+            "head_changed": changes["head_changed"] or before["head"] != current_head(root)}
 
 
 async def run_verification(cmds: list[str], root: Path, cfg: BridgeConfig,
@@ -592,6 +693,11 @@ async def _verify(cmds: list[str], root: Path, cfg: BridgeConfig,
             else:
                 r["exit_code"] = proc.returncode
                 r["passed"] = proc.returncode == 0
+                output = (out or b"").decode(errors="replace")
+                if r["passed"] and (parse_command(cmd, cfg) == ["true"]
+                        or re.search(r"(?im)^\s*(?:no tests? (?:ran|collected|found)|0 tests? (?:ran|passed|collected)|ran 0 tests?|collected 0 items?|0 passing\b|tests?\s*[:=]\s*0\b|no test files found)", output)):
+                    r["passed"] = False
+                    r["error"] = "verification returned no test/assertion evidence"
             r["output_tail"] = redact((out or b"").decode(errors="replace"), 3000)
         except (ValueError, OSError) as e:
             r["error"] = str(e)

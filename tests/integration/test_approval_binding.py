@@ -57,26 +57,29 @@ def test_human_approve_bound_to_content(make_bridge, repo, monkeypatch):
 
 
 # @pt.id KIT-SEC-BIND-003-unrelated-edit
-# @pt.item Edits to other files do not block an approval
+# @pt.item Previously untouched inputs require re-verification
 # @pt.condition a task in REVIEW; an unrelated tracked file (README.md) changes before approval
-# @pt.expected the approval goes through to DONE
+# @pt.expected approval is rejected because dependency independence is not proven
 # @pt.target Bridge._assert_verified_content
 # @pt.method integration
-# @pt.legacy none
-def test_unrelated_edit_allowed(make_bridge, repo, monkeypatch):
+# @pt.legacy master review
+def test_unrelated_edit_requires_reverification(make_bridge, repo, monkeypatch):
     (repo / "README.md").write_text("initial documentation\n")
     git(repo, "add", "README.md")
     git(repo, "commit", "-qm", "add unrelated tracked file")
     b = make_bridge()
     t = verified_task(b, monkeypatch)
     (repo / "README.md").write_text("other work\n")
+    with pytest.raises(TransitionError, match="worktree changed since verification.*README.md"):
+        run(b.review_task(t, "approve", "ok"))
+    (repo / "README.md").write_text("initial documentation\n")
     assert run(b.review_task(t, "approve", "ok"))["state"] == State.DONE
 
 
 # @pt.id KIT-SEC-BIND-004-old-attempt
-# @pt.item Attempts verified before content binding keep working
+# @pt.item Legacy unbound attempts cannot be approved
 # @pt.condition the latest attempt has no after_hashes (verified by an older bridge)
-# @pt.expected the approval goes through and an approval_unbound event records that it was not bound
+# @pt.expected approval is rejected until the evidence is reverified
 # @pt.target Bridge._assert_verified_content
 # @pt.method integration
 # @pt.legacy none
@@ -87,8 +90,9 @@ def test_old_attempt_without_hashes(make_bridge, repo, monkeypatch):
     old = {k: v for k, v in json.loads(row["changes"]).items() if k != "after_hashes"}
     with b.store.tx() as c:
         c.execute("UPDATE attempts SET changes=? WHERE task_id=?", (json.dumps(old), t))
-    assert run(b.review_task(t, "approve", "ok"))["state"] == State.DONE
-    assert b.store.count_events(t, "approval_unbound") >= 1
+    with pytest.raises(TransitionError, match="unbound legacy evidence"):
+        run(b.review_task(t, "approve", "ok"))
+    assert b.store.get(t)["state"] == State.REVIEW
 
 
 # @pt.id KIT-SEC-BIND-005-human-head
@@ -131,12 +135,12 @@ def test_client_approve_bound_to_head(make_bridge, repo, monkeypatch):
 
 
 # @pt.id KIT-SEC-BIND-007-old-head
-# @pt.item Attempts verified before HEAD binding keep working
+# @pt.item Attempts without HEAD binding cannot be approved
 # @pt.condition the attempt lacks verified_head and an empty commit moves HEAD
-# @pt.expected approval goes through to DONE
+# @pt.expected approval is rejected until reverified
 # @pt.target Bridge._assert_verified_content
 # @pt.method integration
-# @pt.legacy none
+# @pt.legacy master review
 def test_old_attempt_without_verified_head(make_bridge, repo, monkeypatch):
     b = make_bridge()
     t = verified_task(b, monkeypatch)
@@ -145,7 +149,8 @@ def test_old_attempt_without_verified_head(make_bridge, repo, monkeypatch):
     with b.store.tx() as c:
         c.execute("UPDATE attempts SET changes=? WHERE task_id=?", (json.dumps(changes), t))
     git(repo, "commit", "--allow-empty", "-qm", "move HEAD")
-    assert run(b.review_task(t, "approve", "ok"))["state"] == State.DONE
+    with pytest.raises(TransitionError, match="unbound legacy evidence"):
+        run(b.review_task(t, "approve", "ok"))
 
 
 # @pt.id KIT-SEC-BIND-008-head-failure
@@ -223,9 +228,9 @@ def test_preexisting_untracked_allowed(make_bridge, repo, monkeypatch):
 
 
 # @pt.id KIT-SEC-BIND-012-other-attempt-untracked
-# @pt.item Files recorded by later attempts of other tasks do not block approval
+# @pt.item Later tasks cannot authorize unverified inputs
 # @pt.condition another task's attempt starts after verification and records src/conftest.py
-# @pt.expected approval of the original task goes through to DONE
+# @pt.expected approval of the original task needs fresh evidence
 # @pt.target Bridge._assert_verified_content and Store.other_attempt_files_since
 # @pt.method integration
 # @pt.legacy none
@@ -237,13 +242,14 @@ def test_later_other_attempt_untracked_allowed(make_bridge, repo, monkeypatch):
     assert b.store.attempts(other)[-1]["started_at"] > b.store.attempts(t)[-1]["ended_at"]
     (repo / "src" / "conftest.py").write_text("x = 3\n")
     b.store.finish_attempt(other, 1, changes={"files": ["src/conftest.py"]})
-    assert run(b.review_task(t, "approve", "ok"))["state"] == State.DONE
+    with pytest.raises(TransitionError, match="new untracked files since verification"):
+        run(b.review_task(t, "approve", "ok"))
 
 
 # @pt.id KIT-SEC-BIND-013-protected-untracked
-# @pt.item New human-owned protected files do not block client approval
+# @pt.item Changed protected policy requires fresh evidence
 # @pt.condition .ai/config.json is created after the verified attempt reaches REVIEW
-# @pt.expected client approval goes through to DONE
+# @pt.expected client approval is rejected until reverified
 # @pt.target Bridge._assert_verified_content via review_task
 # @pt.method integration
 # @pt.legacy none
@@ -252,4 +258,5 @@ def test_new_protected_untracked_allowed(make_bridge, repo, monkeypatch):
     t = verified_task(b, monkeypatch)
     (repo / ".ai").mkdir(exist_ok=True)
     (repo / ".ai" / "config.json").write_text("{}\n")
-    assert run(b.review_task(t, "approve", "ok"))["state"] == State.DONE
+    with pytest.raises(TransitionError, match="since verification"):
+        run(b.review_task(t, "approve", "ok"))

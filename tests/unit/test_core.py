@@ -374,7 +374,8 @@ def test_verdict() -> None:
     from bridge.models import verdict
     ok, bad = {"command": "pytest", "passed": True}, {"command": "ruff", "passed": False}
     assert verdict([], [ok], "completed", False, 1, 3) == (True, State.REVIEW, None)
-    assert verdict([], [], "completed", False, 1, 3) == (True, State.REVIEW, None)
+    assert verdict([], [], "completed", False, 1, 3)[:2] == (False, State.REWORK)
+    assert verdict([], [], "completed", False, 1, 3, require_checks=False) == (True, State.REVIEW, None)
     assert verdict([], [ok], "completed", True, 1, 3)[:2] == (False, State.REWORK)
     assert verdict([], [ok], "unknown", False, 1, 3) == (False, State.REWORK,
                                                          "agent status: unknown")

@@ -29,14 +29,14 @@ from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, Run
     build_plan_prompt, build_prompt, build_rework_prompt, kill_stale
 from .gate import LIMIT_REPORT_TTL_S as LIMIT_REPORT_TTL_S
 from .gate import AccountGate
-from .models import ACTIVE, TERMINAL, Actor, ReviewDecision, State, TaskSpec, TransitionError, \
+from .models import ACTIVE, TERMINAL, Actor, BusinessContract, ReviewDecision, State, TaskSpec, TransitionError, \
     leftover_failure
 from .orchestrator import ADAPTER_PROVIDERS, MANAGED_FILE, ORCHESTRATOR_FILE, PROVIDERS, \
     AgentConfig, OrchestratorConfig, account_owner, deprecated
 from .orchestrator import load as load_orchestrator
 from .quota import codex_home_for, read_quota, remaining_pct
 from .registry import registry_dir, remember_project, with_worktrees
-from .review import EvidenceError, content_hashes, current_head, diff, parse_command, protected_dirty, \
+from .review import EvidenceError, manifest, manifest_delta, current_head, diff, parse_command, protected_dirty, \
     escaping_symlinks, protected_after, protected_git_left, protected_hashes, scope_violations, snapshot, touches_sensitive, untracked
 from .runner import _write_attempt_log_line as _write_attempt_log_line
 from .sandbox import describe as describe_sandbox
@@ -333,9 +333,9 @@ class Bridge:
     async def _review_stage(self, task_id: str) -> None:
         await self.runner._review_stage(task_id)
 
-    def _snapshot(self) -> dict[str, Any]:
+    def _snapshot(self, watch: list[str] | None = None) -> dict[str, Any]:
         """The worktree before a run, compared with review.diff afterwards."""
-        return snapshot(self.root, self.cfg.protected_paths)
+        return snapshot(self.root, self.cfg.protected_paths, watch)
 
     def _attempt_log(self, task_id: str, n: int) -> Path:
         """Where attempt `n` of a task writes its output lines."""
@@ -433,6 +433,7 @@ class Bridge:
                 "available": reason is None, "unavailable_reason": reason,
             })
         return {"source": self.orch.source, "stages": self.orch.workflow.stages,
+                "review_policy": self.orch.workflow.review_policy,
                 "roles": {r: self.orch.role(r).model_dump() for r in self.orch.roles},
                 "quota_fallback": self.orch.routing.quota_fallback.model_dump(),
                 "agents": agents}
@@ -684,6 +685,25 @@ class Bridge:
                              f"{self.orch.role('executor').agents}")
         return None, None
 
+    def _validate_business_sources(self, spec: TaskSpec | dict) -> None:
+        """Verify declared decisions against the protected, owner-managed local source pins."""
+        business = spec.business if isinstance(spec, TaskSpec) else spec.get("business")
+        if business is None:
+            return
+        contract = BusinessContract.model_validate(business)
+        for decision in contract.decisions:
+            approved = self.cfg.business_sources.get(decision.source)
+            if approved is None or approved.sha256 != decision.content_sha256 or approved.authority != decision.authority:
+                raise ValueError(f"business source is not owner-approved: {decision.source}")
+            relative = Path(decision.source)
+            if relative.is_absolute() or ".." in relative.parts or matches(decision.source, self.cfg.protected_paths):
+                raise ValueError("business source must be an approved non-protected project file")
+            path = self.root / relative
+            if path.is_symlink() or not path.resolve().is_relative_to(self.root.resolve()) or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
+                raise ValueError(f"business source unavailable: {decision.source}")
+            if hashlib.sha256(path.read_bytes()).hexdigest() != approved.sha256:
+                raise ValueError(f"business source content changed: {decision.source}; refresh approval")
+
     def _prepare(self, spec: dict[str, Any]) -> tuple[TaskSpec, str | None, str | None]:
         s = TaskSpec.model_validate(spec)
         s.sandbox = s.sandbox or self.cfg.sandbox
@@ -698,6 +718,10 @@ class Bridge:
             raise ValueError(str(e)) from e
         for c in s.verification_commands:
             parse_command(c, self.cfg)
+        if "review" not in self.orch.workflow.stages and not s.verification_commands:
+            raise ValueError("deterministic-only tasks require at least one verification command")
+        s.apply_risk_floor()
+        self._validate_business_sources(s)
         if s.timeout_s and s.timeout_s > self.cfg.max_timeout_s:
             raise ValueError(f"timeout_s exceeds max_timeout_s ({self.cfg.max_timeout_s})")
         return s, agent, account
@@ -724,6 +748,7 @@ class Bridge:
                            actor: Actor = Actor.CLIENT) -> dict[str, Any]:
         self._refuse_tampered_git()
         row = self.store.get(task_id)
+        self._validate_business_sources(row["spec"])
         if row["state"] == State.BACKLOG:
             raise TransitionError(f"{task_id} has unfinished dependencies: "
                                   f"{row['spec']['depends_on']}")
@@ -745,6 +770,7 @@ class Bridge:
                           actor: Actor = Actor.CLIENT) -> dict[str, Any]:
         self._refuse_tampered_git()
         row = self.store.get(task_id)
+        self._validate_business_sources(row["spec"])
         expect = {State.REWORK, State.FAILED, State.PAUSED}
         if row["state"] not in expect:
             raise TransitionError(f"{task_id} is {row['state']}; resume needs one of "
@@ -855,6 +881,9 @@ class Bridge:
                                         expect={State.REVIEW}, attempt_review=detail,
                                         failure=("BLOCKED by review: " + redact(d.notes, 8000))[:500])
         else:
+            last = self.store.attempts(task_id)[-1]
+            if (last.get("verification") or {}).get("status") == "REVIEW_ONLY" and actor != Actor.CLIENT:
+                raise TransitionError(f"{task_id}: review-only evidence requires a client and human decision")
             self._assert_gates(task_id, need_review=False)
             row = self.store.transition(task_id, State.APPROVED, actor, detail,
                                         expect={State.REVIEW}, attempt_review=detail)
@@ -874,10 +903,17 @@ class Bridge:
         return self._apply_review(task_id, decision, notes, Actor.CLIENT, None)
 
     def _assert_gates(self, task_id: str, need_review: bool = True) -> None:
+        self._validate_business_sources(self.store.get(task_id)["spec"])
         attempts = self.store.attempts(task_id)
         last = attempts[-1] if attempts else {}
         ver = last.get("verification") or {}
-        if last.get("outcome") != "ok" or not ver.get("passed"):
+        current_contract = hashlib.sha256(json.dumps(self.store.get(task_id)["spec"], sort_keys=True).encode()).hexdigest()
+        if ver.get("contract_sha256") != current_contract:
+            raise TransitionError(f"{task_id}: task contract changed or legacy evidence is unbound; reverify")
+        review_only = (ver.get("status") == "REVIEW_ONLY" and not ver.get("checks")
+                       and not ver.get("scope_violations") and ver.get("agent_status") == "completed"
+                       and bool(self.store.get(task_id)["needs_human"]))
+        if last.get("outcome") != "ok" or not (ver.get("passed") or review_only):
             raise TransitionError(f"{task_id}: quality gate failed (last attempt not verified)")
         review = last.get("review")
         approved = isinstance(review, dict) and review.get("decision") == "approve"
@@ -893,53 +929,43 @@ class Bridge:
         self._assert_verified_content(task_id, last)
 
     def _assert_verified_content(self, task_id: str, last: dict[str, Any]) -> None:
-        """Approval and closing bind to the verified HEAD and touched files' content."""
-        verified_head = (last.get("changes") or {}).get("verified_head")
-        if verified_head:
-            state = self.store.get(task_id)["state"]
-            fix = ("send it back (review --decision rework) and resume it to verify again"
-                   if state == State.REVIEW else
-                   "restore the verified HEAD, or cancel the task and create a new one")
-            try:
-                head = current_head(self.root)
-            except (OSError, subprocess.SubprocessError, EvidenceError) as exc:
-                raise TransitionError(f"{task_id}: cannot read HEAD since verification "
-                                      f"({verified_head[:8]}); {fix}") from exc
-            if not head:
-                raise TransitionError(f"{task_id}: cannot read HEAD since verification "
-                                      f"({verified_head[:8]}); {fix}")
-            if head != verified_head:
-                raise TransitionError(f"{task_id}: HEAD changed since verification: "
-                                      f"{verified_head[:8]} -> {head[:8]}; {fix}")
+        """Approval binds to all relevant verified input bytes, modes and staged identities."""
         state = self.store.get(task_id)["state"]
         fix = ("send it back (review --decision rework) and resume it to verify again"
                if state == State.REVIEW else
                "restore the verified content, or cancel the task and create a new one")
-        baseline = last.get("baseline")
-        if baseline is not None:
-            new = (untracked(self.root) - set(baseline["files"])
-                   - set((last.get("changes") or {}).get("files", []))
-                   - set((last.get("verification") or {}).get("changed_by_verification", []))
-                   - self.store.other_attempt_files_since(task_id, last["ended_at"]))
-            new = {path for path in new if not matches(path, self.cfg.protected_paths)}
-            if new:
-                raise TransitionError(f"{task_id}: new untracked files since verification: "
-                                      f"{', '.join(sorted(new))}; {fix}")
-        bound = (last.get("changes") or {}).get("after_hashes")
-        if bound is None:  # verified before approvals were bound to content
-            self.store.log(task_id, Actor.BRIDGE, "approval_unbound",
-                           {"reason": "attempt verified without content hashes"})
-            return
-        now = content_hashes(self.root, list(bound))
-        moved = sorted(f for f in bound if now[f] != bound[f])
+        changes = last.get("changes") or {}
+        verified_head = changes.get("verified_head")
+        bound = changes.get("verified_manifest")
+        if not verified_head or not bound or changes.get("after_hashes") is None:
+            raise TransitionError(f"{task_id}: unbound legacy evidence; {fix}")
+        try:
+            head = current_head(self.root)
+            if not head:
+                raise EvidenceError("HEAD unavailable")
+        except (OSError, subprocess.SubprocessError, EvidenceError) as exc:
+            raise TransitionError(f"{task_id}: cannot read HEAD since verification; {fix}") from exc
+        if head != verified_head:
+            head_fix = fix if state == State.REVIEW else "restore the verified HEAD, or cancel the task and create a new one"
+            raise TransitionError(f"{task_id}: HEAD changed since verification: "
+                                  f"{verified_head[:8]} -> {head[:8]}; {head_fix}")
+        try:
+            now = manifest(self.root, self.cfg.protected_paths, bound.get("watch"))
+            moved = manifest_delta(bound, now)
+        except (OSError, subprocess.SubprocessError, EvidenceError) as exc:
+            raise TransitionError(f"{task_id}: cannot read verified inputs; {fix}") from exc
+        new = sorted(f for f in moved if f not in bound["files"] and f in now["files"] and f not in now["index"] and not f.startswith(".git/"))
+        if new:
+            raise TransitionError(f"{task_id}: new untracked files since verification: {', '.join(new[:20])}; {fix}")
         if moved:
             raise TransitionError(f"{task_id}: worktree changed since verification: "
-                                  f"{', '.join(moved)}; {fix}")
+                                  f"{', '.join(moved[:20])}; {fix}")
 
     def _close(self, task_id: str, actor: Actor,
                event: tuple[str, Any] | None = None) -> dict[str, Any]:
         self._assert_gates(task_id)
-        return self.store.transition(task_id, State.DONE, actor, {"gates": "passed"},
+        mode = (self.store.attempts(task_id)[-1].get("verification") or {}).get("status")
+        return self.store.transition(task_id, State.DONE, actor, {"gates": "human_review_only" if mode == "REVIEW_ONLY" else "passed"},
                                      extra_event=event)
 
     def human_approve(self, task_id: str) -> dict[str, Any]:
@@ -1001,6 +1027,13 @@ class Bridge:
             attempts.append({k: a.get(k) for k in (
                 "n", "kind", "outcome", "exit_code", "session_id", "final", "usage", "changes",
                 "verification", "stderr_tail")})
+            if isinstance(attempts[-1].get("changes"), dict):
+                changes = dict(attempts[-1]["changes"])
+                bound = changes.pop("verified_manifest", None)
+                changes.pop("manifest", None)
+                if bound is not None:
+                    changes["verified_manifest_sha256"] = hashlib.sha256(json.dumps(bound, sort_keys=True).encode()).hexdigest()
+                attempts[-1]["changes"] = changes
             attempts[-1]["log"] = str(log_path) if log_path.exists() else None
         return {
             **self._summary(row),
@@ -1041,7 +1074,8 @@ class Bridge:
 
     async def _plan(self, wid: str, name: str, objective: str, context: str) -> None:
         try:
-            prompt = build_plan_prompt(objective, context, self.cfg.protected_paths)
+            prompt = build_plan_prompt(objective, context, self.cfg.protected_paths,
+                                       {path: value.model_dump() for path, value in self.cfg.business_sources.items()})
             try:
                 res = await self._consult(
                     name, prompt, PLAN_SCHEMA, None, lambda: self._stopping,
@@ -1230,14 +1264,17 @@ class Bridge:
                   ) -> tuple[dict[str, Any] | None, list[str]]:
         """What an interrupted attempt changed (diffed against its stored baseline) and which of
         that is a scope violation."""
-        if not baseline:
-            return None, []  # attempts from older versions: nothing to compare with
+        if not baseline or baseline.get("version") != 2:
+            return None, ["interrupted legacy attempt has no complete evidence; inspect before continuing"]
         try:
             changes = diff(self.root, baseline, self.cfg.protected_paths)
         except EvidenceError:
-            return None, []
-        return changes, scope_violations(changes["files"], row["spec"], self.cfg,
-                                         changes["head_changed"], root=self.root)
+            return None, ["interrupted attempt could not be verified; inspect before continuing"]
+        violations = scope_violations(changes["files"], row["spec"], self.cfg,
+                                     changes["head_changed"], changes.get("ignored_files"), root=self.root)
+        if changes.get("index_changed"):
+            violations.append("git index changed during interrupted task")
+        return changes, violations
 
     @staticmethod
     def _runner_alive(row: dict[str, Any]) -> bool:

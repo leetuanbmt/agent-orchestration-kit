@@ -827,6 +827,7 @@ async def _run(args: argparse.Namespace) -> Any:
         orch = orchestrator.load(root, cfg_here)
         out: dict[str, Any] = {
             "ok": True, "source": orch.source, "stages": orch.workflow.stages,
+            "review_policy": orch.workflow.review_policy,
             "accounts": sorted(orch.accounts), "agents": sorted(orch.agents),
             "roles": {r: orch.role(r).agents for r in orch.roles}}
         warnings = _limit_warnings(orch) + [

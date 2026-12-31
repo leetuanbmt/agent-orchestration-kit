@@ -92,7 +92,7 @@ workflow:
 | `roles.<name>` | An agent id, or `{agents: [...], default: <agent>, strategy: ordered \| explicit \| quota, requires: read \| write}`. `default` is tried first; the other agents are fallbacks in list order. `quota` picks the eligible agent whose account has the most remaining quota (unknown quota last, ties in list order). `default` cannot be combined with `strategy: explicit` or `quota`. |
 | `routing.slot_wait_s` | 0–86400, default 1800. How long `bridge_run_workflow` keeps retrying, with backoff from 5 s to 60 s, a task whose account slots (or the worktree's writer slot) are held by another bridge process. `0` ends the workflow `WAITING` at once, as before. |
 | `routing.quota_fallback` | `enabled` (default false), `min_remaining_pct` (default 10), `agents` (candidates in order; default: the executor role's agents), `max_switches` (1–20, default 3), `keep_sessions` (default false). See [Per-account limits](#per-account-limits-opt-in). |
-| `workflow` | `stages`: ordered subset of `plan, execute, test, review`, default `[execute, test, review]`; must include `execute` and at least one of `test` / `review`. `max_rework`: 0–4, default 2. `verify_sandbox` and `verify_writable` are still read here but are deprecated: set them in `.ai/config.json`, see [Verification sandbox](#verification-sandbox). |
+| `workflow` | `stages`: ordered subset of `plan, execute, test, review`, default `[execute, test, review]`; must include `execute` and at least one of `test` / `review`. `max_rework`: 0–4, default 2. `review_policy`: `always` (existing behavior) or `risk_based` (only owner-approved low-risk deterministic checks can skip LLM review). `verify_sandbox` and `verify_writable` are still read here but are deprecated: set them in `.ai/config.json`, see [Verification sandbox](#verification-sandbox). |
 | `security` | `project_isolation` and `human_approval_for_sensitive_actions`. Both are fixed to `true`; the keys exist only to make the policy explicit. |
 
 Ids use `[a-z0-9_-]`, at most 32 characters. Validation rejects unknown keys, unknown ids, an
@@ -198,6 +198,8 @@ keys are rejected. The full file with every default is `config.example.json`;
 | `codex_bin` / `claude_bin` / `opencode_bin` / `agy_bin` | `codex` / `claude` / `opencode` / `agy` | CLI executables. |
 | `ignore_user_config` | `true` | Pass `--ignore-user-config` to Codex, so `~/.codex/config.toml` (hooks, MCP servers, profiles) is not loaded. |
 | `claude_hook_settings` | `null` | Absolute path to a JSON file outside the project containing only a `hooks` object; passed to every Claude run as `--settings`. Trusted code, runs unsandboxed. Set it only by hand. |
+| `business_sources` | `{}` | Owner-approved local requirement snapshots, mapping a relative path to `{sha256, authority}`. Business-impact tasks must reference matching current content and have no unresolved decisions. |
+| `trusted_verification` | `[]` | Exact owner-approved commands eligible for the low-risk `risk_based` deterministic route. Empty means no automatic reviewer bypass. |
 | `credential_paths` | `[]` | Absolute paths (`~` expands) of files or directories that hold secrets, such as an env file a wrapper sources `token_env` from. Claude agents' Read/Glob/Grep and Bash, Codex agents' commands and verification commands are denied them (`~/.agent-bridge/credentials` always is). No spaces, quotes, glob or control characters. Linux checks can still read them (Landlock restricts writes only); see [Credentials on Linux](setup-mac-and-vm.md#credentials-on-linux). |
 | `default_timeout_s` / `max_timeout_s` | `1800` / `7200` | Per-run time limits. |
 | `max_attempts` | `3` | Legacy setup only; with `orchestrator.yaml` use `workflow.max_rework`. |
@@ -238,7 +240,7 @@ project uses one only by declaring it with `login:`.
     starting with `sk-` is refused before Codex runs. It needs a named `openai` account with
     its own home, and cannot be combined with `--device-auth`.
   - An API-key account bills per token and reports no 5-hour or weekly window, so
-    `five_hour_pct` and `weekly_pct` never stop it; use `budget_usd`.
+    `five_hour_pct` and `weekly_pct` report unavailable; with `unknown_quota_policy: block` they stop it. Prefer `budget_usd` for API accounts.
 - **codex-switch.** Homes made with `codex-switch home add` work as Codex accounts. codex-switch
   and claude-switch *profiles* are listed but never used, because they hold copied tokens.
 - **Claude credentials outside the home.** An `anthropic` account can take a `claude setup-token`
@@ -345,6 +347,7 @@ accounts:
 | Key | Meaning |
 |---|---|
 | `enabled` | Default `true`. `false` keeps the checks visible in `agent-bridge usage` but enforces none of them. |
+| `unknown_quota_policy` | `report` (default, reports UNKNOWN without claiming healthy quota) or `block` (refuses work if a configured window is unavailable). |
 | `five_hour_pct`, `weekly_pct` | Used percent (0–100] of the provider window whose `window_minutes` is 300 or 10080. |
 | `any_window_pct` | Used percent applied to every window the provider reports. |
 | `budget_usd` | `day`, `week` and/or `month` caps in USD. Periods are UTC calendar periods: the day from 00:00 UTC, the ISO week from Monday, the month from the 1st. |

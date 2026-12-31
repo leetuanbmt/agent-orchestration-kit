@@ -32,7 +32,7 @@ def codex_home_for(account: Account) -> Path:
 
 def numeric(value: object) -> bool:
     """A real number: int or float, never bool."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def remaining_pct(rate_limits: dict, now: float) -> float | None:
@@ -188,6 +188,10 @@ def estimate_cost(usage: dict | None, pricing: TokenPricing | None) -> float | N
         return None
     if not any(key in usage for key in _TOKEN_FIELDS):
         return None
+    if any(not numeric(usage[key]) or usage[key] < 0 for key in _TOKEN_FIELDS if key in usage):
+        return None
+    if "input_tokens" not in usage or "output_tokens" not in usage:
+        return None
 
     def count(key: str) -> float:
         value = usage.get(key)
@@ -244,6 +248,8 @@ def _reason(check: dict, unknown: int, reserve: float) -> str:
     name, threshold, used = check["limit"], check["threshold"], check["used"]
     tail = _resets(check["resets_at"])
     if check["unit"] == "pct":
+        if used is None:
+            return f"{name}: provider usage unavailable; configured quota policy blocks execution"
         return f"{name}: {used:.1f}% used >= {threshold:g}%{tail}"
     if unknown > 0:
         return f"{name}: {unknown} run(s) with unknown cost; configure pricing or wait{tail}"
@@ -279,7 +285,7 @@ def evaluate_limits(limits: AccountLimits | None, rate_limits: dict | None,
         else:
             check = {"limit": name, "unit": "pct", "threshold": threshold, "used": None,
                      "remaining": None, "resets_at": None, "source": "unavailable",
-                     "breached": False}
+                     "breached": limits.unknown_quota_policy == "block"}
         checks.append(check)
         unknowns.append(0)
     budget = limits.budget_usd
@@ -308,4 +314,6 @@ def evaluate_limits(limits: AccountLimits | None, rate_limits: dict | None,
         if check["breached"]:
             return {"status": "limited", "reason": _reason(check, unknown, reserve),
                     "checks": checks}
+    if any(c["unit"] == "pct" and c["source"] == "unavailable" for c in checks):
+        return {"status": "unknown", "reason": "provider quota data unavailable", "checks": checks}
     return {"status": "ok", "reason": None, "checks": checks}
