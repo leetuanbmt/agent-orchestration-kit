@@ -30,7 +30,7 @@ def execution_block_reason() -> str | None:
     if platform == "windows":
         return ("Native Windows is an observer host: agent execution, verification and task "
                 "state mutations are blocked until process-tree and sandbox containment are verified. "
-                "Run agent-bridge and provider CLIs inside WSL2; open its localhost Web dashboard "
+                "Run aok and provider CLIs inside WSL2; open its localhost Web dashboard "
                 "from Windows.")
     if platform == "unsupported":
         return "Unsupported execution host; use macOS, Linux or a verified WSL2 Linux environment."

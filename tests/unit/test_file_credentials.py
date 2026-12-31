@@ -221,4 +221,4 @@ workflow: {stages: [execute, test]}
     assert out["warnings"] == [
         "accounts.env: token_env AGENT_BRIDGE_CLAUDE_ENV_TOKEN keeps the token in the environment "
         "of whatever starts the bridge; move it to the file store: set `credential: file`, run "
-        "`agent-bridge account-set-token env`, then unset the variable"]
+        "`aok account-set-token env`, then unset the variable"]

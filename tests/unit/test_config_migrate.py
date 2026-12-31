@@ -1,4 +1,4 @@
-"""`agent-bridge config-migrate`: the one-owner layout with an unchanged effective config."""
+"""`aok config-migrate`: the one-owner layout with an unchanged effective config."""
 
 from __future__ import annotations
 

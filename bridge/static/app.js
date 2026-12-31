@@ -24,7 +24,7 @@ const I18N = {
     allProjects: 'All projects', allWorktrees: 'All worktrees', clear: 'Clear filters', noMatches: 'No task matches these filters',
     viewTasks: 'View tasks', projectCounts: 'Needs action {needs} · Open {open} · Done {done}',
     showWorktrees: 'Show {n} worktrees without open tasks', hideWorktrees: 'Hide {n} worktrees without open tasks',
-    tokenRequired: "Open the link printed by agent-bridge web again (restart it if the link was used).",
+    tokenRequired: "Open the link printed by aok web again (restart it if the link was used).",
     brand: 'Agent Orchestration Kit', brandCaption: 'WORKSPACE CONTROL', skipContent: 'Skip to content',
     overviewSubtitle: 'Decisions, active work and account capacity', tasksSubtitle: 'Find a task and see its next step',
     boardSubtitle: 'Follow work across execution stages', accountsSubtitle: 'Agent availability, usage and fallback',
@@ -33,7 +33,7 @@ const I18N = {
     home: 'Home', settings: 'Settings', menu: 'Menu', mainNav: 'Main', appearance: 'Appearance', about: 'About',
     filterProjects: 'Filter projects', filterProjectsPlaceholder: 'Filter projects', needYouCount: '{n} need you',
     showAllProjects: 'Show all ({n})', showFewerProjects: 'Show fewer', noProjectMatch: 'No project matches',
-    aboutCli: 'Command-line tool: agent-bridge',
+    aboutCli: 'Command-line tool: aok',
     aboutData: "Data comes from each project's bridge database, read-only; actions run through the command-line tool.",
     aboutRefresh: 'Refreshes every 3 seconds while this page is visible.', shortcuts: 'Keyboard shortcuts',
     shortcutQueue: 'Previous or next item waiting on you', shortcutEsc: 'Close panels and menus',
@@ -45,7 +45,7 @@ const I18N = {
     MISSING_BINARY: 'CLI missing', OTHER: 'other',
     rootMissing: 'folder deleted, history kept',
     orphanedTasks: '{n} unfinished tasks from a deleted folder (not counted)',
-    noProjects: 'No project yet. Run `agent-bridge init` in a project.', unreadable: 'Cannot read right now',
+    noProjects: 'No project yet. Run `aok init` in a project.', unreadable: 'Cannot read right now',
     viewOnly: 'View only', observerMode: 'Observer mode · use a supported local execution host', windowsObserver: 'Windows observer · use WSL2 to execute', unknown: 'unknown', dash: '–',
     taskCount: '{n} tasks', taskCountOne: '{n} task', seconds: '{n}s', minutes: '{n}m', hours: '{n}h', days: '{n}d', ago: '{time} ago', now: 'just now',
     copy: 'Copy command', copied: 'Copied', select: 'Command selected; copy it manually.',
@@ -60,9 +60,9 @@ const I18N = {
     REVIEW: 'Review', APPROVED: 'Approved', DONE: 'Done', CANCELLED: 'Cancelled', PAUSED: 'Paused',
     FAILED: 'Failed', BLOCKED: 'Blocked', low: 'Low', medium: 'Medium', high: 'High',
     theme: 'Theme', themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark', filters: 'Filter tasks',
-    noTasksYet: 'No tasks yet. Create one in a terminal with `agent-bridge create <spec.json>`; it appears here within a few seconds.',
-    staleData: 'Cannot reach agent-bridge. Showing data from {time}; retrying every 5 s.',
-    noData: 'Cannot reach agent-bridge yet; retrying every 5 s.',
+    noTasksYet: 'No tasks yet. Create one in a terminal with `aok create <spec.json>`; it appears here within a few seconds.',
+    staleData: 'Cannot reach aok. Showing data from {time}; retrying every 5 s.',
+    noData: 'Cannot reach aok yet; retrying every 5 s.',
     staleTitle: 'No update for {n} days', lifecycle: 'Lifecycle', stepDone: 'completed', risk: 'Risk: {level}',
     nextResult: 'Open the result to see what the agent did and decide what happens next.',
     nextApprove: 'This task is waiting for your approval before it can finish.',
@@ -117,7 +117,7 @@ const I18N = {
     allProjects: 'Tất cả dự án', allWorktrees: 'Tất cả worktree', clear: 'Xóa bộ lọc', noMatches: 'Không có tác vụ khớp với bộ lọc này',
     viewTasks: 'Xem tác vụ', projectCounts: 'Cần xử lý {needs} · Đang mở {open} · Xong {done}',
     showWorktrees: 'Hiện {n} worktree không có tác vụ mở', hideWorktrees: 'Ẩn {n} worktree không có tác vụ mở',
-    tokenRequired: "Mở lại đường dẫn do agent-bridge web in ra (khởi động lại nếu đường dẫn đã được dùng).",
+    tokenRequired: "Mở lại đường dẫn do aok web in ra (khởi động lại nếu đường dẫn đã được dùng).",
     brand: 'Agent Orchestration Kit', brandCaption: 'ĐIỀU PHỐI WORKSPACE', skipContent: 'Đến nội dung chính',
     overviewSubtitle: 'Quyết định, tác vụ đang chạy và dung lượng tài khoản', tasksSubtitle: 'Tìm tác vụ và bước xử lý tiếp theo',
     boardSubtitle: 'Theo dõi công việc qua các giai đoạn', accountsSubtitle: 'Agent khả dụng, mức sử dụng và chuyển tài khoản',
@@ -126,7 +126,7 @@ const I18N = {
     home: 'Tổng quan', settings: 'Cài đặt', menu: 'Menu', mainNav: 'Chính', appearance: 'Giao diện hiển thị', about: 'Giới thiệu',
     filterProjects: 'Lọc dự án', filterProjectsPlaceholder: 'Lọc dự án', needYouCount: '{n} cần bạn',
     showAllProjects: 'Xem tất cả ({n})', showFewerProjects: 'Thu gọn', noProjectMatch: 'Không có dự án khớp',
-    aboutCli: 'Công cụ dòng lệnh: agent-bridge',
+    aboutCli: 'Công cụ dòng lệnh: aok',
     aboutData: 'Dữ liệu lấy từ cơ sở dữ liệu bridge của từng dự án, chỉ đọc; các thao tác chạy qua công cụ dòng lệnh.',
     aboutRefresh: 'Làm mới mỗi 3 giây khi trang đang hiển thị.', shortcuts: 'Phím tắt',
     shortcutQueue: 'Mục đang chờ bạn, trước hoặc sau', shortcutEsc: 'Đóng bảng và menu',
@@ -138,7 +138,7 @@ const I18N = {
     MISSING_BINARY: 'thiếu CLI', OTHER: 'khác',
     rootMissing: 'thư mục đã xoá, lịch sử vẫn còn',
     orphanedTasks: '{n} task dở dang từ thư mục đã xoá (không tính)',
-    noProjects: 'Chưa có dự án nào. Chạy `agent-bridge init` trong một dự án.', unreadable: 'Không đọc được lúc này',
+    noProjects: 'Chưa có dự án nào. Chạy `aok init` trong một dự án.', unreadable: 'Không đọc được lúc này',
     viewOnly: 'Chỉ xem', observerMode: 'Chế độ chỉ xem · dùng môi trường thực thi được hỗ trợ', windowsObserver: 'Windows chỉ xem · dùng WSL2 để thực thi', unknown: 'chưa rõ', dash: '–',
     taskCount: '{n} tác vụ', taskCountOne: '{n} tác vụ', seconds: '{n} giây', minutes: '{n} phút', hours: '{n} giờ', days: '{n} ngày', ago: '{time} trước', now: 'vừa xong',
     copy: 'Sao chép lệnh', copied: 'Đã sao chép', select: 'Đã chọn lệnh; hãy sao chép thủ công.',
@@ -153,9 +153,9 @@ const I18N = {
     REVIEW: 'Duyệt', APPROVED: 'Đã duyệt', DONE: 'Xong', CANCELLED: 'Đã hủy', PAUSED: 'Tạm dừng',
     FAILED: 'Lỗi', BLOCKED: 'Bị chặn', low: 'Thấp', medium: 'Trung bình', high: 'Cao',
     theme: 'Giao diện', themeSystem: 'Theo hệ thống', themeLight: 'Sáng', themeDark: 'Tối', filters: 'Lọc tác vụ',
-    noTasksYet: 'Chưa có tác vụ nào. Hãy tạo tác vụ trong terminal bằng `agent-bridge create <spec.json>`; tác vụ sẽ xuất hiện ở đây sau vài giây.',
-    staleData: 'Không kết nối được agent-bridge. Đang hiển thị dữ liệu lúc {time}; tự thử lại mỗi 5 giây.',
-    noData: 'Chưa kết nối được agent-bridge; tự thử lại mỗi 5 giây.',
+    noTasksYet: 'Chưa có tác vụ nào. Hãy tạo tác vụ trong terminal bằng `aok create <spec.json>`; tác vụ sẽ xuất hiện ở đây sau vài giây.',
+    staleData: 'Không kết nối được aok. Đang hiển thị dữ liệu lúc {time}; tự thử lại mỗi 5 giây.',
+    noData: 'Chưa kết nối được aok; tự thử lại mỗi 5 giây.',
     staleTitle: 'Không có cập nhật trong {n} ngày', lifecycle: 'Vòng đời', stepDone: 'đã xong', risk: 'Rủi ro: {level}',
     nextResult: 'Mở kết quả để xem agent đã làm gì và quyết định bước tiếp theo.',
     nextApprove: 'Tác vụ này đang chờ bạn phê duyệt trước khi hoàn tất.',
@@ -690,7 +690,7 @@ function renderAccounts(groups) {
   patch($('account-cards'), accounts, a => a.name, a => [a, Math.floor(Date.now() / 1000)], renderAccountCard);
   $('account-cards').hidden = !accounts.length; $('accounts-empty').hidden = accounts.length > 0;
   text($('accounts-empty-text'), tr('noAccounts'));
-  commandLine($('accounts-empty-command'), 'agent-bridge config-init orchestrator');
+  commandLine($('accounts-empty-command'), 'aok config-init orchestrator');
   text($('switches-title'), tr('recentSwitches'));
   patch($('switches'), switches, s => `${s.pid}:${s.task_id}:${s.ts}`, s => [s, relative(s.ts), state.p, state.w, projectName(s.pid), projectGroups().length], (node, item) => {
     attr(node, 'role', 'listitem'); attr(node, 'class', 'switch-item');
@@ -707,7 +707,7 @@ function renderAccounts(groups) {
     node.append(open);
   });
   text($('switches-empty'), tr('noSwitches')); $('switches-empty').hidden = switches.length > 0;
-  commandLine($('accounts-hint'), 'agent-bridge account-list', tr('accountsHint'));
+  commandLine($('accounts-hint'), 'aok account-list', tr('accountsHint'));
 }
 function renderOverview() {
   document.documentElement.lang = state.lang; text($('brand-text'), tr('brand'));

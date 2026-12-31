@@ -272,7 +272,7 @@ def test_seatbelt_probe_cached(monkeypatch, returncode):
 KEYCHAIN_PROBE = """
 import ctypes
 sec = ctypes.CDLL("/System/Library/Frameworks/Security.framework/Security")
-svc, acc = b"agent-bridge-probe-none", b"none"
+svc, acc = b"aok-probe-none", b"none"
 n, data = ctypes.c_uint32(), ctypes.c_void_p()
 print(sec.SecKeychainFindGenericPassword(None, len(svc), svc, len(acc), acc,
                                          ctypes.byref(n), ctypes.byref(data), None))

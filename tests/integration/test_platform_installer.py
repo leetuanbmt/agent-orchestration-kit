@@ -175,3 +175,53 @@ def test_legacy_windows_manifest_rejects_ambiguous_keys_and_user_edit(repo):
     with pytest.raises(SystemExit, match="Conflicting file"):
         install.install(repo)
     assert (repo / name).read_bytes() == b"independent owner edit"
+
+
+def _legacy_managed_server(repo, monkeypatch):
+    """Represent the pre-rename managed MCP entry and its historical manifest."""
+    with monkeypatch.context() as patch:
+        patch.setattr(install, "NAME", "agent-bridge")
+        install.install(repo, server=install.tool_server())
+    path = install._manifest_path(repo)
+    manifest = json.loads(path.read_bytes())
+    manifest["json"][".mcp.json"].pop("server_name", None)
+    path.write_bytes(install._dump(manifest))
+    return path
+
+
+def test_aok_migrates_owned_server_without_moving_state(repo, monkeypatch):
+    original = setup_project(repo)
+    manifest = _legacy_managed_server(repo, monkeypatch)
+    state = manifest.parent / "identity.fixture"
+    state.write_bytes(b"preserve old state directory")
+    install.install(repo, server=install.tool_server())
+    config = json.loads((repo / ".mcp.json").read_bytes())
+    assert config["mcpServers"] == {
+        "fixture": json.loads(original)["mcpServers"]["fixture"],
+        "aok": install.tool_server(),
+    }
+    assert json.loads((repo / ".claude/settings.json").read_bytes())["enabledMcpjsonServers"] == ["aok"]
+    assert install.install(repo, server=install.tool_server()) == []
+    assert state.read_bytes() == b"preserve old state directory"
+    install.uninstall(repo)
+    assert (repo / ".mcp.json").read_bytes() == original
+
+
+def test_aok_refuses_modified_legacy_server(repo, monkeypatch):
+    manifest = _legacy_managed_server(repo, monkeypatch)
+    path = repo / ".mcp.json"
+    config = json.loads(path.read_bytes())
+    config["mcpServers"]["agent-bridge"] = {"command": "owner-custom-server"}
+    before = install._dump(config)
+    path.write_bytes(before)
+    old_manifest = manifest.read_bytes()
+    with pytest.raises(SystemExit, match="Conflicting managed agent-bridge"):
+        install.install(repo, server=install.tool_server())
+    assert path.read_bytes() == before and manifest.read_bytes() == old_manifest
+
+
+def test_aok_uninstall_recognizes_unmigrated_manifest(repo, monkeypatch):
+    original = setup_project(repo)
+    _legacy_managed_server(repo, monkeypatch)
+    install.uninstall(repo)
+    assert (repo / ".mcp.json").read_bytes() == original

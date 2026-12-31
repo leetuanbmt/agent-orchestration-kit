@@ -140,17 +140,17 @@ def test_windows_alive(monkeypatch):
 # @pt.method unit
 # @pt.legacy None
 def test_process_discovery(monkeypatch):
-    run = Mock(return_value=SimpleNamespace(stdout="10 1 agent-bridge\nbad\nx y invalid\n"))
+    run = Mock(return_value=SimpleNamespace(stdout="10 1 aok\nbad\nx y invalid\n"))
     monkeypatch.setattr(osutil.subprocess, "run", run)
     monkeypatch.setattr(osutil, "WINDOWS", False)
-    assert osutil.list_processes() == {10: (1, "agent-bridge")}
+    assert osutil.list_processes() == {10: (1, "aok")}
     run.assert_called_with(["ps", "-axo", "pid=,ppid=,command="],
                            capture_output=True, text=True, check=True)
     monkeypatch.setattr(osutil, "WINDOWS", True)
-    row = {"ProcessId": 10, "ParentProcessId": 1, "CommandLine": "agent-bridge"}
+    row = {"ProcessId": 10, "ParentProcessId": 1, "CommandLine": "aok"}
     for rows in (row, [row]):
         run.return_value.stdout = json.dumps(rows)
-        assert osutil.list_processes() == {10: (1, "agent-bridge")}
+        assert osutil.list_processes() == {10: (1, "aok")}
         assert run.call_args.args[0][:3] == ["powershell", "-NoProfile", "-Command"]
     run.return_value.stdout = "invalid"
     assert osutil.list_processes() == {}

@@ -156,7 +156,7 @@ def test_set_token_prompts_and_deletes(fake_security, fake_claude, tmp_path, mon
 # @pt.method integration
 # @pt.legacy none
 def test_set_token_needs_terminal(tmp_path):
-    exe = os.path.join(os.path.dirname(sys.executable), "agent-bridge")
+    exe = os.path.join(os.path.dirname(sys.executable), "aok")
     out = subprocess.run([exe, "account-set-token", "cl"], cwd=tmp_path, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL)
     assert out.returncode == 2 and "human only" in out.stderr

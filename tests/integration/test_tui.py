@@ -204,7 +204,7 @@ roles: {executor: codex, reviewer: agy}
 # @pt.id KIT-TUI-005-cli-shadowing
 # @pt.item The dashboard's human-only commands run this install's CLI
 # @pt.condition the project directory has its own `bridge/` package (like the kit's old checkout)
-# @pt.expected the command the dashboard starts from that directory is still agent-bridge, not the project's package
+# @pt.expected the command the dashboard starts from that directory is still aok, not the project's package
 # @pt.target bridge.tui.cli_argv, bridge.tui.BridgeApp._human_cmd
 # @pt.method integration
 # @pt.legacy codex-bridge checkout on main shadowed account-add

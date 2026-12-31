@@ -63,13 +63,13 @@ class TaskRunner:
             raise ValueError(
                 f"account {account.name} unavailable ({availability['state']}: "
                 f"{availability['last_error']}). Ask the user; once they confirm it is resolved "
-                f"run: agent-bridge account-clear {account.name}"
+                f"run: aok account-clear {account.name}"
             )
         if bad := b.gate._unscopable(agent, row["spec"]):
             raise ValueError(
                 f"claude-cli cannot scope writes to {bad}: Claude permission rules cannot hold "
                 "',', '(', ')', quotes or whitespace. Rename the paths, or ask the user to "
-                f"run: agent-bridge reassign {task_id} <codex agent>")
+                f"run: aok reassign {task_id} <codex agent>")
         b._hook_settings(agent)
         used = row["attempts"] + 1  # budget counter; environment failures give it back
         seq = len(self.store.attempts(task_id)) + 1  # attempt row number, never reused

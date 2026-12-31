@@ -1,9 +1,11 @@
 {
-  "enabledMcpjsonServers": ["agent-bridge"],
+  "enabledMcpjsonServers": ["aok"],
   "permissions": {
     "deny": [
+      "Bash(*aok approve*)",
       "Bash(*agent-bridge approve*)",
       "Bash(*-m bridge approve*)",
+      "Bash(*aok reassign*)",
       "Bash(*agent-bridge reassign*)",
       "Bash(*-m bridge reassign*)",
       "Bash(*account-login*)",

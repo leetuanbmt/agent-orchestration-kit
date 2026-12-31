@@ -61,7 +61,7 @@ def test_add_account_and_executor(project):
     out = add("claude-thuyseatch", credential="keychain", executor=True)
     assert yaml_file.read_bytes() == before
     assert out["agent"] == "agent-claude-thuyseatch"
-    assert out["next"] == "agent-bridge account-set-token claude-thuyseatch"
+    assert out["next"] == "aok account-set-token claude-thuyseatch"
     managed = orchestrator.load_managed(root / ".ai" / orchestrator.MANAGED_FILE)
     assert set(managed) == {"accounts"}
     assert out["paste"]["agents"].startswith("agent-claude-thuyseatch: {")
@@ -247,7 +247,7 @@ def test_window_limits(project):
 # @pt.method integration
 # @pt.legacy none
 def test_project_account_commands_need_terminal(tmp_path):
-    exe = os.path.join(os.path.dirname(sys.executable), "agent-bridge")
+    exe = os.path.join(os.path.dirname(sys.executable), "aok")
     for argv in (["project-account-add", "x", "--provider", "anthropic"],
                  ["project-account-remove", "x"],
                  ["project-account-limits", "x", "--weekly-pct", "90"]):

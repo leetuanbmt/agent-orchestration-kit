@@ -9,7 +9,7 @@ new adapters are all welcome.
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git
 cd agent-orchestration-kit
 uv sync                     # project-local .venv, Python 3.12+
-uv run agent-bridge --help
+uv run aok --help
 ```
 
 ## Run the checks
@@ -39,17 +39,17 @@ the commands are in the README under *Development and testing*.
 - **Security-sensitive code.** Changes to path checks, verification, approvals, account handling
   or process control need a test that fails without the change. Never weaken a check to make a
   test pass.
-- **No credentials.** Never commit tokens or auth files, and do not paste `agent-bridge health`
+- **No credentials.** Never commit tokens or auth files, and do not paste `aok health`
   output from a real machine into issues: it lists your account names.
 
 ## Working on this repository with Claude Code
 
 The repository uses its own bridge: `CLAUDE.md` and `.claude/rules/` tell a Claude Code session
-to delegate code changes to the configured executor through `agent-bridge` and to review the
+to delegate code changes to the configured executor through `aok` and to review the
 evidence before approving. If you use Claude Code here, that workflow applies to you too.
 
 ## Reporting bugs
 
 Open a [GitHub issue](https://github.com/leetuanbmt/agent-orchestration-kit/issues) with what you
-ran, what you expected and what happened, plus your OS and the versions from `agent-bridge health`
+ran, what you expected and what happened, plus your OS and the versions from `aok health`
 (the `adapters` section). Remove account names, paths and anything token-like first.

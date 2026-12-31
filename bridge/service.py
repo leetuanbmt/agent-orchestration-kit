@@ -82,7 +82,7 @@ class Bridge:
             # that imports the bridge (e.g. to call human_approve) is refused here as the CLI and
             # the MCP server already refuse it. A process that unsets the variable gets past
             # this: approval is a human-only step by process discipline, not an OS boundary.
-            raise RuntimeError("agent-bridge refuses to run inside an agent it started "
+            raise RuntimeError("aok refuses to run inside an agent it started "
                                f"({AGENT_ENV} is set)")
         accounts.capture_env_secrets()  # the Python API too: no child inherits a token variable
         self.root = find_root(root)
@@ -366,7 +366,7 @@ class Bridge:
         used = {a.get("provider", "openai") for a in listing["accounts"]}
         listing["unconfigured"] = [
             {"provider": provider, "binary": path,
-             "hint": f"agent-bridge account-add <name> --provider {provider}"}
+             "hint": f"aok account-add <name> --provider {provider}"}
             for provider in sorted(PROVIDERS - used)
             if (path := shutil.which(binary(self.cfg, provider)))]
         return listing
@@ -522,16 +522,16 @@ class Bridge:
                 limits[name] = {"status": report["status"], "reason": report["reason"]}
         storage_notice = storage_fix = None
         if self.storage == "legacy":
-            storage_notice = ("legacy storage: run `agent-bridge storage status`, then "
-                              "`agent-bridge storage migrate --apply` after closing Claude sessions")
-            storage_fix = ("run `agent-bridge storage status`, then "
-                           "`agent-bridge storage migrate --apply` after closing Claude sessions")
+            storage_notice = ("legacy storage: run `aok storage status`, then "
+                              "`aok storage migrate --apply` after closing Claude sessions")
+            storage_fix = ("run `aok storage status`, then "
+                           "`aok storage migrate --apply` after closing Claude sessions")
         elif written := storage.legacy_writes(self.state_dir):
             source, count = written
             storage_notice = (f"legacy database {source} has {count} events written after "
-                              "migration (an old agent-bridge process is still running?)")
-            storage_fix = ("stop the old agent-bridge process (close the Claude sessions that "
-                           "still run it), then check `agent-bridge storage status`")
+                              "migration (an old aok process is still running?)")
+            storage_fix = ("stop the old aok process (close the Claude sessions that "
+                           "still run it), then check `aok storage status`")
         try:
             # A tampered git config or hook is never exercised by running git against it.
             dirty = ([] if protected_git_left(self.root, self.store.protected_left())
@@ -560,16 +560,16 @@ class Bridge:
                 and not codex.get("logged_in", False):
             problems.append(item("codex_logged_out", "codex is not logged in",
                                  "run `codex login` yourself, or "
-                                 "`agent-bridge account-add <name> --provider openai`"))
+                                 "`aok account-add <name> --provider openai`"))
         if dirty:
             problems.append(item("protected_dirty",
                                  "protected files differ from HEAD and would be loaded as they "
                                  f"are: {', '.join(dirty)}",
                                  "inspect them (git diff) and restore what you did not change "
-                                 "yourself; a file a stopped task changed (see `agent-bridge "
+                                 "yourself; a file a stopped task changed (see `aok "
                                  "result <id>`) stays listed until it is restored or edited"))
         if host_reason:
-            problems.append(item("execution_host_blocked", host_reason, "use an execution host shown by agent-bridge doctor"))
+            problems.append(item("execution_host_blocked", host_reason, "use an execution host shown by aok doctor"))
         # Worth knowing, but never a reason for `ok` to be false.
         warnings = []
         if storage_notice:
@@ -619,7 +619,7 @@ class Bridge:
                 warnings.append(item("account_auth",
                                      f"account {name} needs a new login{detail}",
                                      "a human logs the account in again with "
-                                     f"`agent-bridge account-login {name}`"))
+                                     f"`aok account-login {name}`"))
         for name, info in adapters.items():
             if self.unprobed(name, info["version"]):
                 probed = ".".join(map(str, self.PROBED_VERSIONS[name]))
@@ -638,12 +638,12 @@ class Bridge:
             problems.append(item("config_reload_failed",
                                  "the changed configuration was not loaded: "
                                  f"{redact(self._reload_error[1], 200)}",
-                                 "correct the file (see `agent-bridge config-check`); the "
+                                 "correct the file (see `aok config-check`); the "
                                  "server keeps the previous settings until then"))
         if moved := deprecated(self.orch, self.cfg):
             warnings.append(item("config_deprecated",
                                  f"{len(moved)} settings are in a deprecated place",
-                                 "a human moves the listed entries (see `agent-bridge "
+                                 "a human moves the listed entries (see `aok "
                                  "config-check`)"))
         return {
             "platform": platforms.capabilities(),
@@ -902,11 +902,11 @@ class Bridge:
         out = self._summary(row)
         if row["state"] == State.APPROVED:
             out["next"] = (f"Human approval required. A person approves it in the dashboard "
-                           f"(run `agent-bridge` in {shlex.quote(str(self.root))}, select the task, "
+                           f"(run `aok` in {shlex.quote(str(self.root))}, select the task, "
                            f"press a) or runs, in an interactive "
                            f"terminal: BRIDGE_PROJECT_ROOT={shlex.quote(str(self.root))} "
                            f"uv run --project {shlex.quote(str(Path(__file__).resolve().parents[1]))} "
-                           f"agent-bridge approve {task_id}")
+                           f"aok approve {task_id}")
         return out
 
     async def review_task(self, task_id: str, decision: str, notes: str) -> dict[str, Any]:
@@ -980,7 +980,7 @@ class Bridge:
                                      extra_event=event)
 
     def human_approve(self, task_id: str) -> dict[str, Any]:
-        """Only reachable from the interactive CLI (`agent-bridge approve`), never from MCP."""
+        """Only reachable from the interactive CLI (`aok approve`), never from MCP."""
         platforms.require_execution_host()
         row = self.store.get(task_id)
         if row["state"] != State.APPROVED:
@@ -1362,7 +1362,7 @@ class Bridge:
 
 def project_tasks(state: str | None = None, limit: int = 10,
                   here: Path | None = None) -> dict[str, Any]:
-    """Tasks of every project agent-bridge has run in (and `here`), and of their git worktrees
+    """Tasks of every project aok has run in (and `here`), and of their git worktrees
     (each keeps its own tasks), most recently active project first."""
     roots = progress.discover_roots(here)
     projects = []

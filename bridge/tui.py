@@ -1,4 +1,4 @@
-"""Terminal dashboard (`agent-bridge` without a subcommand) for the human side of the bridge.
+"""Terminal dashboard (`aok` without a subcommand) for the human side of the bridge.
 
 One screen of panels: what needs you, every task, the selected task's detail, agents,
 accounts and the executor's quota. Enter opens actions for the selected visible row.
@@ -69,7 +69,7 @@ def account_detail(listing: dict[str, Any], agents: list[dict[str, Any]], key: s
     if acc.get("last_error"):
         out.append(f"\nLast error: {acc['last_error']}\n", style="red")
     if acc.get("logged_in") is False:
-        out.append(f"\nNeeds you: log in  (Enter for actions, or agent-bridge "
+        out.append(f"\nNeeds you: log in  (Enter for actions, or aok "
                    f"account-login {key})\n", style="bold yellow")
     return out
 
@@ -276,7 +276,7 @@ class SettingsView(ModalScreen[None]):
 
 
 class BridgeApp(App[None]):
-    TITLE = "agent-bridge"
+    TITLE = "aok"
     CSS = """
     $hi: #7aa2ff;
     Screen { background: $background; }
@@ -496,7 +496,7 @@ class BridgeApp(App[None]):
         suffix = f" of {total}" if len(tasks) < total else ""
         self.query_one("#tasks").border_title = f"Tasks ({len(tasks)}{suffix})"
         name = b.root.name
-        self.title = f"{name} · {len(needs)} need you" if needs else f"{name} · agent-bridge"
+        self.title = f"{name} · {len(needs)} need you" if needs else f"{name} · aok"
         self.query_one("#summary-bar", Static).update(
             f"{name} · {total} tasks · {len(needs)} need you"
             + (" · observer (WSL2 to execute)" if self.observer else "")
@@ -855,7 +855,7 @@ class BridgeApp(App[None]):
         with self.suspend():
             subprocess.run(cli_argv(*args), cwd=self.bridge.root, check=False,
                            env=accounts.bridge_child_env(os.environ))
-            input("\nPress Enter to return to agent-bridge...")
+            input("\nPress Enter to return to aok...")
         with self._guard():
             self.bridge.reload_config()  # never replace the owner of active runs
         self.refresh_agents()
@@ -896,7 +896,7 @@ class BridgeApp(App[None]):
             return
         if self.bridge.orch.accounts[name].provider == "google":
             # agy's account home is a whole HOME; a subshell inside it would lose the user's.
-            self.notify(f'In your shell run: eval "$(agent-bridge account-use {name})"',
+            self.notify(f'In your shell run: eval "$(aok account-use {name})"',
                         timeout=15)
             return
         with self.suspend():
@@ -977,9 +977,9 @@ def run_tui() -> None:
     try:
         root = find_root()
     except RuntimeError as e:
-        sys.exit(f"{e}\nRun agent-bridge inside a git project, or agent-bridge init <dir>.")
+        sys.exit(f"{e}\nRun aok inside a git project, or aok init <dir>.")
     if not (root / AI_DIR).exists():
-        answer = input(f"agent-bridge is not set up in {root}. Install it here? [y/N] ")
+        answer = input(f"aok is not set up in {root}. Install it here? [y/N] ")
         if answer.strip().lower() != "y":
             return
         from .cli import _server_entry

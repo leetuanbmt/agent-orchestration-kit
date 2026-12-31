@@ -1,4 +1,4 @@
-"""`agent-bridge config-set` / `config-unset`: one key, in the file that owns it, validated first."""
+"""`aok config-set` / `config-unset`: one key, in the file that owns it, validated first."""
 
 from __future__ import annotations
 

@@ -210,8 +210,8 @@ def test_source_changed(repo, monkeypatch):
 def test_processes(monkeypatch):
     monkeypatch.setattr(storage.os, "getpid", lambda: 30)
     monkeypatch.setattr(storage.subprocess, "run", lambda *a, **k: SimpleNamespace(
-        stdout="30 20 agent-bridge\n20 10 python -m bridge\n10 1 agent-bridge\n40 1 agent-bridge web\n50 1 python -m bridge\n60 1 other\n"))
-    assert [p["pid"] for p in PROCESS_SCAN()] == [40, 50]
+        stdout="30 20 agent-bridge\n20 10 python -m bridge\n10 1 agent-bridge\n40 1 agent-bridge web\n50 1 python -m bridge\n60 1 other\n70 1 /venv/bin/aok web\n80 1 aok serve\n90 1 /tmp/aok-naming/script\n"))
+    assert [p["pid"] for p in PROCESS_SCAN()] == [40, 50, 70, 80]
 
 
 # @pt.id T0031-old-schema

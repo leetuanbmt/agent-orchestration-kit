@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="Dashboard terminal của agent-bridge với task, account và panel chi tiết task" src="docs/images/dashboard.svg" width="900">
+  <img alt="Dashboard terminal của aok với task, account và panel chi tiết task" src="docs/images/dashboard.svg" width="900">
 </p>
 
 Khi để một AI agent vừa viết code vừa tự đánh giá, không ai kiểm tra lại công việc: agent báo
@@ -32,7 +32,7 @@ Khi để một AI agent vừa viết code vừa tự đánh giá, không ai ki�
 trải ra nhiều CLI và nhiều account subscription, bạn còn phải xoay xở với login, cửa sổ quota và
 việc agent nào đang làm gì.
 
-`agent-orchestration-kit` tách các việc đó ra. Một MCP server nhỏ, `agent-bridge`, chạy ngay trong
+`agent-orchestration-kit` tách các việc đó ra. Một MCP server nhỏ, `aok`, chạy ngay trong
 repository của bạn. Nó giao từng task cho một executor agent (Codex CLI hoặc Claude Code), giới hạn
 những file agent được sửa, tự chạy lại các lệnh verification, và chỉ sau đó mới cho reviewer
 approve. Mỗi agent chạy trên account riêng với giới hạn chạy song song và quota riêng, còn các
@@ -80,7 +80,7 @@ một vòng giao việc lặp lại được và kiểm toán được trong t�
 - **Account cô lập.** Mỗi account có auth home riêng (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, hoặc cả
   một `HOME` với agy) và `max_concurrency` được áp dụng trên mọi bridge process của máy.
 - **Giới hạn theo từng account.** Ngưỡng 5 giờ, theo tuần và ngân sách USD (tùy chọn) cho
-  từng account, kiểm tra trước mỗi lần chạy và giữ chỗ nguyên tử giữa các bridge; `agent-bridge
+  từng account, kiểm tra trước mỗi lần chạy và giữ chỗ nguyên tử giữa các bridge; `aok
   usage` cho biết đã dùng bao nhiêu và khi nào reset.
 - **Failover khi hết quota.** Tạm dừng vì quota không tốn attempt. Khi bật
   `routing.quota_fallback`, bridge chuyển task sang agent đủ điều kiện kế tiếp (không bao giờ
@@ -96,7 +96,7 @@ một vòng giao việc lặp lại được và kiểm toán được trong t�
 - **Bridge quyết định đạt hay không.** Sau mỗi lượt chạy, bridge đối chiếu mọi file bị thay đổi
   với `allowed_paths` của task, xác nhận `HEAD` không đổi và tự chạy lại các lệnh verification.
 - **Cổng duyệt của con người.** Task rủi ro cao và thay đổi ở path nhạy cảm (migration, auth,
-  deploy, CI, secret) phải chờ `agent-bridge approve` trong một terminal interactive.
+  deploy, CI, secret) phải chờ `aok approve` trong một terminal interactive.
 - **Audit trail.** Mọi lần chuyển trạng thái, attempt, quyết định định tuyến và review đều là một
   event trong SQLite.
 
@@ -104,7 +104,7 @@ một vòng giao việc lặp lại được và kiểm toán được trong t�
 
 - **Dashboard.** Dashboard trong terminal, các lệnh CLI xuất bảng/JSON và dashboard web trên
   localhost bao quát mọi project trên máy, nơi bạn cũng có thể duyệt, chạy, tiếp tục và hủy task.
-- **Cài đặt theo project.** `agent-bridge init` chỉ ghi file trong project; không bao giờ sửa
+- **Cài đặt theo project.** `aok init` chỉ ghi file trong project; không bao giờ sửa
   `~/.claude`, `~/.codex` hay cấu hình MCP global.
 
 ## So sánh
@@ -115,7 +115,7 @@ một vòng giao việc lặp lại được và kiểm toán được trong t�
 | File nào được sửa | Bất cứ file nào agent đụng tới | Mọi file thay đổi được đối chiếu với `allowed_paths`; `HEAD` không được đổi |
 | Account | Một login cho mỗi CLI | Mỗi agent một auth home riêng, có slot chạy song song và giới hạn |
 | Khi hết quota | Phiên dừng lại | Task `PAUSED` mà không tốn attempt; tùy chọn failover sang account khác |
-| Bước không thể đảo ngược | Tùy agent | Con người chạy `agent-bridge approve` trong terminal |
+| Bước không thể đảo ngược | Tùy agent | Con người chạy `aok approve` trong terminal |
 | Lịch sử | Lịch sử chat | Mọi thay đổi trạng thái là một event trong `bridge.db` |
 
 Kit không phải: dịch vụ hosted, ứng dụng desktop hay sandbox tổng quát cho code không đáng tin
@@ -139,8 +139,8 @@ home riêng của chúng, chặn kết quả bằng gate và ghi lại mọi th�
 ```mermaid
 flowchart LR
     you(["Bạn"]) --> cc["Phiên Claude Code<br/>(MCP client)"]
-    cc -- "MCP tool qua stdio" --> bridge["agent-bridge serve"]
-    human(["Con người trong terminal"]) -- "approve · reassign · account-login" --> cli["agent-bridge CLI / TUI"]
+    cc -- "MCP tool qua stdio" --> bridge["aok serve"]
+    human(["Con người trong terminal"]) -- "approve · reassign · account-login" --> cli["aok CLI / TUI"]
     bridge --> router["Router<br/>role → agent → account"]
     router --> adapters["Adapter<br/>codex-cli · claude-cli · opencode-cli · agy-cli"]
     adapters --> agents["Agent CLI<br/>mỗi account một auth home"]
@@ -150,13 +150,13 @@ flowchart LR
     bridge --> db[("bridge.db<br/>task · attempt · event")]
     router --> acct[("~/.agent-bridge<br/>account · slot · sổ usage")]
     cli --> db
-    web["agent-bridge web"] --> db
+    web["aok web"] --> db
     web -- "duyệt · chạy · tiếp tục · hủy" --> cli
 ```
 
 | Thành phần | Vị trí |
 |---|---|
-| MCP server và CLI (`agent-bridge`) | Tool đã cài; `.mcp.json` chạy `agent-bridge serve` |
+| MCP server và CLI (`aok`) | Tool đã cài; `.mcp.json` chạy `aok serve` |
 | Thiết lập của project | `.mcp.json`, `.claude/settings.json`, `.claude/rules/`, `.claude/skills/agent-orchestration/`, một block trong `CLAUDE.md`, `.ai/` |
 | Trạng thái task, log, audit event | `~/.agent-bridge/projects/<project>/worktrees/<worktree>/bridge.db` (đổi bằng `AGENT_BRIDGE_HOME`), nằm ngoài worktree để agent không ghi được |
 | Account dùng chung toàn máy và lock | `~/.agent-bridge/` (`accounts.json`, `accounts.db`, `homes/`, `locks/`) |
@@ -177,31 +177,38 @@ hoạch và review, Codex thực thi.
 
 ## Cài đặt
 
-Xem [Hướng dẫn đa nền tảng](docs/platforms.md) và [CLI/MCP/Skills/Plugins/Python SDK](docs/integrations.md). Native Windows chạy ở chế độ chỉ xem; thực thi AI trong WSL2 sau khi kiểm chứng môi trường. Chạy `agent-bridge doctor` để kiểm tra khả năng thực thi.
+> **Đổi tên CLI:** chỉ cài lệnh `aok` và MCP server quản lý tên `aok`.
+> Đóng các tiến trình CLI/MCP/TUI cũ, cài lại package `agent-orchestration-kit`,
+> rồi chạy `aok init` trong từng dự án đã quản lý. Tạo lại host integrations đã export.
+> Giữ nguyên thư mục state, lock, marker manifest, credential service và
+> `AGENT_BRIDGE_HOME` để không mất dữ liệu. Không cung cấp alias lệnh cũ.
+
+
+Xem [Hướng dẫn đa nền tảng](docs/platforms.md) và [CLI/MCP/Skills/Plugins/Python SDK](docs/integrations.md). Native Windows chạy ở chế độ chỉ xem; thực thi AI trong WSL2 sau khi kiểm chứng môi trường. Chạy `aok doctor` để kiểm tra khả năng thực thi.
 
 ```bash
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git ~/tools/agent-orchestration-kit
-uv tool install --editable ~/tools/agent-orchestration-kit   # đưa `agent-bridge` vào PATH
+uv tool install --editable ~/tools/agent-orchestration-kit   # đưa `aok` vào PATH
 uv tool update-shell                                          # một lần, nếu ~/.local/bin chưa có trong PATH
 ```
 
-Mở shell mới sau `update-shell`, rồi kiểm tra bằng `agent-bridge --help`.
+Mở shell mới sau `update-shell`, rồi kiểm tra bằng `aok --help`.
 
 Bản cài là editable: tool chạy trực tiếp từ thư mục checkout, nên rule và skill mà `init` sao
 chép luôn khớp với phiên bản đang cài. Hãy giữ nguyên vị trí thư mục checkout.
 
 - **Cập nhật:** `git -C ~/tools/agent-orchestration-kit pull`. Tool dùng code mới ngay. Rule và
-  skill đã sao chép vào project vẫn giữ nguyên; muốn làm mới, chạy `agent-bridge init --force`
+  skill đã sao chép vào project vẫn giữ nguyên; muốn làm mới, chạy `aok init --force`
   trong project đó. `--force` ghi đè các chỉnh sửa cục bộ trên những file này, sau khi sao lưu
   chúng vào `.ai/backup-<UTC timestamp>/`.
-- **Gỡ khỏi một project:** `agent-bridge uninstall` chỉ xoá những gì `init` đã thêm và giữ lại
+- **Gỡ khỏi một project:** `aok uninstall` chỉ xoá những gì `init` đã thêm và giữ lại
   file bạn đã sửa (kèm cảnh báo); `--purge` xoá thêm `.ai/`. Lịch sử task vẫn nằm trong
   `~/.agent-bridge`.
 - **Gỡ tool:** `uv tool uninstall agent-orchestration-kit`, rồi xoá thư mục checkout.
 
 Nếu không cài tool, `scripts/setup.sh <dir> [--force]` và `scripts/uninstall.sh <dir> [--purge]`
 làm việc tương tự từ thư mục checkout. Khi đó `.mcp.json` chạy
-`uv run --project <kit> agent-bridge serve`, một đường dẫn tuyệt đối sẽ hỏng nếu kit bị di chuyển.
+`uv run --project <kit> aok serve`, một đường dẫn tuyệt đối sẽ hỏng nếu kit bị di chuyển.
 
 ## Cổng evidence model-agnostic
 
@@ -220,19 +227,19 @@ lệnh để sửa.
 
 ```bash
 cd /path/to/project          # một git repository
-agent-bridge init            # .mcp.json, .claude/settings.json, rules, skill, block CLAUDE.md, .ai/
-claude                       # một lần: trust thư mục để server agent-bridge kết nối được
-claude mcp list              # kỳ vọng: agent-bridge ... Connected
+aok init            # .mcp.json, .claude/settings.json, rules, skill, block CLAUDE.md, .ai/
+claude                       # một lần: trust thư mục để server aok kết nối được
+claude mcp list              # kỳ vọng: aok ... Connected
 ```
 
 `init` làm những việc sau:
 
-- `.mcp.json` nhận `{"command": "agent-bridge", "args": ["serve"]}`, không chứa đường dẫn riêng của
-  máy, nên có thể commit. Claude Code phải tìm thấy `agent-bridge` trong `PATH`.
+- `.mcp.json` nhận `{"command": "aok", "args": ["serve"]}`, không chứa đường dẫn riêng của
+  máy, nên có thể commit. Claude Code phải tìm thấy `aok` trong `PATH`.
 - `.mcp.json` và `.claude/settings.json` có sẵn được gộp theo từng key; các server và deny rule
   khác được giữ nguyên. `CLAUDE.md` nhận một block có đánh dấu (`<!-- agent-bridge:start/end -->`).
 - Mọi file bị thay đổi đều được sao lưu trước vào `.ai/backup-<UTC timestamp>/`.
-- Nếu đích đã có một file khác, hoặc một server `agent-bridge` khác, `init` sẽ dừng trừ khi có
+- Nếu đích đã có một file khác, hoặc một server `aok` khác, `init` sẽ dừng trừ khi có
   `--force`.
 - Manifest cài đặt nằm ở `<git-dir>/agent-bridge/install-manifest.json`, ngoài tầm với của agent.
 - Project thiết lập bằng kit `codex-bridge` cũ được nâng cấp: server, các mục settings, block
@@ -248,16 +255,16 @@ hoạch và review, Codex thực thi bằng login global). `init` không tạo `
 terminal.
 
 ```bash
-agent-bridge config-init                # liệt kê các ví dụ đi kèm
-agent-bridge config-init orchestrator   # ghi .ai/orchestrator.yaml và .ai/accounts.yaml; không bao giờ ghi đè
-agent-bridge config-check               # validate
-agent-bridge agents                     # ai plan, execute, review; ai đang sẵn sàng
+aok config-init                # liệt kê các ví dụ đi kèm
+aok config-init orchestrator   # ghi .ai/orchestrator.yaml và .ai/accounts.yaml; không bao giờ ghi đè
+aok config-check               # validate
+aok agents                     # ai plan, execute, review; ai đang sẵn sàng
 ```
 
 **3. Kiểm tra tình trạng.**
 
 ```bash
-agent-bridge health          # adapter, login, quota, số task; exit 1 khi không OK
+aok health          # adapter, login, quota, số task; exit 1 khi không OK
 ```
 
 **4. Nhờ Claude Code thực hiện thay đổi.** Ví dụ: *"Thêm validate đầu vào cho handler signup
@@ -270,7 +277,7 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
                 → bridge_workflow_status (DONE / INCOMPLETE / WAITING)
 ```
 
-**5. Theo dõi tiến độ** bằng `agent-bridge` (dashboard terminal) hoặc `agent-bridge web`. Terminal hẹp dùng F1/F2/F3 để chuyển Tác vụ, Chi tiết và Tài khoản. Xem
+**5. Theo dõi tiến độ** bằng `aok` (dashboard terminal) hoặc `aok web`. Terminal hẹp dùng F1/F2/F3 để chuyển Tác vụ, Chi tiết và Tài khoản. Xem
 [Theo dõi](#theo-dõi).
 
 <img alt="Dashboard điều phối với tác vụ cần xử lý, đang chạy và quota tài khoản" src="docs/images/web-overview-light.png" width="900">
@@ -286,8 +293,8 @@ Ba file tùy chọn trong thư mục `.ai/` của project, mỗi cài đặt ch�
 | `.ai/config.json` | Cài đặt bridge: sandbox, sandbox verification, timeout, quy tắc path, allowlist verification. Được commit, nên mọi thay đổi trong file này cần review như thay đổi bảo mật. |
 
 Layout cũ (account trong `orchestrator.yaml`) vẫn load được; `config-check` liệt kê những gì cần
-chuyển và `agent-bridge config-migrate` (chỉ người chạy) sẽ chuyển chúng. Để đổi một thiết lập mà
-không sửa file, chạy `agent-bridge config-set <key> <value> --apply` (ví dụ
+chuyển và `aok config-migrate` (chỉ người chạy) sẽ chuyển chúng. Để đổi một thiết lập mà
+không sửa file, chạy `aok config-set <key> <value> --apply` (ví dụ
 `config-set roles.executor.default codex-a --apply`; chỉ người chạy, không có `--apply` thì chỉ
 xem trước).
 [Hướng dẫn cấu hình](docs/configuration-guide.md) (tiếng Anh) đi qua từng bước cho các thiết lập
@@ -318,13 +325,13 @@ workflow:
   max_rework: 2
 ```
 
-Các ví dụ đi kèm (`agent-bridge config-init <name>`): `orchestrator`, `claude-executor`,
+Các ví dụ đi kèm (`aok config-init <name>`): `orchestrator`, `claude-executor`,
 `single-agent`, `gates-only`, `other-reviewers` và `account-limits`. Bảng ai plan, execute và
 review trong từng ví dụ nằm ở
 [docs/configuration.md](docs/configuration.md#shipped-examples) (tiếng Anh).
 
-Account do con người đăng nhập, theo project (`agent-bridge account-login <name>`) hoặc dùng
-chung toàn máy (`agent-bridge account-add <name> --provider …`). Quota fallback mặc định tắt;
+Account do con người đăng nhập, theo project (`aok account-login <name>`) hoặc dùng
+chung toàn máy (`aok account-add <name> --provider …`). Quota fallback mặc định tắt;
 bật nó nghĩa là cho phép bridge chuyển task sang account khác khi quota xuống thấp (không bao
 giờ chuyển khi lỗi AUTH).
 
@@ -359,7 +366,7 @@ sequenceDiagram
     autonumber
     actor You as Bạn
     participant C as Phiên Claude Code
-    participant B as agent-bridge
+    participant B as aok
     participant X as Executor agent
     actor H as Con người (terminal)
 
@@ -382,7 +389,7 @@ sequenceDiagram
         C->>B: bridge_review_task(approve / rework / block)
         alt rủi ro cao hoặc path nhạy cảm
             B-->>H: chờ ở APPROVED
-            H->>B: agent-bridge approve TASK_ID
+            H->>B: aok approve TASK_ID
         end
         B-->>C: DONE
     end
@@ -543,7 +550,7 @@ sách giới hạn đầy đủ, tiếng Anh).
 
 ### Dashboard trong terminal
 
-Chạy `agent-bridge` (hoặc `agent-bridge tui`) trong project. Dashboard làm mới mỗi 3 giây và
+Chạy `aok` (hoặc `aok tui`) trong project. Dashboard làm mới mỗi 3 giây và
 không bao giờ khởi chạy agent: lượt chạy thuộc về process MCP server.
 
 - **Search**, **Agents** và **Accounts** ở bên trái. Accounts liệt kê mọi account máy biết: account
@@ -577,16 +584,16 @@ cho dòng đang chọn.
 Các lệnh này in bảng trong terminal và in JSON khi có `--json` hoặc khi output được pipe:
 
 ```bash
-agent-bridge health        # adapter, quota mỗi account, số task
-agent-bridge agents        # role, agent và tình trạng sẵn sàng
-agent-bridge usage         # giới hạn theo account: đã dùng, còn lại, thời điểm reset
-agent-bridge account-list  # account và trạng thái login; --all thêm profile và CLI chưa dùng
-agent-bridge list          # task của project này, mới nhất trước
-agent-bridge tasks         # task của mọi project và worktree trên máy
+aok health        # adapter, quota mỗi account, số task
+aok agents        # role, agent và tình trạng sẵn sàng
+aok usage         # giới hạn theo account: đã dùng, còn lại, thời điểm reset
+aok account-list  # account và trạng thái login; --all thêm profile và CLI chưa dùng
+aok list          # task của project này, mới nhất trước
+aok tasks         # task của mọi project và worktree trên máy
 ```
 
-<img alt="agent-bridge list" src="docs/images/cli-list.svg" width="900">
-<img alt="agent-bridge account-list" src="docs/images/cli-accounts.svg" width="900">
+<img alt="aok list" src="docs/images/cli-list.svg" width="900">
+<img alt="aok account-list" src="docs/images/cli-accounts.svg" width="900">
 
 Ảnh chụp màn hình lấy từ một lượt chạy end-to-end của tool đã cài trên dữ liệu giả (agent CLI
 giả, `HOME` mới, một project demo). Tạo lại bằng
@@ -594,14 +601,14 @@ giả, `HOME` mới, một project demo). Tạo lại bằng
 
 ### Dashboard web
 
-`agent-bridge web [--port N] [--open]` phục vụ dashboard trên trình duyệt tại `127.0.0.1` (port
+`aok web [--port N] [--open]` phục vụ dashboard trên trình duyệt tại `127.0.0.1` (port
 mặc định 8765; `--port 0` tự chọn port trống; Ctrl+C để dừng). URL được in ra là link dùng một
 lần: mở nó sẽ cấp cho trình duyệt này một session cookie và link hết hiệu lực. Đừng chia sẻ link;
 nếu link đã được dùng hoặc đã quá mười phút, hãy chạy lại lệnh.
 
 <img alt="Trang tổng quan của dashboard web: task đang chờ bạn kèm lệnh để sao chép, việc đang chạy với thời gian đã dùng, và năng lực của các tài khoản cùng chính sách chuyển dự phòng khi hết quota" src="docs/images/web-overview-light.png" width="900">
 
-Dashboard bao quát mọi dự án agent-bridge biết trên máy này cùng các git worktree của chúng. Thanh
+Dashboard bao quát mọi dự án aok biết trên máy này cùng các git worktree của chúng. Thanh
 bên liệt kê các view và các dự án; chọn một dự án sẽ thu phạm vi mọi view về dự án đó. Các view:
 
 - **Tổng quan.** Những gì đang chờ bạn, theo thứ tự ưu tiên của bridge, mỗi mục có lệnh để sao
@@ -633,10 +640,10 @@ nằm trong [docs/design/web-dashboard.md](docs/design/web-dashboard.md) (chỉ 
 
 Dashboard web mở từng `bridge.db` bằng SQLite `mode=ro` và chỉ đọc trạng thái và quota của tài
 khoản từ database đó và cấu hình dự án (không bao giờ gọi thử CLI hay đọc thư mục home của tài
-khoản). Các thao tác của nó chạy đúng các lệnh CLI bạn sẽ gõ (`agent-bridge review`, `execute`,
+khoản). Các thao tác của nó chạy đúng các lệnh CLI bạn sẽ gõ (`aok review`, `execute`,
 `resume`, `cancel`); phê duyệt của con người cho task rủi ro cao, việc chuyển agent và các lệnh tài
 khoản vẫn chỉ làm trong terminal. Mỗi thao tác cần session cookie, body JSON và request cùng
-origin; `agent-bridge web --read-only` ẩn các thao tác và từ chối chúng. Nó chỉ lắng nghe trên
+origin; `aok web --read-only` ẩn các thao tác và từ chối chúng. Nó chỉ lắng nghe trên
 `127.0.0.1` và từ chối các header `Host` khác. Mô hình đe dọa nằm trong
 [docs/design/web-dashboard.md](docs/design/web-dashboard.md#threat-model) (chỉ có bản tiếng Anh).
 
@@ -644,20 +651,20 @@ origin; `agent-bridge web --read-only` ẩn các thao tác và từ chối chún
 
 | Triệu chứng | Nguyên nhân và cách xử lý |
 |---|---|
-| `agent-bridge: command not found` | Chạy `uv tool update-shell` rồi mở shell mới. |
+| `aok: command not found` | Chạy `uv tool update-shell` rồi mở shell mới. |
 | `not a git repository` hoặc `Target must be a git work tree` | Bridge chỉ chạy trong git repository; chạy `git init` hoặc chuyển thư mục. |
-| `claude mcp list` hiện `agent-bridge: ⏸ Pending approval` | Mở `claude` trong thư mục một lần và trust nó. |
+| `claude mcp list` hiện `aok: ⏸ Pending approval` | Mở `claude` trong thư mục một lần và trust nó. |
 | Lỗi `config-check` | Thông báo nêu đúng field; sửa `.ai/orchestrator.yaml`. |
 | `health` báo NOT OK | Thiếu adapter CLI hoặc CLI chưa đăng nhập, một file protected khác với `HEAD` hoặc vẫn giữ nội dung một task bị dừng đã ghi vào (`protected_dirty`), hoặc thiếu sandbox verification được yêu cầu (`verify_unconfined`, xem `verify_sandbox`). `health` liệt kê từng nguyên nhân kèm cách sửa trong `problems`, và dấu QUOTA/AUTH của account trong `warnings`; con người đăng nhập hoặc kiểm tra file đó. |
 | `no eligible executor agent (…)` | Mọi executor đều bị tắt, bận hoặc không sẵn sàng; lý do được liệt kê theo từng agent. |
-| Task `PAUSED` với `QUOTA` hoặc `AUTH` | Chờ cửa sổ quota reset hoặc sửa login; sau đó chạy `agent-bridge account-clear <name>` nếu dấu vẫn còn, rồi resume. Khi bật quota fallback, resume có thể chuyển task sang account khác. |
+| Task `PAUSED` với `QUOTA` hoặc `AUTH` | Chờ cửa sổ quota reset hoặc sửa login; sau đó chạy `aok account-clear <name>` nếu dấu vẫn còn, rồi resume. Khi bật quota fallback, resume có thể chuyển task sang account khác. |
 | Task `PAUSED` với `INTERRUPTED` | Runner bị dừng bằng tín hiệu hoặc đã chết; `bridge_resume_task` tiếp tục session, `cancel` huỷ nó. |
 | Event `agent_review_failed` | Reviewer agent gặp lỗi; task chờ ở `REVIEW` để gọi `bridge_review_task`. |
 | Workflow `WAITING` | `detail.waiting` và trạng thái task cho biết cần xử lý gì; xử lý xong thì chạy lại `bridge_run_workflow`. |
 | `ConflictError … already writing` | Mỗi worktree chỉ một tiến trình ghi; chờ, hoặc dùng worktree khác. |
 | `account … busy in another bridge process` | Slot chạy song song của account đang được dùng ở nơi khác. Task không ghim sẽ được định tuyến sang agent khác, và workflow chờ slot tối đa `routing.slot_wait_s` (mặc định 1800 s); task ghim vào account này vẫn ở `READY` và không mất attempt, nên chạy lại khi có slot trống. |
 | `REWORK` với `outside allowed paths` | Executor sửa file ngoài phạm vi task; đọc patch rồi yêu cầu rework. File mà một attempt trước để lại khiến mọi attempt sau không vào được `REVIEW` (`left by an earlier attempt: …`) cho tới khi được khôi phục. |
-| `health` cảnh báo storage legacy | Migrate bằng `agent-bridge storage status`, rồi `storage migrate --apply` ([chi tiết](docs/configuration.md#migrating-and-maintaining-state)). |
+| `health` cảnh báo storage legacy | Migrate bằng `aok storage status`, rồi `storage migrate --apply` ([chi tiết](docs/configuration.md#migrating-and-maintaining-state)). |
 
 ## Câu hỏi thường gặp
 
@@ -704,11 +711,11 @@ Các mục dưới đây chưa được triển khai. Chúng được liệt kê
 ```bash
 uv sync                          # .venv cục bộ của project với Python 3.12+
 scripts/check.sh                 # toàn bộ test với CLI giả (tất định, không tốn quota)
-scripts/check.sh --with-health   # thêm yêu cầu `agent-bridge health` báo OK
+scripts/check.sh --with-health   # thêm yêu cầu `aok health` báo OK
 scripts/check.sh --e2e           # thêm bộ test end-to-end trong tests/qa (thêm khoảng 3 phút)
 ```
 
-Bộ test end-to-end điều khiển CLI `agent-bridge` thật, MCP server qua stdio và dashboard web trong
+Bộ test end-to-end điều khiển CLI `aok` thật, MCP server qua stdio và dashboard web trong
 Chromium (Node Playwright; bỏ qua nếu không có) với các agent CLI giả, mỗi test trong một `HOME`
 và git repository dùng một lần. Các test case và kết quả mới nhất:
 [docs/qa/e2e-test-cases.md](docs/qa/e2e-test-cases.md); phát hiện:

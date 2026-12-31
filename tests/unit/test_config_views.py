@@ -22,7 +22,7 @@ PREVIEW = {"changed": True, "applied": False, "moves": MOVES,
 ADDED = {"account": "new", "agent": "agent-new", "home": "/h/new", "executor": True,
          "file": "/p/.ai/accounts.yaml",
          "paste": {"agents": PASTE, "roles.executor": "put agent-new first in roles.executor"},
-         "next": "agent-bridge account-login new"}
+         "next": "aok account-login new"}
 
 
 def text(renderable) -> str:
@@ -41,7 +41,7 @@ def text(renderable) -> str:
 def test_config_view():
     out = text(render.config_view({**CHECK, "ok": False, "errors": ["bad home"]}))
     assert "NOT OK" in out and ".ai/orchestrator.yaml" in out and "executor" in out
-    assert "bad home" in out and "Move" in out and "agent-bridge config-migrate" in out
+    assert "bad home" in out and "Move" in out and "aok config-migrate" in out
     assert "workflow.verify_*" in out and "accounts.acc1.limits" in out
     assert " OK " in text(render.config_view(CHECK))
 
@@ -60,11 +60,11 @@ def test_migrate_view_shapes():
     assert "1. account acc1" in prev and "2. agent a" in prev
     assert ".ai/accounts.yaml" in prev and "acc1: {provider: openai}" in prev
     assert ".ai/orchestrator.yaml" in prev and "version: 1" in prev
-    assert "Nothing written" in prev and "agent-bridge config-migrate --apply" in prev
+    assert "Nothing written" in prev and "aok config-migrate --apply" in prev
     done = text(render.migrate_view({"changed": True, "applied": True, "backup": "/p/.ai/backup-1",
                                      "moves": MOVES}))
     assert "/p/.ai/backup-1" in done and "1. account acc1" in done
-    assert "agent-bridge config-check" in done
+    assert "aok config-check" in done
 
 
 # @pt.id T0146-added-view
@@ -79,7 +79,7 @@ def test_account_added_view():
     assert PASTE in out.splitlines()
     assert "under `agents:` in .ai/orchestrator.yaml" in out and "/h/new" in out
     assert "put agent-new first in roles.executor" in out
-    assert "agent-bridge account-login new" in out
+    assert "aok account-login new" in out
 
 
 # @pt.id T0146-json

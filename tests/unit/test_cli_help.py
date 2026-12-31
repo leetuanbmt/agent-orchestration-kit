@@ -1,4 +1,4 @@
-"""`agent-bridge --help` explains itself to a first-time user; `init` ends with the next steps."""
+"""`aok --help` explains itself to a first-time user; `init` ends with the next steps."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from bridge import cli
 from tests.conftest import git
 
 EPILOG = ("getting started:\n"
-          "  agent-bridge doctor        check host capabilities\n"
-          "  agent-bridge init          set up the kit in this git repository\n"
-          "  agent-bridge health        check agent CLIs, logins and quota\n"
-          "  agent-bridge integrations list   inspect supported host exports\n"
+          "  aok doctor        check host capabilities\n"
+          "  aok init          set up the kit in this git repository\n"
+          "  aok health        check agent CLIs, logins and quota\n"
+          "  aok integrations list   inspect supported host exports\n"
           "\n"
           "docs: https://github.com/leetuanbmt/agent-orchestration-kit#quick-start\n")
 
@@ -57,7 +57,7 @@ def _help(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
 
 # @pt.id T0100-help-usage-epilog
 # @pt.item Top-level help is short and ends with getting started
-# @pt.condition agent-bridge --help
+# @pt.condition aok --help
 # @pt.expected Exit 0; usage line shows <command>, not the subcommand list; output ends with the epilog
 # @pt.target bridge.cli.main
 # @pt.method unit
@@ -65,14 +65,14 @@ def _help(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
 def test_top_level_usage_and_epilog(capsys):
     out = _help(["--help"], capsys)
     usage = out.splitlines()[0]
-    assert usage == "usage: agent-bridge [-h] <command> ..."
+    assert usage == "usage: aok [-h] <command> ..."
     assert "{" not in usage
     assert out.endswith(EPILOG)
 
 
 # @pt.id T0100-help-subcommands
 # @pt.item Every subcommand has a one-line help
-# @pt.condition agent-bridge --help
+# @pt.condition aok --help
 # @pt.expected Each previously undocumented subcommand is listed with its help string
 # @pt.target bridge.cli.main
 # @pt.method unit
@@ -85,7 +85,7 @@ def test_subcommand_help_strings(capsys, name, text):
 
 # @pt.id T0100-help-storage-status
 # @pt.item storage subcommands are documented
-# @pt.condition agent-bridge storage --help
+# @pt.condition aok storage --help
 # @pt.expected Exit 0 with the help of `status`
 # @pt.target bridge.cli.main
 # @pt.method unit
@@ -110,7 +110,7 @@ def test_argument_help(capsys, argv, text):
 
 # @pt.id T0100-help-init-next-steps
 # @pt.item init ends with the next steps
-# @pt.condition agent-bridge init <fresh git repo>
+# @pt.condition aok init <fresh git repo>
 # @pt.expected updated <file> lines, then the next steps block; no old "Open claude" hint
 # @pt.target bridge.cli.main
 # @pt.method unit
@@ -125,16 +125,16 @@ def test_init_prints_next_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     assert out.startswith("updated ")
     head, steps = out.split("next steps:\n", 1)
     assert all(line.startswith("updated ") for line in head.splitlines())
-    assert steps.startswith("  1. agent-bridge doctor       check platform capabilities\n"
-                            "  2. agent-bridge health       check project configuration and agent CLIs\n"
-                            "  3. agent-bridge integrations list   inspect AI tool adapter exports\n"
-                            "  4. agent-bridge              terminal dashboard (or: agent-bridge web)\n")
+    assert steps.startswith("  1. aok doctor       check platform capabilities\n"
+                            "  2. aok health       check project configuration and agent CLIs\n"
+                            "  3. aok integrations list   inspect AI tool adapter exports\n"
+                            "  4. aok              terminal dashboard (or: aok web)\n")
     assert "Open claude in the project once" not in out
 
 
 # @pt.id KIT-HELP-project-account-current
 # @pt.item project-account-* help describes what the commands do now
-# @pt.condition agent-bridge project-account-{add,limits,remove} --help
+# @pt.condition aok project-account-{add,limits,remove} --help
 # @pt.expected No stale claim of adding an agent, editing roles.executor or being limited to added accounts
 # @pt.target bridge.cli.main
 # @pt.method unit

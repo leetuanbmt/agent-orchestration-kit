@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="agent-bridge terminal dashboard with tasks, accounts and a task detail panel" src="docs/images/dashboard.svg" width="900">
+  <img alt="aok terminal dashboard with tasks, accounts and a task detail panel" src="docs/images/dashboard.svg" width="900">
 </p>
 
 When one AI agent both writes the code and judges it, nobody checks the work: "done" means
@@ -32,7 +32,7 @@ whatever the agent says, even if the tests never ran or it edited files outside 
 Spread that over several CLIs and subscription accounts and you also juggle logins, quota
 windows and which agent is doing what.
 
-`agent-orchestration-kit` separates those jobs. A small MCP server, `agent-bridge`, runs inside
+`agent-orchestration-kit` separates those jobs. A small MCP server, `aok`, runs inside
 your repository. It hands each task to an executor agent (Codex CLI or Claude Code), confines
 the files that agent may change, re-runs the verification commands itself and only then lets a
 reviewer approve. Each agent runs on its own account with its own concurrency and quota limits,
@@ -81,7 +81,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
   or a whole `HOME` for agy) and a `max_concurrency` enforced across every bridge process on the
   machine.
 - **Per-account limits.** Optional 5-hour, weekly and USD budget limits per account, enforced
-  before every run and reserved atomically across bridges; `agent-bridge usage` shows what is
+  before every run and reserved atomically across bridges; `aok usage` shows what is
   used and when it resets.
 - **Quota failover.** A quota pause does not spend an attempt. With `routing.quota_fallback`
   enabled, the bridge moves the task to the next eligible agent (never on an AUTH failure).
@@ -96,14 +96,14 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 - **The bridge decides pass or fail.** After every run it checks every changed file against the
   task's `allowed_paths`, confirms `HEAD` did not move and re-runs the verification commands.
 - **Human gates.** High-risk tasks and changes to sensitive paths (migrations, auth, deploy, CI,
-  secrets) wait for `agent-bridge approve` in an interactive terminal.
+  secrets) wait for `aok approve` in an interactive terminal.
 - **Audit trail.** Every transition, attempt, routing decision and review is an event in SQLite.
 
 **Monitoring and setup**
 
 - **Dashboards.** A terminal dashboard, table/JSON CLI views and a localhost web dashboard
   covering every project on the machine, where you can also review, run, resume and cancel tasks.
-- **Project-scoped setup.** `agent-bridge init` writes only project files; it never edits
+- **Project-scoped setup.** `aok init` writes only project files; it never edits
   `~/.claude`, `~/.codex` or global MCP configuration.
 
 ## How it compares
@@ -114,7 +114,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 | Which files may change | Whatever the agent touches | Every changed file is checked against `allowed_paths`; `HEAD` must not move |
 | Accounts | One login per CLI | One isolated auth home per agent, with concurrency slots and limits |
 | Quota runs out | The session stops | The task is `PAUSED` without spending an attempt; optional failover to another account |
-| Irreversible steps | Up to the agent | A human runs `agent-bridge approve` in a terminal |
+| Irreversible steps | Up to the agent | A human runs `aok approve` in a terminal |
 | History | Chat scrollback | Every state change is an event in `bridge.db` |
 
 What it is not: a hosted service, a desktop app or a general sandbox for untrusted code. It is a
@@ -138,8 +138,8 @@ its own account home, gates the result and records everything.
 ```mermaid
 flowchart LR
     you(["You"]) --> cc["Claude Code session<br/>(MCP client)"]
-    cc -- "MCP tools over stdio" --> bridge["agent-bridge serve"]
-    human(["Human in a terminal"]) -- "approve · reassign · account-login" --> cli["agent-bridge CLI / TUI"]
+    cc -- "MCP tools over stdio" --> bridge["aok serve"]
+    human(["Human in a terminal"]) -- "approve · reassign · account-login" --> cli["aok CLI / TUI"]
     bridge --> router["Router<br/>role → agent → account"]
     router --> adapters["Adapters<br/>codex-cli · claude-cli · opencode-cli · agy-cli"]
     adapters --> agents["Agent CLIs<br/>one auth home per account"]
@@ -149,13 +149,13 @@ flowchart LR
     bridge --> db[("bridge.db<br/>tasks · attempts · events")]
     router --> acct[("~/.agent-bridge<br/>accounts · slots · usage ledger")]
     cli --> db
-    web["agent-bridge web"] --> db
+    web["aok web"] --> db
     web -- "review · run · resume · cancel" --> cli
 ```
 
 | Component | Where it lives |
 |---|---|
-| MCP server and CLI (`agent-bridge`) | Installed tool; `.mcp.json` runs `agent-bridge serve` |
+| MCP server and CLI (`aok`) | Installed tool; `.mcp.json` runs `aok serve` |
 | Project setup | `.mcp.json`, `.claude/settings.json`, `.claude/rules/`, `.claude/skills/agent-orchestration/`, a block in `CLAUDE.md`, `.ai/` |
 | Task state, logs, audit events | `~/.agent-bridge/projects/<project>/worktrees/<worktree>/bridge.db` (`AGENT_BRIDGE_HOME` overrides), outside the worktree so agents cannot write it |
 | Machine-wide accounts and locks | `~/.agent-bridge/` (`accounts.json`, `accounts.db`, `homes/`, `locks/`) |
@@ -176,31 +176,39 @@ and reviews, and Codex executes.
 
 ## Installation
 
-The portable wheel supports the independent CLI, local Web/TUI, stdio MCP, host adapter exports and [Python SDK](docs/integrations.md). For platform-specific setup, including Windows and WSL2, use [Install and operate](docs/platforms.md). Run `agent-bridge doctor` before attempting native execution.
+> **CLI rename:** the only installed executable and managed MCP server name is `aok`.
+> For an existing installation, close old CLI/MCP/TUI processes, reinstall the
+> `agent-orchestration-kit` wheel/tool, and run `aok init` in each managed project.
+> Regenerate exported host integrations. The legacy state directory, lock names,
+> manifest markers, credential service and `AGENT_BRIDGE_HOME` remain stable intentionally
+> so task history and credentials do not move. The old executable is not an alias.
+
+
+The portable wheel supports the independent CLI, local Web/TUI, stdio MCP, host adapter exports and [Python SDK](docs/integrations.md). For platform-specific setup, including Windows and WSL2, use [Install and operate](docs/platforms.md). Run `aok doctor` before attempting native execution.
 
 ```bash
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git ~/tools/agent-orchestration-kit
-uv tool install --editable ~/tools/agent-orchestration-kit   # puts `agent-bridge` on PATH
+uv tool install --editable ~/tools/agent-orchestration-kit   # puts `aok` on PATH
 uv tool update-shell                                          # once, if ~/.local/bin is not on PATH
 ```
 
-Open a new shell after `update-shell`, then check with `agent-bridge --help`.
+Open a new shell after `update-shell`, then check with `aok --help`.
 
 The install is editable: the tool runs from the checkout, so the rules and skill that `init`
 copies always match the installed version. Keep the checkout where it is.
 
 - **Update:** `git -C ~/tools/agent-orchestration-kit pull`. The tool picks up the new code at
   once. Rules and the skill already copied into a project stay as they were; to refresh them,
-  run `agent-bridge init` in that project. It upgrades unchanged managed files; `--force` overwrites conflicting local edits to those
+  run `aok init` in that project. It upgrades unchanged managed files; `--force` overwrites conflicting local edits to those
   files, after backing them up to `.ai/backup-<UTC timestamp>/`.
-- **Uninstall from a project:** `agent-bridge uninstall` removes only what `init` added and keeps
+- **Uninstall from a project:** `aok uninstall` removes only what `init` added and keeps
   files you edited since (with a warning); `--purge` also deletes `.ai/`. Task history stays
   under `~/.agent-bridge`.
 - **Uninstall the tool:** `uv tool uninstall agent-orchestration-kit`, then delete the checkout.
 
 Without installing the tool, `scripts/setup.sh <dir> [--force]` and
 `scripts/uninstall.sh <dir> [--purge]` do the same from a checkout. The `.mcp.json` they write
-runs `uv run --project <kit> agent-bridge serve`, an absolute path that breaks if the kit moves.
+runs `uv run --project <kit> aok serve`, an absolute path that breaks if the kit moves.
 
 ## Model-agnostic evidence gate
 
@@ -219,19 +227,19 @@ login and the command that fixes it.
 
 ```bash
 cd /path/to/project          # a git repository
-agent-bridge init            # .mcp.json, .claude/settings.json, rules, skill, CLAUDE.md block, .ai/
-claude                       # once: trust the folder so the agent-bridge server can connect
-claude mcp list              # expect: agent-bridge ... Connected
+aok init            # .mcp.json, .claude/settings.json, rules, skill, CLAUDE.md block, .ai/
+claude                       # once: trust the folder so the aok server can connect
+claude mcp list              # expect: aok ... Connected
 ```
 
 What `init` does:
 
-- `.mcp.json` gets `{"command": "agent-bridge", "args": ["serve"]}` with no machine-specific path,
-  so it can be committed. Claude Code must find `agent-bridge` on its `PATH`.
+- `.mcp.json` gets `{"command": "aok", "args": ["serve"]}` with no machine-specific path,
+  so it can be committed. Claude Code must find `aok` on its `PATH`.
 - Existing `.mcp.json` and `.claude/settings.json` are merged key by key; other servers and deny
   rules stay. `CLAUDE.md` gets a marked block (`<!-- agent-bridge:start/end -->`).
 - Every file it changes is first copied to `.ai/backup-<UTC timestamp>/`.
-- A different file already at a destination, or a different `agent-bridge` server, stops `init`
+- A different file already at a destination, or a different `aok` server, stops `init`
   unless `--force` is given.
 - The install manifest is kept in `<git-dir>/agent-bridge/install-manifest.json`, outside any
   agent's reach.
@@ -247,16 +255,16 @@ before adding accounts. Run these in your own terminal: `config-init
 <name>` writes `.ai/`, which only a human may change, and refuses to run without one.
 
 ```bash
-agent-bridge config-init                # list the shipped examples
-agent-bridge config-init orchestrator   # writes .ai/orchestrator.yaml and .ai/accounts.yaml; never overwrites
-agent-bridge config-check               # validate
-agent-bridge agents                     # who plans, executes and reviews; who is available
+aok config-init                # list the shipped examples
+aok config-init orchestrator   # writes .ai/orchestrator.yaml and .ai/accounts.yaml; never overwrites
+aok config-check               # validate
+aok agents                     # who plans, executes and reviews; who is available
 ```
 
 **3. Check health.**
 
 ```bash
-agent-bridge health          # adapters, logins, quota, task counts; exits 1 when not OK
+aok health          # adapters, logins, quota, task counts; exits 1 when not OK
 ```
 
 **4. Ask Claude Code for a change.** For example: *"Add input validation to the signup handler
@@ -269,7 +277,7 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
                 → bridge_workflow_status (DONE / INCOMPLETE / WAITING)
 ```
 
-**5. Follow progress** with `agent-bridge` (terminal dashboard) or `agent-bridge web`. In a narrow terminal, F1/F2/F3 switch Tasks, Detail and Accounts. See
+**5. Follow progress** with `aok` (terminal dashboard) or `aok web`. In a narrow terminal, F1/F2/F3 switch Tasks, Detail and Accounts. See
 [Monitoring](#monitoring).
 
 <img alt="Web command center with task triage, active work and account capacity" src="docs/images/web-overview-light.png" width="900">
@@ -285,8 +293,8 @@ Three optional files in the project's `.ai/` directory, each the only owner of i
 | `.ai/config.json` | Bridge settings: sandbox, verification sandbox, timeouts, path rules, verification allowlist. Tracked, so review every change to it as a security change. |
 
 Older layouts (accounts in `orchestrator.yaml`) still load; `config-check` lists what to move
-and `agent-bridge config-migrate` (human only) moves it. To change one setting without editing
-a file, run `agent-bridge config-set <key> <value> --apply` (for example
+and `aok config-migrate` (human only) moves it. To change one setting without editing
+a file, run `aok config-set <key> <value> --apply` (for example
 `config-set roles.executor.default codex-a --apply`; human only, previews without `--apply`).
 The [configuration guide](docs/configuration-guide.md) walks through each common setup step by step.
 
@@ -315,13 +323,13 @@ workflow:
   max_rework: 2
 ```
 
-Shipped examples (`agent-bridge config-init <name>`): `orchestrator`, `claude-executor`,
+Shipped examples (`aok config-init <name>`): `orchestrator`, `claude-executor`,
 `single-agent`, `gates-only`, `other-reviewers` and `account-limits`. The table of who plans,
 executes and reviews in each is in
 [docs/configuration.md](docs/configuration.md#shipped-examples).
 
-Accounts are logged in by a human, either per project (`agent-bridge account-login <name>`) or
-machine-wide (`agent-bridge account-add <name> --provider …`). Quota fallback is off by
+Accounts are logged in by a human, either per project (`aok account-login <name>`) or
+machine-wide (`aok account-add <name> --provider …`). Quota fallback is off by
 default; enabling it authorises the bridge to move a task to another account when quota runs
 low (never on AUTH failures).
 
@@ -356,7 +364,7 @@ sequenceDiagram
     autonumber
     actor You
     participant C as Claude Code session
-    participant B as agent-bridge
+    participant B as aok
     participant X as Executor agent
     actor H as Human (terminal)
 
@@ -379,7 +387,7 @@ sequenceDiagram
         C->>B: bridge_review_task(approve / rework / block)
         alt high risk or sensitive path
             B-->>H: waits at APPROVED
-            H->>B: agent-bridge approve TASK_ID
+            H->>B: aok approve TASK_ID
         end
         B-->>C: DONE
     end
@@ -540,7 +548,7 @@ limitation list).
 
 ### Terminal dashboard
 
-Run `agent-bridge` (or `agent-bridge tui`) in the project. Tasks refresh every 3 seconds; account
+Run `aok` (or `aok tui`) in the project. Tasks refresh every 3 seconds; account
 probes run independently every 30 seconds. On a supported execution host, the dashboard can
 start and resume tasks. Quitting pauses only runs owned by this dashboard; other CLI/MCP/SDK
 runs stay with their owners. Native Windows is observer-only.
@@ -578,16 +586,16 @@ focused row.
 These print tables in a terminal and JSON with `--json` or when piped:
 
 ```bash
-agent-bridge health        # adapters, quota per account, task counts
-agent-bridge agents        # roles, agents and availability
-agent-bridge usage         # per-account limits: used, remaining, reset time
-agent-bridge account-list  # accounts and login state; --all adds profiles and unused CLIs
-agent-bridge list          # tasks of this project, newest first
-agent-bridge tasks         # tasks of every project and worktree on this machine
+aok health        # adapters, quota per account, task counts
+aok agents        # roles, agents and availability
+aok usage         # per-account limits: used, remaining, reset time
+aok account-list  # accounts and login state; --all adds profiles and unused CLIs
+aok list          # tasks of this project, newest first
+aok tasks         # tasks of every project and worktree on this machine
 ```
 
-<img alt="agent-bridge list" src="docs/images/cli-list.svg" width="900">
-<img alt="agent-bridge account-list" src="docs/images/cli-accounts.svg" width="900">
+<img alt="aok list" src="docs/images/cli-list.svg" width="900">
+<img alt="aok account-list" src="docs/images/cli-accounts.svg" width="900">
 
 The screenshots come from an end-to-end run of the installed tool on invented data (fake agent
 CLIs, a fresh `HOME`, a demo project). Regenerate them with
@@ -595,14 +603,14 @@ CLIs, a fresh `HOME`, a demo project). Regenerate them with
 
 ### Web dashboard
 
-`agent-bridge web [--port N] [--open]` serves a browser dashboard on `127.0.0.1` (default port
+`aok web [--port N] [--open]` serves a browser dashboard on `127.0.0.1` (default port
 8765; `--port 0` picks a free one; Ctrl+C stops it). The printed URL is a one-time link: opening it gives
 this browser a session cookie and the link stops working. Do not share it; if it was already used
 or is more than ten minutes old, restart the command.
 
 <img alt="Web dashboard overview: tasks waiting on you with the command to copy, work in progress with time used, and account capacity with the quota-fallback policy" src="docs/images/web-overview-light.png" width="900">
 
-It covers every project agent-bridge knows on this machine and their git worktrees. A sidebar
+It covers every project aok knows on this machine and their git worktrees. A sidebar
 lists the views and the projects; choosing a project scopes every view. The views:
 
 - **Home.** What is waiting on you, in the bridge's priority order, each with the command to
@@ -634,10 +642,10 @@ label, never by color alone. The design rules and the accessibility checks are i
 
 The web dashboard opens each `bridge.db` with SQLite `mode=ro` and reads account state and quota
 only from that database and the project config (it never probes a CLI or reads an account home).
-Its actions run the same CLI commands you would type (`agent-bridge review`, `execute`, `resume`,
+Its actions run the same CLI commands you would type (`aok review`, `execute`, `resume`,
 `cancel`); human approval of high-risk tasks, reassignment and account commands stay in the
 terminal. An action needs the session cookie, a JSON body and a same-origin request;
-`agent-bridge web --read-only` hides the actions and refuses them. It listens on `127.0.0.1` only
+`aok web --read-only` hides the actions and refuses them. It listens on `127.0.0.1` only
 and rejects other `Host` headers. The threat model is in
 [docs/design/web-dashboard.md](docs/design/web-dashboard.md#threat-model).
 
@@ -645,20 +653,20 @@ and rejects other `Host` headers. The threat model is in
 
 | Symptom | Cause and fix |
 |---|---|
-| `agent-bridge: command not found` | Run `uv tool update-shell` and open a new shell. |
+| `aok: command not found` | Run `uv tool update-shell` and open a new shell. |
 | `not a git repository` or `Target must be a git work tree` | The bridge only runs inside a git repository; run `git init` or change directory. |
-| `claude mcp list` shows `agent-bridge: ⏸ Pending approval` | Open `claude` in the folder once and trust it. |
+| `claude mcp list` shows `aok: ⏸ Pending approval` | Open `claude` in the folder once and trust it. |
 | `config-check` error | The message names the field; fix `.ai/orchestrator.yaml`. |
 | `health` reports NOT OK | An adapter CLI is missing or not logged in, a protected file differs from `HEAD` or still holds what a stopped task wrote into it (`protected_dirty`), or requested verification confinement is unavailable (`verify_unconfined`, see `verify_sandbox`). `health` lists each cause with its fix under `problems`, and account QUOTA/AUTH marks under `warnings`; a human logs in or reviews that file. |
 | `no eligible executor agent (…)` | Every executor is disabled, busy or unavailable; the reasons are listed per agent. |
-| Task `PAUSED` with `QUOTA` or `AUTH` | Wait for the quota window to reset, or fix the login; then `agent-bridge account-clear <name>` if the mark remains, and resume. With quota fallback enabled, resume may move the task to another account. |
+| Task `PAUSED` with `QUOTA` or `AUTH` | Wait for the quota window to reset, or fix the login; then `aok account-clear <name>` if the mark remains, and resume. With quota fallback enabled, resume may move the task to another account. |
 | Task `PAUSED` with `INTERRUPTED` | The runner was stopped by a signal or died; `bridge_resume_task` continues the session, `cancel` drops it. |
 | `agent_review_failed` event | The reviewer agent errored; the task waits in `REVIEW` for `bridge_review_task`. |
 | Workflow `WAITING` | `detail.waiting` and the task states say what needs attention; run `bridge_run_workflow` again afterwards. |
 | `ConflictError … already writing` | One writer per worktree; wait, or use another worktree. |
 | `account … busy in another bridge process` | The account's concurrency slots are in use elsewhere. Unpinned tasks route around it, and a workflow waits up to `routing.slot_wait_s` (default 1800 s) for a slot; a task pinned to it stays `READY` with no attempt spent, so start it again once a slot is free. |
 | `REWORK` with `outside allowed paths` | The executor changed files outside the task; read the patch and rework. A file an earlier attempt left there keeps every later attempt out of `REVIEW` (`left by an earlier attempt: …`) until it is restored. |
-| `health` warns about legacy storage | Migrate with `agent-bridge storage status`, then `storage migrate --apply` ([details](docs/configuration.md#migrating-and-maintaining-state)). |
+| `health` warns about legacy storage | Migrate with `aok storage status`, then `storage migrate --apply` ([details](docs/configuration.md#migrating-and-maintaining-state)). |
 
 ## FAQ
 
@@ -707,11 +715,11 @@ Ideas and votes are welcome in [GitHub Issues](https://github.com/leetuanbmt/age
 ```bash
 uv sync                          # project-local .venv with Python 3.12+
 scripts/check.sh                 # full test suite with fake CLIs (deterministic, no quota used)
-scripts/check.sh --with-health   # also requires `agent-bridge health` to report OK
+scripts/check.sh --with-health   # also requires `aok health` to report OK
 scripts/check.sh --e2e           # also the end-to-end suite in tests/qa (about 3 more minutes)
 ```
 
-The end-to-end suite drives the real `agent-bridge` CLI, the MCP server over stdio and the web
+The end-to-end suite drives the real `aok` CLI, the MCP server over stdio and the web
 dashboard in Chromium (Node Playwright; skipped without it) against the fake agent CLIs, each test
 in a throwaway `HOME` and git repository. Cases and the latest results:
 [docs/qa/e2e-test-cases.md](docs/qa/e2e-test-cases.md); findings:

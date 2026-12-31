@@ -26,7 +26,7 @@ INSTRUCTIONS = (
     + (" Native observer mode: " + platforms.execution_block_reason() if platforms.execution_block_reason() else "")
 )
 
-mcp = MCPServer("agent-bridge", instructions=INSTRUCTIONS)
+mcp = MCPServer("aok", instructions=INSTRUCTIONS)
 _bridge: Bridge | None = None
 
 

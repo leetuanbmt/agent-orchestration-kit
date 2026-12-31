@@ -1,4 +1,4 @@
-"""Task actions for the web dashboard, always routed through the agent-bridge CLI."""
+"""Task actions for the web dashboard, always routed through the aok CLI."""
 
 import json
 import os

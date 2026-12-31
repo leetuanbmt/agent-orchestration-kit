@@ -1,6 +1,6 @@
 ---
 name: agent-orchestration
-description: Execute or review project work through the local agent-bridge MCP runtime using source-backed scope, verification evidence and configurable providers. Use for tasks that need the bridge; skip for simple read-only questions.
+description: Execute or review project work through the local aok MCP runtime using source-backed scope, verification evidence and configurable providers. Use for tasks that need the bridge; skip for simple read-only questions.
 ---
 
 # Agent orchestration
@@ -15,4 +15,4 @@ Read just the applicable detailed reference: [routing/recovery](references/orche
 
 ## Host setup and integration
 
-For initial setup or a host change, run `agent-bridge doctor`. Native Windows is observer-only; run the execution engine and native provider CLIs inside WSL2. Use `agent-bridge integrations list` and `integrations export` for portable adapter packs. Inspect the host's real capability and authentication before claiming execution readiness.
+For initial setup or a host change, run `aok doctor`. Native Windows is observer-only; run the execution engine and native provider CLIs inside WSL2. Use `aok integrations list` and `integrations export` for portable adapter packs. Inspect the host's real capability and authentication before claiming execution readiness.

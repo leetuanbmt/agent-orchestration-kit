@@ -1,6 +1,6 @@
 # Integration surfaces
 
-The independently installed `agent-bridge` CLI is the local execution runtime.
+The independently installed `aok` CLI is the local execution runtime.
 The Web dashboard, MCP server and Python SDK reuse its service and evidence
 gates; no provider package or desktop app is required for the CLI itself.
 Execution still requires supported provider CLIs, authentication, Git and a
@@ -14,12 +14,12 @@ selected repository; it never overwrites existing directories, modifies host
 settings, installs a plugin, or logs in to a provider.
 
 ```sh
-agent-bridge integrations list
-agent-bridge integrations export claude /tmp/my-project-claude --project /path/to/project --format plugin
-agent-bridge integrations export codex /tmp/my-project-codex --project /path/to/project
-agent-bridge integrations export antigravity /tmp/my-project-agy --project /path/to/project
-agent-bridge integrations export opencode /tmp/my-project-opencode --project /path/to/project
-agent-bridge integrations export generic /tmp/my-project-generic --project /path/to/project
+aok integrations list
+aok integrations export claude /tmp/my-project-claude --project /path/to/project --format plugin
+aok integrations export codex /tmp/my-project-codex --project /path/to/project
+aok integrations export antigravity /tmp/my-project-agy --project /path/to/project
+aok integrations export opencode /tmp/my-project-opencode --project /path/to/project
+aok integrations export generic /tmp/my-project-generic --project /path/to/project
 ```
 
 Use existing parent directories and new staging directory names. Review the
@@ -40,7 +40,7 @@ Regenerate when relocating a project.
 
 The installed canonical skill is copied byte for byte, including its reference
 files. Host agents are short pointers to that skill, not copies of the workflow.
-There is no hard-coded model. MCP invokes `agent-bridge serve` with a fixed
+There is no hard-coded model. MCP invokes `aok serve` with a fixed
 `BRIDGE_PROJECT_ROOT` in the local process environment. Run the CLI health
 check, confirm the host actually discovered the skill, agent (where supplied)
 and MCP tools, and execute a controlled dogfood task before treating any native
@@ -52,7 +52,7 @@ discovery, so the separate workspace agent is the supported export form.
 
 ## MCP and external API
 
-MCP is the external, process-separated API: launch `agent-bridge serve` over
+MCP is the external, process-separated API: launch `aok serve` over
 stdio in the target environment and use the existing tools and schemas.
 The dashboard HTTP interface is a local UI, not a public remote API. Do not
 expose it to untrusted networks. No new anonymous execution API is introduced.

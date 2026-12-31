@@ -1,13 +1,13 @@
 # Web dashboard design
 
-`agent-bridge web` is a localhost view of every project's bridge state. This page records
+`aok web` is a localhost view of every project's bridge state. This page records
 why it looks the way it does: the audit that started the redesign, the information architecture,
 the design tokens and components, and the accessibility rules it follows. Change
 the dashboard against this page, and change this page when a rule changes.
 
 ## Dashboard access
 
-The printed `agent-bridge web` URL contains a one-time launch code (`/?code=...`).
+The printed `aok web` URL contains a one-time launch code (`/?code=...`).
 It expires ten minutes after server start. The first valid GET consumes it and redirects
 to `/`, setting an HttpOnly, SameSite=Strict `bridge_session` cookie with Path=/.
 The cookie has no Max-Age or Expires; the server expires sessions after 12 idle hours. Secure is omitted for loopback HTTP.
@@ -208,10 +208,10 @@ The task drawer offers review (approve, rework or block, with notes) in REVIEW,
 Run in READY, Resume in REWORK, FAILED or PAUSED (optional feedback), and a
 two-step Cancel task form with a required reason for every non-terminal or BLOCKED task.
 Read the diff with the copyable result command before reviewing. Each action
-runs the agent-bridge CLI; execute and resume start detached. CLI failures are
+runs the aok CLI; execute and resume start detached. CLI failures are
 returned with redacted stderr. Human approval of high-risk tasks, reassignment
 and account commands stay in the terminal: these deliberately terminal-only
-steps are not exposed by the endpoint. Start `agent-bridge web --read-only`
+steps are not exposed by the endpoint. Start `aok web --read-only`
 to hide all actions and reject POST with 405.
 
 POST requires the session cookie, application/json, a JSON object, and a
@@ -239,8 +239,8 @@ Decisions:
 
 - On the page: review, run, resume and cancel. Each runs the same CLI command with an argv list,
   is limited to the states where the CLI allows it, and a cancel or a review needs a written reason.
-- Terminal only: `agent-bridge approve` for high-risk tasks (it requires an interactive terminal,
+- Terminal only: `aok approve` for high-risk tasks (it requires an interactive terminal,
   which a browser request cannot prove), `reassign`, logins and every account command (they touch
   credentials).
-- The patch is not served; the review form points to `agent-bridge result <id>`.
+- The patch is not served; the review form points to `aok result <id>`.
 - `--read-only` keeps the original view-only dashboard for anyone who prefers it.

@@ -1,4 +1,4 @@
-"""End-to-end sandbox: the real `agent-bridge` CLI, MCP server and web dashboard as a user runs
+"""End-to-end sandbox: the real `aok` CLI, MCP server and web dashboard as a user runs
 them, against fake agent CLIs, in a throwaway HOME and git repository. Nothing here touches the
 user's real home, accounts or projects."""
 
@@ -46,7 +46,7 @@ class Sandbox:
 
     def cli(self, *args: str, cwd: Path | None = None, timeout: float = 120,
             env: dict[str, str] | None = None) -> Result:
-        out = subprocess.run([str(BIN / "agent-bridge"), *args], cwd=cwd or self.root,
+        out = subprocess.run([str(BIN / "aok"), *args], cwd=cwd or self.root,
                              env={**self.env, **(env or {})}, capture_output=True, text=True,
                              timeout=timeout, stdin=subprocess.DEVNULL)
         return Result(out.returncode, out.stdout, out.stderr)
@@ -54,11 +54,11 @@ class Sandbox:
     def ok(self, *args: str, **kw: Any) -> Any:
         """Run a command that must succeed and print JSON (stdout is piped, so it does)."""
         res = self.cli(*args, **kw)
-        assert res.code == 0, f"agent-bridge {' '.join(args)} -> {res.code}\n{res.err}\n{res.out}"
+        assert res.code == 0, f"aok {' '.join(args)} -> {res.code}\n{res.err}\n{res.out}"
         return res.json
 
     def spawn(self, *args: str, env: dict[str, str] | None = None) -> subprocess.Popen:
-        proc = subprocess.Popen([str(BIN / "agent-bridge"), *args], cwd=self.root,
+        proc = subprocess.Popen([str(BIN / "aok"), *args], cwd=self.root,
                                 env={**self.env, **(env or {})}, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL,
                                 start_new_session=True)

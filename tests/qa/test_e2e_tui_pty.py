@@ -27,7 +27,7 @@ def test_terminal_user_run_and_read_patch(sandbox: Sandbox):
     task = sandbox.create()
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
-    proc = subprocess.Popen([str(BIN / "agent-bridge"), "tui"], cwd=sandbox.root,
+    proc = subprocess.Popen([str(BIN / "aok"), "tui"], cwd=sandbox.root,
                             env={**sandbox.env, "TERM": "xterm-256color", "COLUMNS": "80", "LINES": "24"},
                             stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
     os.close(slave)

@@ -105,7 +105,7 @@ def test_usage_report_narrow_and_unknown(bridge):
 
 
 # @pt.id KIT-USAGEVIEW-003-cli
-# @pt.item agent-bridge usage returns the report as JSON-serialisable data
+# @pt.item aok usage returns the report as JSON-serialisable data
 # @pt.condition cli._run with cmd usage, without and with an account; the Bridge is built read-only
 # @pt.expected the report of usage_report (narrowed by the account) built with create=False; dumps of it parses as JSON
 # @pt.target bridge.cli._run, bridge.cli.main

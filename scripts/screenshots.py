@@ -1,6 +1,6 @@
 """Regenerate the README screenshots from an end-to-end run on dummy data.
 
-Run it with the Python of an installed agent-bridge, so the installed build is what gets shown:
+Run it with the Python of an installed aok, so the installed build is what gets shown:
 
     "$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images
 
@@ -53,11 +53,11 @@ TASKS = [
 ]
 
 
-AGENT_BRIDGE = str(Path(sys.executable).parent / "agent-bridge")  # the installed build's CLI
+AGENT_BRIDGE = str(Path(sys.executable).parent / "aok")  # the installed build's CLI
 
 
 def sh(*argv: str, **env: str) -> str:
-    if argv[0] == "agent-bridge":
+    if argv[0] == "aok":
         argv = (AGENT_BRIDGE, *argv[1:])
     out = subprocess.run(argv, cwd=ROOT, env={**os.environ, **env}, capture_output=True,
                          text=True, check=False)
@@ -93,7 +93,7 @@ def setup() -> None:
         (ROOT / "src" / part).mkdir(parents=True)
         (ROOT / "src" / part / "__init__.py").write_text("")
     subprocess.run(["git", "init", "-q", str(ROOT)], check=True)
-    sh("agent-bridge", "init", ".")
+    sh("aok", "init", ".")
     (ROOT / ".ai" / "orchestrator.yaml").write_text(CONFIG)
     subprocess.run(["git", "-C", str(ROOT), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(ROOT), "-c", "user.name=demo", "-c",
@@ -107,14 +107,14 @@ def run_tasks() -> None:
                 "verification_commands": [CHECK.format(text="def ", path=path)], **extra}
         spec_file = DEMO / "spec.json"
         spec_file.write_text(json.dumps(spec))
-        task = json.loads(sh("agent-bridge", "create", str(spec_file)))["task_id"]
+        task = json.loads(sh("aok", "create", str(spec_file)))["task_id"]
         if then == "cancel":
-            sh("agent-bridge", "cancel", task, "--reason", "superseded by the new exporter")
+            sh("aok", "cancel", task, "--reason", "superseded by the new exporter")
             continue
-        sh("agent-bridge", "execute", task, FAKE_CODEX_SCENARIO=scenario,
+        sh("aok", "execute", task, FAKE_CODEX_SCENARIO=scenario,
            FAKE_CODEX_WRITE=f"{path}=def handler():\n    return 'ok'\n")
         if then == "approve":
-            sh("agent-bridge", "review", task, "--decision", "approve", "--notes",
+            sh("aok", "review", task, "--decision", "approve", "--notes",
                "criteria met, checks pass")
 
 
@@ -154,10 +154,10 @@ def shoot_cli(out: Path) -> None:
     for name, argv, view in (("cli-list", ["list"], render.tasks_view),
                              ("cli-accounts", ["account-list"], render.accounts_view)):
         console = Console(record=True, width=SIZE[0], file=open(os.devnull, "w"))
-        console.print(f"$ agent-bridge {' '.join(argv)}", style="bold")
+        console.print(f"$ aok {' '.join(argv)}", style="bold")
         # The installed CLI prints JSON through a pipe; the terminal view of that same JSON.
-        console.print(view(json.loads(sh("agent-bridge", *argv, "--json"))))
-        console.save_svg(str(out / f"{name}.svg"), title=f"agent-bridge {' '.join(argv)}")
+        console.print(view(json.loads(sh("aok", *argv, "--json"))))
+        console.save_svg(str(out / f"{name}.svg"), title=f"aok {' '.join(argv)}")
 
 
 def main() -> None:

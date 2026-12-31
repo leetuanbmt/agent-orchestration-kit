@@ -2,7 +2,7 @@
 
 [README](../README.md) · Configuration guide · [Configuration reference](configuration.md) · [CLI and MCP reference](cli-reference.md)
 
-This guide walks through setting up agent-bridge for a project, task by task. Every key and
+This guide walks through setting up aok for a project, task by task. Every key and
 default is listed in the [configuration reference](configuration.md); this page explains which
 file to edit and which command to run for each common job.
 
@@ -41,9 +41,9 @@ flowchart LR
 ## After every change
 
 ```bash
-agent-bridge config-check    # valid? what is still in an old location?
-agent-bridge agents          # who plans, executes and reviews; who is available
-agent-bridge health          # logins, quota, limits; exits 1 when something blocks work
+aok config-check    # valid? what is still in an old location?
+aok agents          # who plans, executes and reviews; who is available
+aok health          # logins, quota, limits; exits 1 when something blocks work
 ```
 
 `config-check` prints a readable summary in a terminal and JSON with `--json`.
@@ -53,7 +53,7 @@ server Claude Code talks to picks up edits to `.ai/config.json`, `.ai/orchestrat
 `.ai/accounts.yaml` and the machine account registry on its next tool call, with no `/mcp`
 reconnect. It defers the reload while one of its own tasks is running. An invalid edit keeps the
 previous settings and shows as NOT OK in `health` (`config_reload_failed`) until you correct the
-file. After upgrading the kit's code, reconnect `agent-bridge` with `/mcp`.
+file. After upgrading the kit's code, reconnect `aok` with `/mcp`.
 
 ## Change one setting
 
@@ -62,9 +62,9 @@ from the terminal; the first part of the key picks the file. The command preview
 `--apply` backs the file up to `.ai/backup-<UTC stamp>/` and writes it:
 
 ```bash
-agent-bridge config-set roles.executor.default codex-b           # preview
-agent-bridge config-set roles.executor.default codex-b --apply
-agent-bridge config-unset roles.executor.default --apply         # back to the default
+aok config-set roles.executor.default codex-b           # preview
+aok config-set roles.executor.default codex-b --apply
+aok config-unset roles.executor.default --apply         # back to the default
 ```
 
 The value is parsed as YAML: `5`, `true`, `null`, `[a, b]`, `{five_hour_pct: 80}` or plain text.
@@ -77,16 +77,16 @@ each key means; the matching `config-set` command is next to each.
 ## Start a new project
 
 ```bash
-agent-bridge init                       # install the kit (MCP server, rules, skill)
-agent-bridge config-init                # list the example setups
-agent-bridge config-init orchestrator   # write .ai/orchestrator.yaml and .ai/accounts.yaml
+aok init                       # install the kit (MCP server, rules, skill)
+aok config-init                # list the example setups
+aok config-init orchestrator   # write .ai/orchestrator.yaml and .ai/accounts.yaml
 ```
 
 `config-init` refuses if either file already exists, and it needs an interactive terminal. Each
 example is a ready pair of files; the table of who plans, executes and reviews in each is in the
 [configuration reference](configuration.md#shipped-examples).
 
-Then edit the account homes in `.ai/accounts.yaml` (or `agent-bridge config-set
+Then edit the account homes in `.ai/accounts.yaml` (or `aok config-set
 accounts.<name>.home <dir> --apply`), log each account in, and run `config-check`.
 
 ## Add an account
@@ -96,8 +96,8 @@ An account is one login with its own auth home. There are three ways to give a p
 **A new login just for this project.**
 
 ```bash
-agent-bridge project-account-add codex-work --provider openai
-agent-bridge account-login codex-work
+aok project-account-add codex-work --provider openai
+aok account-login codex-work
 ```
 
 This writes the account to `.ai/accounts.yaml` with a new home under
@@ -112,7 +112,7 @@ Let the bridge add that agent and put it first in the executor role (it previews
 `--apply`):
 
 ```bash
-agent-bridge project-agent-add agent-codex-work --account codex-work --role executor --default --apply
+aok project-agent-add agent-codex-work --account codex-work --role executor --default --apply
 ```
 
 The adapter comes from the account's provider (`allow_write: true` for `codex-cli` and
@@ -123,11 +123,11 @@ to a role (see [Choose who does what](#choose-who-does-what)).
 agent line.
 
 **A login you already have on this machine.** Machine-wide logins are made once with
-`agent-bridge account-add <name> --provider ...` and listed by `agent-bridge account-list`. A
+`aok account-add <name> --provider ...` and listed by `aok account-list`. A
 project uses one only when it declares it:
 
 ```bash
-agent-bridge project-account-add shared --login work
+aok project-account-add shared --login work
 ```
 
 or by hand in `.ai/accounts.yaml`:
@@ -153,8 +153,8 @@ accounts:
 The same entries from the terminal:
 
 ```bash
-agent-bridge config-set accounts.codex-work '{provider: openai, home: ~/.codex-accounts/homes/work}' --apply
-agent-bridge config-set accounts.claude-main.max_concurrency 1 --apply
+aok config-set accounts.codex-work '{provider: openai, home: ~/.codex-accounts/homes/work}' --apply
+aok config-set accounts.claude-main.max_concurrency 1 --apply
 ```
 
 Homes must be absolute (or `~/...`), outside the project and outside `~/.codex` and
@@ -168,19 +168,19 @@ Keychain, a private file (Linux) or an environment variable:
 
 ```bash
 # claude setup-token token in the Keychain
-agent-bridge project-account-add claude-ci --provider anthropic --credential keychain
-agent-bridge account-set-token claude-ci        # prompts for the token; never on the command line
+aok project-account-add claude-ci --provider anthropic --credential keychain
+aok account-set-token claude-ci        # prompts for the token; never on the command line
 
 # Console API key in the Keychain
-agent-bridge project-account-add claude-api --provider anthropic --credential keychain --credential-kind api_key
-agent-bridge account-set-token claude-api
+aok project-account-add claude-api --provider anthropic --credential keychain --credential-kind api_key
+aok account-set-token claude-api
 
 # token in ~/.agent-bridge/credentials/claude-vm, mode 0600 (Linux, or no Keychain)
-agent-bridge project-account-add claude-vm --provider anthropic --credential file
-agent-bridge account-set-token claude-vm        # no-echo prompt, or one line on stdin
+aok project-account-add claude-vm --provider anthropic --credential file
+aok account-set-token claude-vm        # no-echo prompt, or one line on stdin
 
 # token in an environment variable (older setups; config-check warns)
-agent-bridge project-account-add claude-env --provider anthropic --token-env AGENT_BRIDGE_CLAUDE_ENV_TOKEN
+aok project-account-add claude-env --provider anthropic --token-env AGENT_BRIDGE_CLAUDE_ENV_TOKEN
 ```
 
 The rules and limits of each form:
@@ -206,9 +206,9 @@ The rules and limits of each form:
   run:
 
   ```bash
-  agent-bridge project-account-add claude-thuyseatch --provider anthropic --credential keychain --executor
-  agent-bridge account-set-token claude-thuyseatch
-  agent-bridge project-account-add shared --login work   # declare a machine registry login
+  aok project-account-add claude-thuyseatch --provider anthropic --credential keychain --executor
+  aok account-set-token claude-thuyseatch
+  aok project-account-add shared --login work   # declare a machine registry login
   ```
 
   - The command writes only the account to `.ai/accounts.yaml`. It never rewrites
@@ -221,7 +221,7 @@ The rules and limits of each form:
     to put that agent first in `roles.executor`.
   - The merged config is validated, including the home isolation check, before anything is
     written. `config-check` shows the result.
-  - `agent-bridge project-account-remove <name>` asks you to type the name, then removes the
+  - `aok project-account-remove <name>` asks you to type the name, then removes the
     account, any agent entries in `accounts.yaml` that use it (older layout) and the stored
     Keychain token. It keeps the home, which may hold a login. An account it does not own is
     refused with the file that does. Remove the agents in `orchestrator.yaml` that use the
@@ -230,8 +230,8 @@ The rules and limits of each form:
     later:
 
     ```bash
-    agent-bridge project-account-limits vydnt --five-hour-pct 80 --weekly-pct 90
-    agent-bridge project-account-limits vydnt --clear   # remove both
+    aok project-account-limits vydnt --five-hour-pct 80 --weekly-pct 90
+    aok project-account-limits vydnt --clear   # remove both
     ```
 
     Each value is the percent of that window used at which the account stops taking work;
@@ -242,8 +242,8 @@ The rules and limits of each form:
   `token_env`, the stored secret can be an API key instead of a setup-token:
 
   ```bash
-  agent-bridge project-account-add claude-api --provider anthropic --credential keychain --credential-kind api_key
-  agent-bridge account-set-token claude-api   # prompts for the sk-ant-api... key
+  aok project-account-add claude-api --provider anthropic --credential keychain --credential-kind api_key
+  aok account-set-token claude-api   # prompts for the sk-ant-api... key
   ```
 
   - Runs get only `ANTHROPIC_API_KEY`, and only for a value starting with `sk-ant-api`. A
@@ -258,19 +258,19 @@ The rules and limits of each form:
   - API-key usage is billed per token and does not report the 5-hour and weekly windows, so
     `five_hour_pct` and `weekly_pct` never stop such an account. Use `budget_usd` instead.
 - **Checking one account.** Both commands are read-only and safe to run from Claude Code:
-  - `agent-bridge account-show <name>` prints the account's `account-list` row, plus where its
+  - `aok account-show <name>` prints the account's `account-list` row, plus where its
     token comes from (`keychain agent-bridge/<key>` or `env <VAR>`, never the value), the
     agents that use it and the roles whose `default` is one of them.
-  - `agent-bridge account-verify <name>` checks the CLI login and, for a `token_env` or
+  - `aok account-verify <name>` checks the CLI login and, for a `token_env` or
     keychain account, that the secret is present and has its kind's prefix (`sk-ant-oat` or
     `sk-ant-api`). It exits 1 when the account cannot run.
 - **The same token in the macOS Keychain (`credential: keychain`).** Instead of `token_env`
   (the two cannot be combined), an `anthropic` account can keep its `setup-token` token in the
-  login Keychain. A human stores it once with `agent-bridge account-set-token <name>`.
+  login Keychain. A human stores it once with `aok account-set-token <name>`.
   `security` prompts for the token itself, so it never appears on a command line. Remove it with
   `--delete`.
   - The bridge reads the item on every run, so a new token needs no restart of Claude Code.
-  - The item is keyed by the account's home (service `agent-bridge`), so projects that use
+  - The item is keyed by the account's home (service `aok`), so projects that use
     the same account share it. A missing, locked or wrong-shaped item reads as logged out.
   - Only `CLAUDE_CODE_OAUTH_TOKEN` reaches that account's runs; a global token or an
     `env_allow`ed `ANTHROPIC_API_KEY` is removed from them. Under Seatbelt, verification
@@ -284,14 +284,14 @@ The rules and limits of each form:
 ### Remove an account
 
 ```bash
-agent-bridge project-account-remove codex-work
+aok project-account-remove codex-work
 ```
 
 It asks you to type the name, removes the account and its Keychain token, and keeps the home.
 First remove the agents that use the account; otherwise the command refuses and names them:
 
 ```bash
-agent-bridge project-agent-remove agent-codex-work --apply
+aok project-agent-remove agent-codex-work --apply
 ```
 
 That removes the agent from `agents:` and from every role (a role it would leave empty is
@@ -324,12 +324,12 @@ uv sync
    already logged in:
 
 ```bash
-agent-bridge account-add work --provider openai
+aok account-add work --provider openai
 ```
 
    If it fails with `account work (openai) already exists`, the machine login is already
    registered: skip to step 6. To log it in again, first declare it in the project (step 6), then
-   run `agent-bridge account-login codex-work`, because `account-login` takes the name of an
+   run `aok account-login codex-work`, because `account-login` takes the name of an
    account declared in `.ai/accounts.yaml`.
 
 5. On a machine with no browser, such as a Linux box reached over SSH, add `--device-auth`
@@ -337,22 +337,22 @@ agent-bridge account-add work --provider openai
    `codex login`; it is not used for the other providers.
 
 ```bash
-agent-bridge account-add work --provider openai --device-auth
+aok account-add work --provider openai --device-auth
 ```
 
 6. Declare the login in the project and add the agent, using the machine login's registry name:
 
 ```bash
-agent-bridge project-account-add codex-work --login work
-agent-bridge project-agent-add agent-codex-work --account codex-work --role executor --default --apply
+aok project-account-add codex-work --login work
+aok project-agent-add agent-codex-work --account codex-work --role executor --default --apply
 ```
 
 7. Check the result:
 
 ```bash
-agent-bridge account-verify codex-work
-agent-bridge agents
-agent-bridge health
+aok account-verify codex-work
+aok agents
+aok health
 ```
 
 On Linux, `verify_sandbox: auto` confines the verification commands with Landlock where
@@ -365,9 +365,9 @@ the limits the provider's CLI reported on its last run, and Codex's own session 
 Limits stop an account from taking new work. They are set per account in `.ai/accounts.yaml`.
 
 ```bash
-agent-bridge project-account-limits codex-work --five-hour-pct 80 --weekly-pct 90
-agent-bridge project-account-limits codex-work --clear            # remove both
-agent-bridge usage codex-work                                     # used, threshold, reset time
+aok project-account-limits codex-work --five-hour-pct 80 --weekly-pct 90
+aok project-account-limits codex-work --clear            # remove both
+aok usage codex-work                                     # used, threshold, reset time
 ```
 
 Each value is the percent of the provider's 5-hour or weekly window **used** at which the
@@ -389,9 +389,9 @@ accounts:
 The same from the terminal, for any limit key:
 
 ```bash
-agent-bridge config-set accounts.claude-main.limits.weekly_pct 90 --apply
-agent-bridge config-set accounts.claude-main.limits.budget_usd '{day: 20, month: 300}' --apply
-agent-bridge config-unset accounts.claude-main.limits --apply
+aok config-set accounts.claude-main.limits.weekly_pct 90 --apply
+aok config-set accounts.claude-main.limits.budget_usd '{day: 20, month: 300}' --apply
+aok config-unset accounts.claude-main.limits --apply
 ```
 
 An account over a limit is skipped by routing, and a task pinned to it is refused with the
@@ -424,10 +424,10 @@ unless `--apply`; the old file goes to `.ai/backup-<stamp>/` and comments in `or
 are not kept):
 
 ```bash
-agent-bridge project-agent-add codex-b --account shared --role executor [--default] --apply
-agent-bridge project-agent-add me --adapter client --role planner --apply
-agent-bridge project-agent-add reviewer --account claude-main --model sonnet --role reviewer --apply
-agent-bridge project-agent-remove codex-b --apply
+aok project-agent-add codex-b --account shared --role executor [--default] --apply
+aok project-agent-add me --adapter client --role planner --apply
+aok project-agent-add reviewer --account claude-main --model sonnet --role reviewer --apply
+aok project-agent-remove codex-b --apply
 ```
 
 `--allow-bash` (claude-cli only) lets the agent run Bash in Claude Code's sandbox (writes only to
@@ -435,11 +435,11 @@ the worktree and `$TMPDIR`, no network); the macOS Keychain stays reachable, so 
 work only. Role order, `default` and `strategy` change with `config-set`:
 
 ```bash
-agent-bridge config-set roles.executor.agents '[codex-a, codex-b]' --apply
-agent-bridge config-set roles.executor.default codex-b --apply
-agent-bridge config-set agents.reviewer.model sonnet --apply
-agent-bridge config-set workflow.max_rework 2 --apply
-agent-bridge config-set routing.quota_fallback.enabled true --apply
+aok config-set roles.executor.agents '[codex-a, codex-b]' --apply
+aok config-set roles.executor.default codex-b --apply
+aok config-set agents.reviewer.model sonnet --apply
+aok config-set workflow.max_rework 2 --apply
+aok config-set routing.quota_fallback.enabled true --apply
 ```
 
 A role written as a bare agent name (`reviewer: reviewer`) becomes `{agents: [reviewer]}` when you
@@ -479,9 +479,9 @@ The bridge re-runs each task's verification commands itself and confines them. S
 | `none` | No confinement. `health` keeps warning. |
 
 ```bash
-agent-bridge config-set verify_sandbox strict --apply
-agent-bridge config-set verify_writable '[~/.cache/uv]' --apply
-agent-bridge config-set verify_timeout_s 900 --apply
+aok config-set verify_sandbox strict --apply
+aok config-set verify_writable '[~/.cache/uv]' --apply
+aok config-set verify_timeout_s 900 --apply
 ```
 
 These keys change what the bridge allows and `.ai/config.json` is tracked, so the command prints
@@ -500,9 +500,9 @@ accounts in `orchestrator.yaml`, agents in `accounts.yaml`, machine logins used 
 declaration, and `workflow.verify_*` in `orchestrator.yaml`.
 
 ```bash
-agent-bridge config-migrate            # preview: the moves and both new files
-agent-bridge config-migrate --apply    # write them; originals go to .ai/backup-<UTC stamp>/
-agent-bridge config-check
+aok config-migrate            # preview: the moves and both new files
+aok config-migrate --apply    # write them; originals go to .ai/backup-<UTC stamp>/
+aok config-check
 ```
 
 - `config-migrate` refuses if the result would behave differently from what you have now.
@@ -516,14 +516,14 @@ agent-bridge config-check
 | Message | Cause | Fix |
 |---|---|---|
 | `account 'x' is declared in both .../orchestrator.yaml and .../accounts.yaml; keep it in one file` | The same account (or `agent 'x'`) in two files | Delete one; accounts belong in `accounts.yaml`, agents in `orchestrator.yaml` |
-| `account x: unknown login 'y'; registry logins: [...]` | `login:` names a machine login that does not exist | Use a listed name, or create it with `agent-bridge account-add` |
+| `account x: unknown login 'y'; registry logins: [...]` | `login:` names a machine login that does not exist | Use a listed name, or create it with `aok account-add` |
 | `account x: login 'y' supplies the home; remove 'home'` | A `login:` entry also sets `home` | Remove `home` |
 | `agent x: unknown account 'y'` | An agent points at an account no file declares | Declare it in `accounts.yaml` |
 | `adapter codex-cli needs an account` | An agent without `account:` | Add `account:` (only `client` agents have none) |
 | `verify_sandbox is set in both .ai/config.json and ...` | The key is in both files | Keep it only in `.ai/config.json` |
 | `verify_writable needs absolute paths (or ~/...)` | A relative path | Use an absolute path or `~/...` |
 | `account x over its configured limit: weekly_pct: ...` | The account reached a limit | Wait for the reset shown, or raise it with `project-account-limits` |
-| Claude still reports an old limit or old roles after you edited `.ai/` | The MCP server reloads on its next tool call, but defers while one of its own tasks runs; an invalid edit keeps the previous settings and shows as NOT OK in `health` | Wait for the task to finish, or fix the file (`agent-bridge config-check`); `/mcp` reconnect is only needed after upgrading the kit's code |
+| Claude still reports an old limit or old roles after you edited `.ai/` | The MCP server reloads on its next tool call, but defers while one of its own tasks runs; an invalid edit keeps the previous settings and shows as NOT OK in `health` | Wait for the task to finish, or fix the file (`aok config-check`); `/mcp` reconnect is only needed after upgrading the kit's code |
 | `account x (openai) already exists` | `account-add` with a name that is already a machine login for that provider | Do not add it again: declare it with `project-account-add <name> --login x`; use `account-login <name>` to log it in again once declared |
 | `<path> already exists but no registry account owns it; rerun ... --home <path> ... or remove the directory for a fresh one` | The directory exists and no registry account owns it | Rerun the printed `account-add ... --home <path>` command to keep the login in it, or remove the directory for a fresh one |
 | `refused: <command> needs an interactive terminal (human only)` | A human-only command run from a script, a pipe or by Claude | Run it yourself in a terminal |
