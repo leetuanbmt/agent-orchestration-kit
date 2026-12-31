@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   meaningful progress events on stderr.
 
 ### Changed
+- Web command center: task triage beside active work on desktop, clearer metric hierarchy, text-labelled navigation, sticky inspector, recorded verification evidence before review actions, and explicit stale quota values. Narrow terminal layouts switch between dedicated panes with F1/F2/F3.
 - Docs corrected: the README no longer says no API key is ever needed (a Claude account can use a Console API key, a Codex account `--with-api-key`); the quick start says `init` does not create `.ai/orchestrator.yaml` and that `project-account-*` and `project-agent-*` need `config-init` first; `docs/cli-reference.md` lists `--credential-kind`, `--agent` and `--model` on `project-account-add`.
 - Overlapping configuration docs merged: the shipped-examples table and the routing rules now live only in `docs/configuration.md` (the README and the configuration guide link to them), and the Claude token, API-key and Keychain rules moved from `docs/configuration.md` into the guide's "Claude with a long-lived token or an API key" section, leaving a pointer. The accounts table in the reference now lists `credential` and `credential_kind`.
 - `agent-bridge list`, `tasks`, `health` and `agents` tables now fit narrow terminals (under 120 columns): secondary columns (Agent, Tries, Updated, adapter path, model, roles) are dropped while the attention mark, Task, State and Objective stay. `--json` is unchanged.

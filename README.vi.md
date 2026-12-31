@@ -268,10 +268,10 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
                 → bridge_workflow_status (DONE / INCOMPLETE / WAITING)
 ```
 
-**5. Theo dõi tiến độ** bằng `agent-bridge` (dashboard terminal) hoặc `agent-bridge web`. Xem
+**5. Theo dõi tiến độ** bằng `agent-bridge` (dashboard terminal) hoặc `agent-bridge web`. Terminal hẹp dùng F1/F2/F3 để chuyển Tác vụ, Chi tiết và Tài khoản. Xem
 [Theo dõi](#theo-dõi).
 
-<img alt="Demo dashboard web: trang tổng quan với các task đang chờ bạn, ngăn chi tiết mở bằng phím ], view Tài khoản, board, rồi theme tối và tiếng Việt" src="docs/images/web-demo.gif" width="900">
+<img alt="Dashboard điều phối với tác vụ cần xử lý, đang chạy và quota tài khoản" src="docs/images/web-overview-light.png" width="900">
 
 ## Cấu hình
 
@@ -556,6 +556,7 @@ cho dòng đang chọn.
 
 <img alt="Thao tác cho task ở REVIEW" src="docs/images/dashboard-actions.svg" width="900">
 <img alt="Đang chọn một account" src="docs/images/dashboard-account.svg" width="900">
+<img alt="Terminal 80 cột: F1/F2/F3 chuyển pane" src="docs/images/dashboard-compact.svg" width="600">
 
 | Phím | Thao tác |
 |---|---|
@@ -624,9 +625,9 @@ trên màn hình. Theme sáng, tối hoặc theo hệ thống và tiếng Anh ho
 luôn có ký hiệu và nhãn, không chỉ dựa vào màu. Quy tắc thiết kế và các bước kiểm tra accessibility
 nằm trong [docs/design/web-dashboard.md](docs/design/web-dashboard.md) (chỉ có bản tiếng Anh).
 
-<img alt="View Tài khoản với theme tối: chuyển dự phòng đang bật, cửa sổ quota của từng tài khoản và một lần chuyển tự động" src="docs/images/web-accounts-dark.png" width="900">
+<img alt="View Tài khoản với theme tối: chuyển dự phòng đang bật, cửa sổ quota và trạng thái tài khoản" src="docs/images/web-accounts-dark.png" width="900">
 
-<img alt="Ngăn chi tiết task với thanh vòng đời, việc tiếp theo và tóm tắt dễ đọc" src="docs/images/web-drawer-light.png" width="640"> <img alt="Trang tổng quan trên điện thoại với nút menu" src="docs/images/web-mobile-light.png" width="240">
+<img alt="Ngăn chi tiết task với thanh vòng đời, bước tiếp theo và bằng chứng xác minh trước khi duyệt" src="docs/images/web-drawer-light.png" width="640"> <img alt="Trang tổng quan trên điện thoại với nút menu" src="docs/images/web-mobile-light.png" width="240">
 
 Dashboard web mở từng `bridge.db` bằng SQLite `mode=ro` và chỉ đọc trạng thái và quota của tài
 khoản từ database đó và cấu hình dự án (không bao giờ gọi thử CLI hay đọc thư mục home của tài

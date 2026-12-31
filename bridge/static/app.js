@@ -25,7 +25,11 @@ const I18N = {
     viewTasks: 'View tasks', projectCounts: 'Needs action {needs} · Open {open} · Done {done}',
     showWorktrees: 'Show {n} worktrees without open tasks', hideWorktrees: 'Hide {n} worktrees without open tasks',
     tokenRequired: "Open the link printed by agent-bridge web again (restart it if the link was used).",
-    brand: 'Agent Orchestration Kit', vi: 'VI', en: 'EN', all: 'All', projects: 'Projects', language: 'Language',
+    brand: 'Agent Orchestration Kit', brandCaption: 'WORKSPACE CONTROL', skipContent: 'Skip to content',
+    overviewSubtitle: 'Decisions, active work and account capacity', tasksSubtitle: 'Find a task and see its next step',
+    boardSubtitle: 'Follow work across execution stages', accountsSubtitle: 'Agent availability, usage and fallback',
+    settingsSubtitle: 'Personalize your workspace', evidenceCount: '{passed} of {total} recorded checks passed',
+    noEvidence: 'No verification checks recorded. Quality is not verified.', vi: 'VI', en: 'EN', all: 'All', projects: 'Projects', language: 'Language',
     home: 'Home', settings: 'Settings', menu: 'Menu', mainNav: 'Main', appearance: 'Appearance', about: 'About',
     filterProjects: 'Filter projects', filterProjectsPlaceholder: 'Filter projects', needYouCount: '{n} need you',
     showAllProjects: 'Show all ({n})', showFewerProjects: 'Show fewer', noProjectMatch: 'No project matches',
@@ -76,7 +80,7 @@ const I18N = {
     stateAvailable: 'Available', stateQuota: 'Out of quota', stateAuth: 'Login needed',
     slotsShort: '{running} of {max} busy', slotsBusy: '{running} of {max} slots busy',
     pctLeft: '{n}% left', pctUsed: '{n}% used', resetsIn: 'resets in {time}', resetsNow: 'resets now', resetsOn: 'resets {date}', resetDone: 'reset',
-    noQuotaShort: 'No quota reported yet',
+    noQuotaShort: 'No quota reported yet', lastReportedQuota: 'Last reported: {value}',
     noQuotaLong: 'No quota reported yet. It appears after the first run on this account.',
     fallbackOnLine: 'Quota fallback is on: a task out of quota moves to the next eligible agent.',
     fallbackOffLine: 'Quota fallback is off: a task out of quota waits until you resume it.',
@@ -114,7 +118,11 @@ const I18N = {
     viewTasks: 'Xem tác vụ', projectCounts: 'Cần xử lý {needs} · Đang mở {open} · Xong {done}',
     showWorktrees: 'Hiện {n} worktree không có tác vụ mở', hideWorktrees: 'Ẩn {n} worktree không có tác vụ mở',
     tokenRequired: "Mở lại đường dẫn do agent-bridge web in ra (khởi động lại nếu đường dẫn đã được dùng).",
-    brand: 'Agent Orchestration Kit', vi: 'VI', en: 'EN', all: 'Tất cả', projects: 'Dự án', language: 'Ngôn ngữ',
+    brand: 'Agent Orchestration Kit', brandCaption: 'ĐIỀU PHỐI WORKSPACE', skipContent: 'Đến nội dung chính',
+    overviewSubtitle: 'Quyết định, tác vụ đang chạy và dung lượng tài khoản', tasksSubtitle: 'Tìm tác vụ và bước xử lý tiếp theo',
+    boardSubtitle: 'Theo dõi công việc qua các giai đoạn', accountsSubtitle: 'Agent khả dụng, mức sử dụng và chuyển tài khoản',
+    settingsSubtitle: 'Tùy chỉnh workspace', evidenceCount: '{passed}/{total} kiểm tra đã ghi nhận đạt',
+    noEvidence: 'Chưa ghi nhận kiểm tra xác minh. Chưa xác minh chất lượng.', vi: 'VI', en: 'EN', all: 'Tất cả', projects: 'Dự án', language: 'Ngôn ngữ',
     home: 'Tổng quan', settings: 'Cài đặt', menu: 'Menu', mainNav: 'Chính', appearance: 'Giao diện hiển thị', about: 'Giới thiệu',
     filterProjects: 'Lọc dự án', filterProjectsPlaceholder: 'Lọc dự án', needYouCount: '{n} cần bạn',
     showAllProjects: 'Xem tất cả ({n})', showFewerProjects: 'Thu gọn', noProjectMatch: 'Không có dự án khớp',
@@ -165,7 +173,7 @@ const I18N = {
     stateAvailable: 'Sẵn sàng', stateQuota: 'Hết quota', stateAuth: 'Cần đăng nhập',
     slotsShort: '{running}/{max} đang bận', slotsBusy: '{running}/{max} slot đang bận',
     pctLeft: 'còn {n}%', pctUsed: 'đã dùng {n}%', resetsIn: 'đặt lại sau {time}', resetsNow: 'đặt lại ngay', resetsOn: 'đặt lại vào {date}', resetDone: 'đã đặt lại',
-    noQuotaShort: 'Chưa có báo cáo quota',
+    noQuotaShort: 'Chưa có báo cáo quota', lastReportedQuota: 'Báo cáo gần nhất: {value}',
     noQuotaLong: 'Chưa có báo cáo quota. Thông tin sẽ xuất hiện sau lần chạy đầu tiên trên tài khoản này.',
     fallbackOnLine: 'Chuyển dự phòng khi hết quota đang bật: tác vụ hết quota sẽ chuyển sang agent phù hợp tiếp theo.',
     fallbackOffLine: 'Chuyển dự phòng khi hết quota đang tắt: tác vụ hết quota sẽ chờ đến khi bạn tiếp tục nó.',
@@ -190,6 +198,21 @@ const GROUPS = ['open', 'needsYou', 'awaitingReview', 'running', 'waiting', 'don
 // The single list of views: the sidebar nav, the hash and the page title all follow it.
 const VIEWS = ['overview', 'tasks', 'board', 'accounts', 'settings'];
 const viewLabel = view => tr(view === 'overview' ? 'home' : view);
+const NAV_PATHS = {
+  overview: 'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
+  tasks: 'M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01',
+  board: 'M3 4h5v16H3zM10 4h5v11h-5zM17 4h4v7h-4z',
+  accounts: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 21v-2a4 4 0 0 0-2.5-3.7M16 3.3a4 4 0 0 1 0 7.4',
+  settings: 'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6'
+};
+function navIcon(view) {
+  const ns = 'http://www.w3.org/2000/svg', icon = document.createElementNS(ns, 'svg');
+  attr(icon, 'viewBox', '0 0 24 24'); attr(icon, 'class', 'nav-icon'); attr(icon, 'aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  attr(path, 'd', NAV_PATHS[view]); attr(path, 'fill', 'none'); attr(path, 'stroke', 'currentColor');
+  attr(path, 'stroke-width', '1.8'); attr(path, 'stroke-linecap', 'round'); attr(path, 'stroke-linejoin', 'round');
+  icon.append(path); return icon;
+}
 const PROJECT_ROWS = 8;
 let projectsExpanded = false, projectFilter = '', sidebarOpen = false, drawerOpen = false;
 const narrow = window.matchMedia('(max-width: 1023px)');
@@ -204,7 +227,7 @@ const LANES = [['needsYou', 'needsAction'], ['awaitingReview', 'inReview'], ['ru
 // like the "Waiting on you" queue, which also counts reviews.
 const groupLabel = group => tr(group === 'needsYou' ? 'needsAction' : group);
 // One glyph per state family, so a status reads without color.
-const GLYPHS = {needs: '!', runner_dead: '!', review_wait: '◐', rework_wait: '‖', running: '▶', queued: '○', done: '✓', failed: '✕', blocked: '✕', paused: '‖', cancelled: '–'};
+const GLYPHS = {needs: '!', runner_dead: '!', review_wait: '◐', rework_wait: '‖', running: '▸', queued: '○', done: '✓', failed: '✕', blocked: '✕', paused: '‖', cancelled: '–'};
 const SUMMARY = [['needsYou', 'needs'], ['awaitingReview', 'review_wait'], ['running', 'running'], ['done24h', 'done']];
 let queueExpanded = false, homeProjectsExpanded = false;
 let attentionShown = [], lastOpened = '', lastNeeds = null;
@@ -443,7 +466,7 @@ function renderMonitor(scoped, tasks) {
   patch($('summary'), SUMMARY, ([key]) => key, ([key]) => [counts[key]], (node, [key, family]) => {
     attr(node, 'class', `counter counter-${family}${counts[key] === 0 ? ' counter-zero' : ''}`);
     const glyph = el('span', GLYPHS[family], 'counter-glyph'); attr(glyph, 'aria-hidden', 'true');
-    const parts = [glyph, el('span', counts[key], 'counter-value'), el('span', groupLabel(key), 'counter-label')];
+    const parts = [el('span', groupLabel(key), 'counter-label'), el('span', counts[key], 'counter-value'), glyph];
     if (key === 'done24h') { const box = el('div', undefined, 'counter-static'); box.append(...parts); node.append(box); return; }
     const action = button(undefined, () => setState({view: 'tasks', s: key})); action.append(...parts); node.append(action);
   });
@@ -519,7 +542,8 @@ function quotaSummary(account) {
   const left = account.remaining_pct ?? 100 - tightest.used_pct;
   const parts = [tr('pctLeft', {n: Math.round(clampPct(left))})];
   if (tightest?.resets_at != null) parts.push(resetText(tightest.resets_at));
-  return parts.join(' · ');
+  const value = parts.join(' · ');
+  return account.state === 'quota' && left > 0 ? tr('lastReportedQuota', {value}) : value;
 }
 // One sentence for the quota-fallback policy of these projects; '' when no config could be read.
 function fallbackLine(groups) {
@@ -687,6 +711,7 @@ function renderAccounts(groups) {
 }
 function renderOverview() {
   document.documentElement.lang = state.lang; text($('brand-text'), tr('brand'));
+  text($('brand-caption'), tr('brandCaption')); text($('skip-content'), tr('skipContent'));
   text($('live'), tr(tokenRequired ? 'tokenRequired' : disconnected ? 'offline' : overview ? 'live' : 'loading'));
   attr($('live'), 'class', disconnected ? 'live offline' : 'live'); $('content').classList.toggle('disconnected', disconnected);
   text($('footer'), tr(overview?.actions ? 'actionsEnabled' : 'viewOnly')); attr($('languages'), 'aria-label', tr('language')); attr($('nav'), 'aria-label', tr('mainNav'));
@@ -706,14 +731,14 @@ function renderOverview() {
   const counts = {tasks: overview ? openCount : 0, accounts: troubled};
   patch($('nav'), VIEWS, x => x, x => [state.view, counts[x] || 0, !!overview], (node, view) => {
     const tab = button(undefined, () => { closeSidebar(true); setState({view}); }, 'nav-item');
-    tab.append(el('span', viewLabel(view), 'nav-label'));
+    tab.append(navIcon(view), el('span', viewLabel(view), 'nav-label'));
     if (counts[view]) tab.append(el('span', counts[view], 'nav-count'));
     if (state.view === view) attr(tab, 'aria-current', 'page');
     node.replaceChildren(tab);
   });
   const selected = groups.find(g => g.project.pid === state.p);
   const title = `${viewLabel(state.view)}${selected ? ` · ${selected.project.name}` : ''}`;
-  text($('page-title'), title);
+  text($('page-title'), title); text($('page-subtitle'), tr(state.view + 'Subtitle'));
   document.title = `${viewLabel(state.view)} · ${tr('brand')}`;
   renderProjectNav(groups);
   attr($('menu-button'), 'aria-label', tr('menu'));
@@ -1105,7 +1130,7 @@ function taskActions(task) {
   function form(action, label, fields) {
     const node = el('form'); controls.append(node);
     const values = fields(node);
-    const submit = el('button', tr(label)); submit.type = 'submit'; node.append(submit);
+    const submit = el('button', tr(label), action === 'cancel' ? 'danger-action' : 'primary-action'); submit.type = 'submit'; node.append(submit);
     node.addEventListener('submit', async event => {
       event.preventDefault();
       if (actionBusy || !node.reportValidity()) return;
@@ -1155,7 +1180,7 @@ function taskActions(task) {
   }
   const reveal = button(tr('cancelTask'), () => {
     reveal.hidden = true; cancel.hidden = false; cancel.querySelector('textarea').focus();
-  });
+  }, 'cancel-action');
   controls.append(reveal);
   form('cancel', 'confirmCancel', node => {
     node.hidden = true;
@@ -1217,7 +1242,7 @@ function finalSummary(raw) {
   return nodes;
 }
 function setInert(value) {
-  for (const node of [$('content'), $('topbar'), $('footer')]) if (node.inert !== value) node.inert = value;
+  for (const node of [$('content'), $('topbar'), $('footer'), $('skip-content')]) if (node.inert !== value) node.inert = value;
   drawerOpen = value; syncSidebar();
 }
 function workflowContext() {
@@ -1277,20 +1302,25 @@ function renderDetail() {
   if (task.command) {
     const verb = task.command.split(' ')[1];
     const callout = section('nextStep', 'callout');
-    const field = el('textarea', task.command, 'command'); field.readOnly = true; field.rows = 2; attr(field, 'aria-label', tr('command'));
+    const field = el('textarea', task.command, 'command'); field.readOnly = true; field.rows = 1; attr(field, 'aria-label', tr('command'));
     const copy = button(tr('copy'), () => copyCommand(task.command, copy, field));
-    callout.append(el('p', tr({approve: 'nextApprove', resume: 'nextResume'}[verb] || 'nextResult')), field, copy);
+    const commandRow = el('div', undefined, 'command-copy-row'); commandRow.append(field, copy);
+    callout.append(el('p', tr({approve: 'nextApprove', resume: 'nextResume'}[verb] || 'nextResult')), commandRow);
     body.append(callout);
   }
-  if (overview?.actions && !['DONE', 'CANCELLED'].includes(task.state)) body.append(taskActions(task));
-  else if (actionNotice?.key === state.t) {
+  const actions = overview?.actions && !['DONE', 'CANCELLED'].includes(task.state) ? taskActions(task) : null;
+  const reviewBeforeAction = ['REVIEW', 'APPROVED'].includes(task.state);
+  if (actions && !reviewBeforeAction) body.append(actions);
+  else if (!actions && actionNotice?.key === state.t) {
     const notice = el('p', actionNotice.message);
     attr(notice, 'role', actionNotice.error ? 'alert' : 'status'); body.append(notice);
   }
   // (d) evidence: checks, scope, changes, summary, reviews.
   const checks = section('checks');
-  if (!task.checks?.length) checks.append(el('p', tr('none'), 'muted'));
+  if (!task.checks?.length) checks.append(el('p', tr('noEvidence'), 'evidence-empty muted'));
   else {
+    const passed = task.checks.filter(check => check.passed === true).length;
+    checks.append(el('p', tr('evidenceCount', {passed, total: task.checks.length}), 'evidence-summary'));
     const list = el('ul', undefined, 'check-list');
     for (const check of task.checks) {
       const result = check.passed === true ? 'pass' : check.passed === false ? 'fail' : 'unknown';
@@ -1322,7 +1352,10 @@ function renderDetail() {
     }
     reviews.append(list);
   }
-  body.append(checks, scope, files, summary, reviews);
+  body.append(checks, scope);
+  // Decisions follow recorded evidence; execution/resume controls remain above diagnostics.
+  if (actions && reviewBeforeAction) body.append(actions);
+  body.append(files, summary, reviews);
   // (e) attempts and the live log.
   records(body, 'attempts', task.attempts, ['n', 'kind', 'outcome', 'started_at', 'ended_at', 'exit_code']);
   renderLog(body, task);
@@ -1355,6 +1388,7 @@ async function poll() {
     if (!document.hidden) timer = setTimeout(poll, disconnected ? 5000 : 3000);
   }
 }
+$('skip-content').onclick = event => { event.preventDefault(); $('content').focus(); };
 $('search').addEventListener('input', event => setState({q: event.target.value}, true));
 $('project-filter').addEventListener('input', event => { projectFilter = event.target.value; renderOverview(); });
 $('project-more').onclick = () => { projectsExpanded = !projectsExpanded; renderOverview(); };

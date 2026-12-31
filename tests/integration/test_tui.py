@@ -264,3 +264,37 @@ def test_tui_panels(make_bridge, monkeypatch) -> None:
             assert app.query_one("#needs").border_title == "Needs you (0)"
 
     run(drive())
+
+
+# @pt.id KIT-TUI-009-compact-panes
+# @pt.item Narrow terminal uses single readable panes without dropping tasks or accounts
+# @pt.condition 80x24 terminal; keyboard pane toggles and resize
+# @pt.expected Tasks, Detail and Accounts are individually usable; wide layout restores all panes
+# @pt.target bridge.tui.BridgeApp
+# @pt.method integration
+# @pt.legacy all columns were squeezed into terminal width
+def test_compact_panes_and_resize(make_bridge) -> None:
+    b = make_bridge()
+    task = run(b.create_task(spec()))["task_id"]
+
+    async def drive() -> None:
+        app = BridgeApp(b)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await _settle(pilot)
+            assert app.query_one("#left").display
+            assert not app.query_one("#detail").display and not app.query_one("#side").display
+            assert app.query_one("#tasks", DataTable).row_count == 1
+            _select(app, task)
+            await _settle(pilot)
+            await pilot.press("f2")
+            assert app.query_one("#detail").display and not app.query_one("#left").display
+            assert spec()["objective"] in str(app.query_one("#detail-text", Static).render())
+            await pilot.press("f3")
+            assert app.query_one("#side").display and not app.query_one("#detail").display
+            await pilot.press("/")
+            assert app.query_one("#left").display and app.query_one("#search").has_focus
+            await pilot.resize_terminal(160, 40)
+            await pilot.pause()
+            assert all(app.query_one(selector).display for selector in ("#left", "#detail", "#side"))
+
+    run(drive())
