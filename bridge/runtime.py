@@ -170,14 +170,20 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _open(url: str):
+def _open(url: str, *, metadata_token: str | None = None):
     request = urllib.request.Request(url, headers={"User-Agent": "aok-runtime",
                                                    "Accept": "application/vnd.github+json" if
                                                    url.startswith("https://api.github.com/") else "*/*"})
+    # CI may explicitly supply a read-only token for public release metadata.
+    # It is never added to asset requests or forwarded across redirects.
+    if metadata_token is not None:
+        if not url.startswith("https://api.github.com/") or urllib.parse.urlsplit(url).netloc != "api.github.com":
+            raise ValueError("release metadata token requires the GitHub API origin")
+        request.add_unredirected_header("Authorization", f"Bearer {metadata_token}")
     return urllib.request.build_opener(_Redirect()).open(request, timeout=45)
 
 
-def release_plan(provider: str, version: str = "latest") -> dict[str, Any]:
+def release_plan(provider: str, version: str = "latest", *, metadata_token: str | None = None) -> dict[str, Any]:
     """Fetch release metadata, but neither install nor execute anything."""
     spec = _provider(provider)
     asset = _platform_asset(provider)
@@ -190,7 +196,9 @@ def release_plan(provider: str, version: str = "latest") -> dict[str, Any]:
     if version != "latest" and not version.startswith(("rust-v", "v")):
         tag = ("rust-v" if provider == "openai" else "v") + version
     suffix = "latest" if version == "latest" else f"tags/{tag}"
-    with _open(f"https://api.github.com/repos/{spec.repo}/releases/{suffix}") as response:
+    url = f"https://api.github.com/repos/{spec.repo}/releases/{suffix}"
+    request = _open(url, metadata_token=metadata_token) if metadata_token else _open(url)
+    with request as response:
         raw = response.read(8 * 1024 * 1024 + 1)
     if len(raw) > 8 * 1024 * 1024:
         raise ValueError("release metadata was too large")
@@ -355,14 +363,16 @@ def _activate(base: Path, provider: str, version: str, *, root: Path | None = No
         raise
 
 
-def install_runtime(provider: str, version: str = "latest", *, root: Path | None = None) -> dict:
+def install_runtime(provider: str, version: str = "latest", *, root: Path | None = None,
+                    metadata_token: str | None = None) -> dict:
     from . import platforms
     from .runtime_trust import adopted_binary
 
     platforms.require_execution_host()
     _provider(provider)
     adopted_binary(provider, root=root)  # refuse an unsafe existing pin before downloading
-    plan = release_plan(provider, version)
+    plan = (release_plan(provider, version, metadata_token=metadata_token) if metadata_token
+            else release_plan(provider, version))
     base = _managed_base(provider, create=True, root=root)
     with _locked(base):
         version_dir = base / plan["version"]
@@ -510,7 +520,7 @@ def status(cfg: Any, root: Path | None = None) -> list[dict]:
         except (OSError, ValueError, TypeError) as exc:
             path = managed = adopted = None
             error = str(exc)
-        rows.append({"provider": name, "label": item.label, "adapter": item.adapter,
+        rows.append({"provider": name, "command": item.command, "label": item.label, "adapter": item.adapter,
                      "executable": path, "source": "adopted" if path and adopted else
                      "managed" if path and managed and path == str(managed.resolve())
                      else "host" if path else "unavailable",
@@ -543,10 +553,8 @@ def guide(provider: str) -> dict:
     supported = bool(_platform_asset(provider))
     return {"provider": provider, "label": spec.label, "adapter": spec.adapter,
             "managed_install": supported,
-            "install": f"aok runtime install {provider}" if supported else spec.install_url,
-            "auth": ("aok account-login codex-work" if provider == "openai" else
-                     "aok account-login claude-work" if provider == "anthropic" else
-                     f"aok account-add work --provider {provider}"),
+            "install": f"aok provider install {spec.command}" if supported else spec.install_url,
+            "auth": f"aok provider auth {spec.command}",
             "configuration": ("aok config-init single-agent" if provider == "openai" else
                               "aok config-init single-claude" if provider == "anthropic" else
                               "aok config-init other-reviewers"),

@@ -439,7 +439,7 @@ def login_argv(cfg: BridgeConfig, acc: Account, device_auth: bool = False,
     """Interactive, official provider login; never execute an unapproved project override."""
     exe = runtime.resolve_provider(cfg, acc.provider, root)
     if not exe:
-        raise ValueError(f"trusted {acc.provider} runtime missing; run aok runtime list")
+        raise ValueError(f"trusted {acc.provider} runtime missing; run aok provider list")
     return {"openai": [exe, "login", *codex_overrides(acc),
                        *(["--device-auth"] if device_auth else []),
                        *(["--with-api-key"] if api_key else [])],
@@ -635,7 +635,7 @@ def discover(cfg: BridgeConfig, root: Path, profiles: list[Account] | None = Non
     switch_exe = runtime_trust.resolve_binary("codex-switch", default="codex-switch", root=root)
     homes = []
     homes_error = None
-    if switch_exe and not platforms.execution_block_reason():
+    if switch["installed"] and switch_exe and not platforms.execution_block_reason():
         try:
             result = subprocess.run(
                 [switch_exe, "home", "list", "--json"], timeout=20,

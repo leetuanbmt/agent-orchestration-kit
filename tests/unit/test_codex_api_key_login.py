@@ -22,9 +22,9 @@ KEY = "sk-proj-fakekey0123456789"
 # @pt.target bridge.cli._login, bridge.accounts.login_argv
 # @pt.method unit
 # @pt.legacy none
-def test_codex_api_key_login(fake_codex, tmp_path, monkeypatch):
+def test_codex_api_key_login(fake_codex, tmp_path, repo, monkeypatch):
     # Synthetic login must never fall through to a real vendor executable.
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(repo)
     from bridge import runtime_trust
     actual_probe = runtime_trust.probe_env
     monkeypatch.setattr(runtime_trust, "probe_env",

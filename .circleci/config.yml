@@ -126,7 +126,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             uv cache prune --ci
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py --junitxml=../aok-test-results/windows.xml
+            uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py tests/unit/test_provider_cli.py --junitxml=../aok-test-results/windows.xml
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           no_output_timeout: 15m
       - store_test_results:

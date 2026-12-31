@@ -30,3 +30,31 @@ Each task still launches 41 children (39 Git, one provider, one verifier). Retai
 ## Delivery and outstanding gates
 - GitHub Actions QA-only E2E job preserves the standard check and removes redundant core execution; official native-runtime acquisition job only on runtime paths or manual invocation. CircleCI shadow pilot configuration validated statically; connected real run, pricing and parity remain BLOCKED. Keep GitHub Actions until measured parity/speed.
 - Live authenticated model execution and quota/billing, actual macOS/Windows/WSL2 runtime capabilities, remote Web, vendor-managed installs and native tool/plugin discovery must be verified on authorized environments before Production Ready. No API key/subscription secret or external connection is supplied, so do not infer a PASS from local fixtures or version checks.
+
+## Provider CLI and doctor follow-up
+
+The user-facing contract is now `aok provider` with the CLI product names
+`claude`, `codex`, `agy`, and `opencode`; no old `runtime` CLI alias because
+the feature was not merged. Internal provider identifiers, version paths and
+account storage are unchanged. Authentication is an explicit interactive
+native login into the default named account (or a specified existing account),
+with an isolated home except OpenCode. Health probes use official status, not
+inference, and skip credential-backed probes. Update selects only existing
+AOK-managed runtimes; external/vendored upgrades remain vendor-owned. An
+unsupported/missing vendor installer returns actionable instructions and a
+nonzero result, not an installation PASS. Doctor shows a compact human
+component view, optional provider authentication count and machine JSON;
+it does not show fictitious Gemini API, remote MCP registry, or sandbox
+execution success.
+
+First hosted PR attempt: Linux/macOS standard suites each reported nine
+failures; Windows observer and separate QA jobs passed. Six test scenarios
+(four codex-switch fixture cases, TUI mock, verification executable mock)
+needed fixture updates to model the new absolute-path and sanitized-env
+contract. The status and API-key tests now explicitly model trusted discovery
+and an actual isolated project. A genuine malformed-account health crash
+was corrected without triggering a login probe or marking unknown auth PASS.
+Native Linux passed; macOS native release acquisition hit GitHub API
+HTTP 403 rate-limit. The native smoke now uses the workflow read-only token
+only on the original GitHub metadata request, never on redirects, assets,
+or runtime subprocesses. Exact new-head CI remains required.

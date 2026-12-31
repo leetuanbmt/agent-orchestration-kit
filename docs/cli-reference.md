@@ -163,15 +163,29 @@ The `create` JSON (also `bridge_create_task`) accepts `kind` and `business`. The
 
 ## Provider runtime lifecycle
 
-`runtime` manages provider executable discovery and explicit installation/activation.
+`provider` manages provider executable discovery and explicit installation/activation.
 
-`aok runtime list` is local discovery, without subprocesses, authentication or network downloads.
-`aok runtime guide <provider>` shows supported official setup, login and workflow choices.
-`aok runtime plan <provider> --version <tag|latest>` resolves the official release and digest.
-`aok runtime install <provider> --version <tag|latest>` explicitly acquires, verifies and activates
-an immutable native package on a supported execution host. `aok runtime use <provider> <tag>`
+`aok provider list` is local discovery, without provider subprocesses, authentication or network downloads.
+`aok provider guide <provider>` shows supported official setup, login and workflow choices.
+`aok provider plan <provider> --version <tag|latest>` resolves the official release and digest.
+`aok provider install <provider> --version <tag|latest>` explicitly acquires, verifies and activates
+an immutable native package on a supported execution host. `aok provider use <provider> <tag>`
 switches back to a previously installed version without downloading or deleting.
-`aok runtime adopt <provider> <absolute-executable>` explicitly pins an external user-owned
-runtime, including executables installed by vendor tools. `aok runtime forget <provider>`
+`aok provider adopt <provider> <absolute-executable>` explicitly pins an external user-owned
+runtime, including executables installed by vendor tools. `aok provider forget <provider>`
 removes only the pin, not the binary. Modified or missing pins fail closed. Runtime
 installation is separate from authentication, billing and successful live model execution.
+
+Public provider names: `claude`, `codex`, `agy`, `opencode`. Existing config provider IDs
+remain unchanged. `aok provider auth <provider> [--account <existing-account>]` is interactive
+only. It uses the project's named <provider>-work account if configured, otherwise the matching
+machine registry account (creates an isolated one if needed; OpenCode uses its global login).
+Configure the selected account for tasks separately. `aok provider health [provider]` probes
+trusted installed providers' selected/default account or global status without model calls or
+credential-backed probes. `aok provider update [provider]` upgrades existing AOK-managed packages
+only; missing or externally managed packages are not installed or updated implicitly. Claude Code
+and AGY still require the official vendor installer; the install command reports its URL if
+missing, not a fake success. `aok doctor` renders the component summary; `--json` is the structured
+contract, and `--no-auth` skips login-status probes. Detected is not verified; optional provider
+absence does not make the core unavailable. No Gemini API or MCP registry readiness is inferred
+from CLI detection; only actual local MCP stdio capability is shown.

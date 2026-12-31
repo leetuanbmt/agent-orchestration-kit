@@ -284,12 +284,12 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
 
 ## Choose one provider runtime
 
-AOK does not install or authenticate all providers. Run `aok runtime list` (local, no provider login or download), then `aok runtime guide <provider>`.
+AOK does not install or authenticate all providers. Run `aok provider list` (local, no provider login or download), then `aok provider guide <provider>`.
 
-- **OpenAI Codex:** `aok runtime install openai`, then existing `aok init` / `aok config-init single-agent` and `aok account-login codex-work` if using that example.
-- **OpenCode:** `aok runtime install opencode` installs only its native package. Its adapter remains read-only.
-- **Claude Code / Antigravity:** use the official vendor installer/login. If the binary is not on a trusted PATH, `aok runtime adopt anthropic <absolute-path>` (or `google`) explicitly pins it. Use `aok config-init single-claude` for a Claude-only workflow; scoped write opt-in, Bash off. AGY remains read-only.
-- Managed Codex/OpenCode installs require no Node or npm. `aok runtime plan` shows exact vendor release metadata; explicit `install` verifies its checksum and activates an immutable version. `aok runtime use` rolls back to an installed version. No automatic install/update/login. `aok runtime forget` removes an external pin, never the external binary.
+- **OpenAI Codex:** `aok provider install codex`, then `aok init` / `aok config-init single-agent` and `aok provider auth codex` if using that example.
+- **OpenCode:** `aok provider install opencode` installs only its native package. Its adapter remains read-only.
+- **Claude Code / Antigravity:** use the official vendor installer/login. If the binary is not on a trusted PATH, `aok provider adopt claude <absolute-path>` (or `agy`) explicitly pins it. Use `aok config-init single-claude` for a Claude-only workflow; scoped write opt-in, Bash off. AGY remains read-only.
+- Managed Codex/OpenCode installs require no Node or npm. `aok provider plan` shows exact vendor release metadata; explicit `install` verifies its checksum and activates an immutable version. `aok provider use` rolls back to an installed version. `aok provider health` checks login status; `aok provider update` upgrades only existing AOK-managed packages. No automatic install/update/login. `aok provider forget` removes an external pin, never the external binary.
 
 Native provider authentication, subscription entitlement, billable API use and live inference are separate. See [runtime lifecycle decisions](docs/artifacts/runtime-implementation.md) and [platform capabilities](docs/platforms.md).
 

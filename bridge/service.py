@@ -507,8 +507,14 @@ class Bridge:
             if codex["path"] and not host_reason:
                 names = sorted({a.account for a in self.orch.agents.values()
                                 if a.enabled and a.adapter == "codex-cli" and a.account})
-                logins = {name: login_status(self.cfg, self._account(name), root=self.root)
-                          for name in names}
+                logins = {}
+                for name in names:
+                    try:
+                        logins[name] = login_status(self.cfg, self._account(name), root=self.root)
+                    except ValueError:
+                        # Invalid isolated profile is not a logged-out identity or a reason
+                        # for the entire health dashboard to crash.
+                        logins[name] = None
                 codex["accounts"] = logins
                 state = (True if True in logins.values() else
                          False if logins and None not in logins.values() else None)

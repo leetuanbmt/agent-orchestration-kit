@@ -284,11 +284,12 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
 
 ## Chọn runtime provider
 
-Chỉ cài provider cần dùng: `aok runtime list` và `aok runtime guide <provider>`.
-Codex/OpenCode có cài đặt gói native được xác minh: `aok runtime install openai` hoặc `aok runtime install opencode`; không cần Node/npm.
-Claude Code/AGY dùng installer/login chính thức; `aok runtime adopt <provider> <đường-dẫn-tuyệt-đối>` để pin binary ngoài PATH.
+`aok doctor` hiển thị trạng thái phần lõi, Git, provider, MCP và sandbox. Chỉ cài provider cần dùng: `aok provider list` và `aok provider guide <provider>`.
+Codex/OpenCode có cài đặt gói native được xác minh: `aok provider install codex` hoặc `aok provider install opencode`; không cần Node/npm.
+Claude Code/AGY dùng installer/login chính thức; `aok provider adopt <provider> <đường-dẫn-tuyệt-đối>` để pin binary ngoài PATH.
 Dùng `aok config-init single-agent` cho Codex hoặc `aok config-init single-claude` cho Claude (write opt-in, Bash tắt).
-`aok runtime plan` chỉ xem release/checksum; `install` là thao tác rõ ràng, không tự update/login; `use` chuyển về version đã cài; `forget` chỉ xóa pin, không xóa binary.
+`aok provider auth claude` / `aok provider auth codex` đăng nhập chính thức vào account được chọn; `aok provider health` kiểm tra xác thực, `aok provider update` chỉ cập nhật gói AOK đã quản lý.
+`aok provider plan` chỉ xem release/checksum; `install` là thao tác rõ ràng, không tự update/login; `use` chuyển về version đã cài; `forget` chỉ xóa pin, không xóa binary.
 Auth/subscription/API billing và native inference là các gate riêng.
 
 ## Cấu hình

@@ -42,7 +42,7 @@ def require_execution_host() -> None:
         raise ValueError(reason)
 
 
-def capabilities() -> dict[str, Any]:
+def capabilities(runtime_rows: list[dict] | None = None) -> dict[str, Any]:
     """Runtime preflight, not a product-readiness or model-login certification."""
     platform = host()
     reason = execution_block_reason()
@@ -50,7 +50,8 @@ def capabilities() -> dict[str, Any]:
     strict = backend == "seatbelt" or (backend == "landlock" and sandbox.landlock_abi() >= 4)
     from .runtime import PROVIDERS, status
     from .config import BridgeConfig
-    runtime_rows = status(BridgeConfig(), Path.cwd())
+    if runtime_rows is None:
+        runtime_rows = status(BridgeConfig(), Path.cwd())
     return {
         "runtimes": runtime_rows,
         "host": platform, "mode": "observer" if reason else "execution-host",

@@ -157,6 +157,14 @@ def test_noninteractive_login(tmp_path):
 # @pt.legacy none (new kit)
 def test_status_unavailable(tmp_path, monkeypatch):
     acc = Account("work", tmp_path)
+    # An absent trusted runtime must not spawn; inject a trusted fixture path
+    # separately to exercise the errors raised after discovery.
+    monkeypatch.setattr(accounts.runtime, "resolve_provider", lambda *a, **k: None)
+    runner = Mock()
+    monkeypatch.setattr(accounts.subprocess, "run", runner)
+    assert accounts.login_status(BridgeConfig(), acc) is None
+    runner.assert_not_called()
+    monkeypatch.setattr(accounts.runtime, "resolve_provider", lambda *a, **k: "/trusted/codex")
     for error in (FileNotFoundError(), PermissionError(), OSError(),
                   subprocess.TimeoutExpired("codex", 20)):
         runner = Mock(side_effect=error)

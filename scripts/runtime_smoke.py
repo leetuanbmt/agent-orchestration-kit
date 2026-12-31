@@ -30,6 +30,7 @@ def main() -> None:
         "working_tree_dirty": bool(subprocess.check_output(["git", "-C", str(root), "status", "--porcelain"])),
         "checks": {}, "native_provider_execution": "NOT_RUN"}
     # A dedicated process with no provider or CI secret env, outside project settings.
+    metadata_token = os.environ.get("AOK_CI_RELEASE_METADATA_TOKEN")
     environment = runtime_trust.probe_env(os.environ, root=root)
     # Network routing/CA settings are for acquisition in this process only;
     # runtime._check_command builds a separate scrubbed provider environment.
@@ -46,7 +47,7 @@ def main() -> None:
         os.environ.clear()
         os.environ.update(environment)
         for provider, version in (("openai", "0.180.0"), ("opencode", "2.7.0")):
-            installed = runtime.install_runtime(provider, version, root=root)
+            installed = runtime.install_runtime(provider, version, root=root, metadata_token=metadata_token)
             path = runtime.resolve_provider(BridgeConfig(), provider, project)
             assert path == installed["path"]
             assert installed["authentication"] == "NOT_CHECKED"
