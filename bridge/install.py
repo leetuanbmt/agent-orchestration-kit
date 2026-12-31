@@ -110,6 +110,19 @@ def _manifest_path(target: Path) -> Path:
     return path
 
 
+def _canonical_manifest_paths(manifest: dict) -> None:
+    """Migrate the historical Windows skill keys without weakening ownership hashes."""
+    files = manifest["files"]
+    prefix = ".claude\\skills\\agent-orchestration\\"
+    for name in list(files):
+        if not name.startswith(prefix):
+            continue
+        canonical = name.replace("\\", "/")
+        if canonical in files:
+            raise ValueError("Ambiguous legacy install manifest path: " + canonical)
+        files[canonical] = files.pop(name)
+
+
 def _digest(data: bytes | None) -> str | None:
     return hashlib.sha256(data).hexdigest() if data is not None else None
 
@@ -227,6 +240,7 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
     manifest_path = _manifest_path(target)
     old_manifest = manifest_path.read_bytes() if manifest_path.exists() else None
     manifest = json.loads(old_manifest) if old_manifest else {"files": {}, "json": {}}
+    _canonical_manifest_paths(manifest)
     changes: dict[str, bytes | None] = {}
 
     def plan(name: str, data: bytes | None) -> None:
@@ -437,6 +451,7 @@ def _uninstall(target: Path, purge: bool) -> None:
     if not mp.is_file():
         sys.exit("No install manifest found")
     m = json.loads(mp.read_bytes())
+    _canonical_manifest_paths(m)
     # Validate all manifest paths before removing anything.
     for name in [*m["files"], *m["json"], "CLAUDE.md", ".ai"]:
         t.path(name)
