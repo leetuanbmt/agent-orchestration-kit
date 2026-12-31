@@ -206,7 +206,7 @@ const NAV_PATHS = {
   settings: 'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6'
 };
 function navIcon(view) {
-  const ns = 'http://www.w3.org/2000/svg', icon = document.createElementNS(ns, 'svg');
+  const ns = document.querySelector('.brand-mark svg').namespaceURI, icon = document.createElementNS(ns, 'svg');
   attr(icon, 'viewBox', '0 0 24 24'); attr(icon, 'class', 'nav-icon'); attr(icon, 'aria-hidden', 'true');
   const path = document.createElementNS(ns, 'path');
   attr(path, 'd', NAV_PATHS[view]); attr(path, 'fill', 'none'); attr(path, 'stroke', 'currentColor');
