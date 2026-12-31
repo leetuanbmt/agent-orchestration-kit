@@ -128,7 +128,8 @@ class AccountGate:
         rate_limits = self._rate_limits(name)
 
         def check(spend: dict[str, dict[str, Any]]) -> str | None:
-            return evaluate_limits(limits, rate_limits, spend, now, limits.reserve_usd)["reason"]
+            report = evaluate_limits(limits, rate_limits, spend, now, limits.reserve_usd)
+            return report["reason"] if report["status"] == "limited" else None
 
         if limits.budget_usd is None:
             if reason := check({}):

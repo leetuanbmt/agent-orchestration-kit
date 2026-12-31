@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.qa.conftest import Sandbox, alive
+from tests.qa.conftest import Sandbox, alive, git
 
 
 # @pt.id QA-E2E-020-quota-pause
@@ -154,6 +154,9 @@ def test_scope_violation(sandbox: Sandbox, path: str) -> None:
 # @pt.method e2e
 # @pt.legacy none
 def test_agent_commit_is_rejected(sandbox: Sandbox) -> None:
+    # Finish the owner setup so this isolates the prohibited agent commit.
+    git(sandbox.root, "add", "-A")
+    git(sandbox.root, "commit", "-qm", "owner setup")
     sandbox.env["FAKE_CODEX_WRITE"] = "src/app.py=x = 2\n"
     task = sandbox.create()
     out = sandbox.ok("execute", task, env={"FAKE_CODEX_SCENARIO": "commit"})

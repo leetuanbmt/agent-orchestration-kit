@@ -57,7 +57,7 @@ human CLI ────────────▶ bridge/cli.py ────┴�
 | Silent account switch | task bound to its account for life; reassign is human-only; global `~/.codex` never written (login fails loudly if its fingerprint changes) |
 | Runaway process | argv only, no shell; process-group SIGTERM→SIGKILL on timeout/cancel and whatever is left in the group when an agent or check exits; stale agent and verification groups killed on start after a PID and start-time check |
 | Unsafe verification | allowlisted executable names (no paths, no shell operators), argv parsing without a shell, timeout; Landlock write confinement to the worktree, a private TMPDIR (which also holds `GOCACHE`/`GOTMPDIR` unless set) and `verify_writable` (`workflow.verify_sandbox`, `auto` by default, `strict` also denies TCP); the worktree is diffed again after the checks |
-| Approval of changed content | approval and closing require every file the attempt touched to keep its verified sha256 |
+| Approval of changed content | approval and closing bind the exact contract, verified HEAD, indexed modes and complete input manifest; old unbound evidence needs re-verification |
 | Agent uses the Python API | `Bridge()` refuses under `AGENT_BRIDGE_AGENT`; this is process discipline, not an OS boundary: everything runs as the same user |
 
 ## 4. Multi-account execution

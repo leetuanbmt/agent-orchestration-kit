@@ -85,6 +85,8 @@ def test_tui_human_actions(make_bridge, monkeypatch) -> None:
             await pilot.click("#ok")
             await _settle(pilot)
             assert b.store.get(review)["state"] == State.REWORK
+            # Restore the first task's verified snapshot before the human approval.
+            (b.root / "src/other.py").unlink()
 
             _select(app, high)
             await _settle(pilot)

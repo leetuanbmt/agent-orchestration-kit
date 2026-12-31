@@ -65,7 +65,7 @@ elif '"tasks"' in prompt:
     out = {"tasks": [{"objective": "Set x to 2 in src/app.py", "context": "", "scope": "",
                       "allowed_paths": ["src/**"], "excluded_paths": [],
                       "acceptance_criteria": ["src/app.py contains x = 2"],
-                      "verification_commands": [], "depends_on": [], "risk_level": "low"}],
+                      "verification_commands": ["python3 -c \"assert 'x = 2' in open('src/app.py').read()\""], "depends_on": [], "risk_level": "low"}],
            "notes": "fake opencode plan"}
 else:
     out = {"status": "completed", "summary": "fake opencode", "files_changed": [],

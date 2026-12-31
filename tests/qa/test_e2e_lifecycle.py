@@ -152,7 +152,9 @@ def test_high_risk_waits_for_human(sandbox: Sandbox) -> None:
 # @pt.legacy none
 def test_sensitive_path_needs_human(sandbox: Sandbox) -> None:
     sandbox.env["FAKE_CODEX_WRITE"] = "migrations/0001.sql=create table t(x int);"
-    task = sandbox.create("Add a migration", allowed_paths=["migrations/**"])
+    task = sandbox.create("Add a migration", allowed_paths=["migrations/**"],
+                          acceptance_criteria=["Migration creates table t"],
+                          verification_commands=["python3 -c \"assert open('migrations/0001.sql').read() == 'create table t(x int)'\""])
     assert sandbox.ok("execute", task)["state"] == "REVIEW"
     out = sandbox.ok("review", task, "--decision", "approve", "--notes", "ok")
     assert out["state"] == "APPROVED" and out["needs_human_approval"] is True

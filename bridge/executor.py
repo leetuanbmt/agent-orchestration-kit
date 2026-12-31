@@ -29,6 +29,8 @@ from typing import Any
 from . import osutil
 from .accounts import Account, account_env, claude_token, codex_overrides, credential_check
 from .config import BridgeConfig, state_dir
+from .models import TaskKind
+from typing import get_args
 from .security import (PathError, clean_env, hook_settings_error, process_started, redact,
                        root_rule_unsafe, rule_unsafe)
 
@@ -59,11 +61,28 @@ REVIEW_SCHEMA: dict[str, Any] = {
         "notes": {"type": "string"},
     },
 }
+def _strict_object(properties: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "object", "additionalProperties": False,
+            "required": list(properties), "properties": properties}
+
+
+_TEXT = {"type": "string"}
+_TEXT_LIST = {"type": "array", "items": _TEXT}
+_BUSINESS_DECISION = _strict_object({"source": _TEXT, "content_sha256": _TEXT, "authority": _TEXT,
+    "status": {"type": "string", "enum": ["approved", "provisional", "unknown", "superseded"]},
+    "capture_scope": _TEXT, "supersedes": _TEXT_LIST})
+_BUSINESS_CONTRACT = _strict_object({"flow": _TEXT, "actors": _TEXT_LIST, "invariants": _TEXT_LIST,
+    "transitions": _TEXT_LIST, "effects": _TEXT_LIST, "open_questions": _TEXT_LIST,
+    "decisions": {"type": "array", "items": _BUSINESS_DECISION},
+    "coverage": {"type": "array", "items": _strict_object({"criterion": {"type": "integer"},
+        "commands": {"type": "array", "items": {"type": "integer"}}})}})
+
+
 _PLAN_TASK = {
     "type": "object",
     "additionalProperties": False,
     "required": ["objective", "context", "scope", "allowed_paths", "excluded_paths",
-                 "acceptance_criteria", "verification_commands", "depends_on", "risk_level"],
+                 "acceptance_criteria", "verification_commands", "depends_on", "risk_level", "kind", "business"],
     "properties": {
         "objective": {"type": "string"},
         "context": {"type": "string"},
@@ -74,6 +93,8 @@ _PLAN_TASK = {
         "verification_commands": {"type": "array", "items": {"type": "string"}},
         "depends_on": {"type": "array", "items": {"type": "integer"}},
         "risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
+        "kind": {"type": "string", "enum": list(get_args(TaskKind))},
+        "business": {"anyOf": [{"type": "null"}, _BUSINESS_CONTRACT]},
     },
 }
 PLAN_SCHEMA: dict[str, Any] = {
@@ -768,6 +789,8 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
         lines.append(f"\n## Context\n{spec['context']}")
     if spec.get("scope"):
         lines.append(f"\n## Scope\n{spec['scope']}")
+    if spec.get("business"):
+        lines.append("\n## Business contract and verified decision sources\n" + json.dumps(spec["business"], ensure_ascii=False))
     lines.append("\n## Allowed paths (create/modify ONLY these)")
     lines += [f"- {p}" for p in spec["allowed_paths"]]
     lines.append("\n## Never touch")
@@ -775,7 +798,7 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
     lines.append("\n## Acceptance criteria")
     lines += [f"- {c}" for c in spec["acceptance_criteria"]]
     if spec.get("verification_commands"):
-        lines.append("\n## Verification commands (run them before finishing)")
+        lines.append("\n## Bridge verification commands (run focused checks only when needed; the bridge runs these itself)")
         lines += [f"- `{c}`" for c in spec["verification_commands"]]
     lines += [
         "\n## Rules",
@@ -803,15 +826,26 @@ def build_rework_prompt(task_id: str, feedback: str, last_verification: Any) -> 
     ])
 
 
+def review_gate_packet(verification: dict[str, Any]) -> dict[str, Any]:
+    """Keep every check identity/outcome, limiting only diagnostic output, not criteria."""
+    result = {k: verification.get(k) for k in ("status", "passed", "scope_violations", "agent_status", "skipped")}
+    result["checks"] = [{**{k: check.get(k) for k in ("command", "passed", "exit_code", "error")},
+                         "output_tail": str(check.get("output_tail", ""))[-800:]}
+                        for check in verification.get("checks", [])]
+    return result
+
+
 def build_review_prompt(task_id: str, spec: dict[str, Any], attempt: dict[str, Any]) -> str:
     changes = attempt.get("changes") or {}
     return "\n".join([
         "You are the REVIEWER agent. Read-only: inspect, never modify files.",
         f"Decide whether task {task_id} is done. The bridge already ran the verification "
         "commands below; you judge the diff against the acceptance criteria.",
-        "", "## Task spec", json.dumps(spec, default=str)[:8000],
-        "", "## Bridge verification", json.dumps(attempt.get("verification"), default=str)[:6000],
-        "", "## Executor report", json.dumps(attempt.get("final"), default=str)[:4000],
+        "", "## Mandatory task contract (all criteria retained)",
+        json.dumps({k: v for k, v in spec.items() if k != "context"}, default=str, ensure_ascii=False),
+        *(["", "## User context", str(spec["context"])] if spec.get("context") else []),
+        "", "## Bridge verification", json.dumps(review_gate_packet(attempt.get("verification") or {}), default=str, ensure_ascii=False),
+        "", "## Independence", "Derive the verdict from the primary requirements and actual evidence. The executor conclusion is deliberately withheld.",
         "", "## Changed files", "\n".join(changes.get("files") or []) or "(none)",
         *(["", "## Changed git-ignored files (not in the patch; inspect them in the worktree)",
            "\n".join(changes["ignored_files"])] if changes.get("ignored_files") else []),
@@ -829,7 +863,7 @@ def build_review_prompt(task_id: str, spec: dict[str, Any], attempt: dict[str, A
     ])
 
 
-def build_plan_prompt(objective: str, context: str, protected: list[str]) -> str:
+def build_plan_prompt(objective: str, context: str, protected: list[str], approved_sources: dict | None = None) -> str:
     return "\n".join([
         "You are the PLANNER agent. Read-only: inspect the repository, never modify files.",
         "Split the objective into the smallest set of reviewable tasks for an executor agent.",
@@ -837,8 +871,10 @@ def build_plan_prompt(objective: str, context: str, protected: list[str]) -> str
         "changed lines at most), the narrowest allowed_paths (project-relative globs), "
         "observable acceptance_criteria, and verification_commands as plain argv strings (no "
         "shell syntax). depends_on lists indices of earlier tasks in your list.",
-        "risk_level high for auth, secrets, money, data migrations, deployment or publishing.",
+        "risk_level high for auth, secrets, money, data migrations, deployment or publishing. Never invent a business decision; hold unresolved inputs.",
         "Never plan changes to protected paths: " + ", ".join(protected),
+        "Classify kind honestly. Business-impact work requires the typed business contract, including actor, invariants, transitions, source digests and criterion-to-command IDs. Only use owner-approved sources; no invented approvals.",
+        *(["Owner-approved local decision sources (verify exact content):", json.dumps(approved_sources, ensure_ascii=False)] if approved_sources else ["No owner-approved local decision sources are configured; do not invent them."]),
         "", f"## Objective\n{objective}",
         *([f"\n## Context\n{context}"] if context else []),
         "", "Final message: JSON matching the provided schema.",

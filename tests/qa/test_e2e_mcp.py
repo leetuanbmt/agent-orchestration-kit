@@ -20,7 +20,8 @@ DOCUMENTED = {
     "bridge_plan", "bridge_workflow_status", "bridge_run_workflow",
 }
 SPEC = {"objective": "Set x to 2 in src/app.py", "allowed_paths": ["src/**"],
-        "acceptance_criteria": ["src/app.py contains x = 2"]}
+        "acceptance_criteria": ["src/app.py contains x = 2"],
+        "verification_commands": ["python3 -c \"assert 'x = 2' in open('src/app.py').read()\""]}
 
 
 @asynccontextmanager
@@ -102,6 +103,7 @@ def test_mcp_lifecycle(sandbox: Sandbox) -> None:
 # @pt.method e2e
 # @pt.legacy none
 def test_mcp_errors_and_human_gate(sandbox: Sandbox) -> None:
+    sandbox.env["FAKE_CODEX_WRITE"] = "src/app.py=x = 2\n"
     async def main() -> None:
         async with session(sandbox) as client:
             err, out = await call(client, "bridge_create_task", **{**SPEC, "allowed_paths": [".env"]})

@@ -77,7 +77,7 @@ def test_opencode_quota(make_orch, fake_codex, fake_others, monkeypatch):
     b = make_orch(CONFIG_F.replace("[plan, execute, test, review]", "[execute, test, review]")
                   .replace("planner: agy, ", ""))
     task = run(b.create_task({"objective": "Set x to 2", "allowed_paths": ["src/**"],
-                              "acceptance_criteria": ["x is 2"]}))["task_id"]
+                              "acceptance_criteria": ["x is 2"], "verification_commands": ["python3 -c \"assert 'x = 2' in open('src/app.py').read()\""]}))["task_id"]
     run(b.execute_task(task, wait=True))
     assert b.store.get(task)["state"] == "REVIEW"
     failed, = events(b, task, "agent_review_failed")

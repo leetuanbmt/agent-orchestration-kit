@@ -201,6 +201,10 @@ Nếu không cài tool, `scripts/setup.sh <dir> [--force]` và `scripts/uninstal
 làm việc tương tự từ thư mục checkout. Khi đó `.mcp.json` chạy
 `uv run --project <kit> agent-bridge serve`, một đường dẫn tuyệt đối sẽ hỏng nếu kit bị di chuyển.
 
+## Cổng evidence model-agnostic
+
+Runtime giữ một nguồn trạng thái task duy nhất cho CLI/MCP. Task rủi ro thấp có thể dùng `workflow.review_policy: risk_based` với lệnh `trusted_verification` do owner duyệt để bỏ review LLM mà không bỏ kiểm tra máy. Task tác động nghiệp vụ khai báo `kind` và `business` có nguồn; kiểm chứng snapshot nguồn do owner duyệt, thẩm quyền, độ phủ và câu hỏi chưa chốt. Task chỉ có test không thể đóng khi thiếu check; review-only chờ người duyệt. Contract và manifest input được kiểm lại trước khi duyệt; attempt cũ chưa ràng buộc bằng chứng phải verify lại. Khả năng native và tương đương giữa model vẫn cần pilot trên host thật.
+
 ## Bắt đầu nhanh
 
 Bốn lệnh để thiết lập một project; bước thứ năm là nhờ Claude Code thực hiện thay đổi.

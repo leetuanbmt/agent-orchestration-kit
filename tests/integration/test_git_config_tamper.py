@@ -181,7 +181,9 @@ def test_git_defence_in_depth(repo, monkeypatch):
     env = seen["env"]
     assert (env["GIT_CONFIG_COUNT"], env["GIT_CONFIG_KEY_0"], env["GIT_CONFIG_VALUE_0"],
             env["GIT_CONFIG_KEY_1"], env["GIT_CONFIG_VALUE_1"]) == (
-        "2", "core.fsmonitor", "false", "core.hooksPath", "/dev/null")
+        "4", "core.fsmonitor", "false", "core.hooksPath", "/dev/null")
+    assert env["GIT_CONFIG_KEY_2"] == "core.ignoreStat" and env["GIT_CONFIG_VALUE_2"] == "false"
+    assert env["GIT_CONFIG_KEY_3"] == "core.fileMode" and env["GIT_CONFIG_VALUE_3"] == "true"
     assert "SOME_API_KEY" not in env and env["GIT_INDEX_FILE"] == "/x"
     assert "PATH" in seen["env"]
 

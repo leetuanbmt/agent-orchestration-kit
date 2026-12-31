@@ -13,6 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import accounts, osutil
 from .executor import AGENT_ENV
+from .models import BusinessContract, TaskKind
 from .service import Bridge
 
 INSTRUCTIONS = (
@@ -98,6 +99,8 @@ async def bridge_create_task(
     depends_on: list[str] | None = None,
     verification_commands: list[str] | None = None,
     risk_level: Literal["low", "medium", "high"] = "low",
+    kind: TaskKind = "routine",
+    business: BusinessContract | None = None,
     timeout_s: int | None = None,
     max_attempts: int | None = None,
     sandbox: Literal["read-only", "workspace-write"] | None = None,
@@ -108,12 +111,13 @@ async def bridge_create_task(
     verification_commands are argv strings (no shell) the bridge itself re-runs afterwards.
     agent pins an executor agent; account pins the first executor on that account; with
     neither, the first eligible executor is chosen at start. risk_level=high forces human
-    approval before DONE. Identical live specs are deduplicated."""
+    approval before DONE. Business-impact kind requires a contract with owner-pinned source
+    snapshots and criterion-to-check mapping. Identical live specs are deduplicated."""
     spec = {k: v for k, v in dict(
         objective=objective, allowed_paths=allowed_paths, acceptance_criteria=acceptance_criteria,
         context=context, scope=scope, excluded_paths=excluded_paths or [],
         depends_on=depends_on or [], verification_commands=verification_commands or [],
-        risk_level=risk_level, timeout_s=timeout_s, max_attempts=max_attempts, sandbox=sandbox,
+        risk_level=risk_level, kind=kind, business=business.model_dump() if business else None, timeout_s=timeout_s, max_attempts=max_attempts, sandbox=sandbox,
         agent=agent, account=account,
     ).items() if v is not None}
     return await _safe(bridge().create_task(spec))

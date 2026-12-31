@@ -153,3 +153,7 @@ file are not kept; the original is in the backup. `config.json` keys marked as s
 (`sandbox`, `verify_*`, `protected_paths`, `sensitive_paths`, `env_deny`, `env_allow`,
 `claude_hook_settings`, `ignore_user_config`) print "security setting: .ai/config.json is tracked,
 so this applies to every clone".
+
+### Evidence contracts and review-only tasks
+
+The `create` JSON (also `bridge_create_task`) accepts `kind` and `business`. The latter contains owner-pinned decisions (`source`, `content_sha256`, `authority`, `status`, `capture_scope`, `supersedes`), `flow`, `actors`, `invariants`, `transitions`, `effects`, `open_questions`, and `coverage` rows (`criterion` is one-based, `commands` are zero-based). The owner configures `business_sources`. A missing/changed source or unresolved decision holds dependent work. `result` exposes a compact verified manifest digest; `REVIEW_ONLY` is not a test PASS and requires a human to close. Old unbound reviews must be reverified.
