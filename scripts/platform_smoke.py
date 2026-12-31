@@ -180,7 +180,9 @@ def main() -> None:
             assert r.status==303
             cookie=r.getheader("Set-Cookie").split(";",1)[0]; r.read()
             conn.request("GET","/api/overview",headers={"Cookie":cookie}); r=conn.getresponse()
-            data=json.loads(r.read()); assert r.status==200 and not data["actions"] and len(data["tasks"])==1
+            data=json.loads(r.read())
+            assert r.status==200 and not data["actions"] and len(data["tasks"])==1, (
+                r.status, data.get("actions"), len(data.get("tasks", [])), len(data.get("projects", [])))
             assert data["observer"] == observer
             conn.request("POST",f"/api/projects/{data['tasks'][0]['pid']}/tasks/T0001/actions",body="{}",
                          headers={"Cookie":cookie,"Content-Type":"application/json"}); r=conn.getresponse()

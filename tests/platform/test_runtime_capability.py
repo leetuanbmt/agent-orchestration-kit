@@ -126,3 +126,23 @@ def test_recovery_finds_old_active_task_beyond_history_limit(repo):
     assert [row["id"] for row in b.store.recovery_candidates()] == [tid]
     assert tid in b.recover()
     assert b.store.get(tid)["state"] == "PAUSED"
+
+
+def test_dashboard_deduplicates_git_and_native_worktree_paths(repo, monkeypatch):
+    """Git uses '/' on Windows; the native paths and central store use '\\'."""
+    from bridge import registry
+    b = Bridge(repo)
+    task, _ = b.store.create(TaskSpec(objective="One task", allowed_paths=["src/**"],
+                                      acceptance_criteria=["Observe once"]), "alias-test")
+    native = str(repo.resolve())
+    forward = repo.resolve().as_posix()
+    alias = forward + "/../" + repo.name
+    monkeypatch.setattr(progress.accounts, "known_projects", lambda: [native, forward, alias])
+    assert registry.with_worktrees([native, forward, alias]) == [native]
+    assert progress.discover_roots(repo) == [native]
+    assert progress.project_id(native) == progress.project_id(forward) == progress.project_id(alias)
+    for roots in (None, [native, forward, alias]):
+        snap = progress.snapshot(roots)
+        assert len(snap["projects"]) == len(snap["tasks"]) == 1
+        assert snap["tasks"][0]["task_id"] == task["id"]
+        assert snap["projects"][0]["branch"]

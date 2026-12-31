@@ -135,12 +135,12 @@ def remember_project(root: Path) -> None:
 def with_worktrees(roots: Iterable[str]) -> list[str]:
     """Existing roots, each followed by its existing git worktrees, without duplicates."""
     found: dict[str, None] = {}
-    for root in dict.fromkeys(roots):
+    for root in dict.fromkeys(str(Path(root).resolve()) for root in roots):
         if not Path(root).is_dir():
             continue
         out = subprocess.run(["git", "-C", root, "worktree", "list", "--porcelain"],
                              capture_output=True, text=True, check=False)
-        found |= dict.fromkeys([root, *(line.removeprefix("worktree ")
+        found |= dict.fromkeys([root, *(str(Path(line.removeprefix("worktree ")).resolve())
                                         for line in out.stdout.splitlines()
                                         if line.startswith("worktree ")
                                         and Path(line.removeprefix("worktree ")).is_dir())])
