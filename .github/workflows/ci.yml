@@ -34,7 +34,7 @@ jobs:
         run: scripts/check.sh
       - name: Native Windows observer, installer recovery and process identity
         if: runner.os == 'Windows'
-        run: uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py tests/unit/test_provider_cli.py
+        run: uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py tests/unit/test_provider_cli.py tests/integration/test_fde_lead.py::test_stacked_branch_review_exact_range_and_no_mutation tests/integration/test_fde_lead.py::test_branch_review_planted_whitespace_and_protected_change tests/integration/test_fde_lead.py::test_branch_review_no_changes_invalid_and_divergence tests/integration/test_fde_lead.py::test_branch_review_default_protected_paths_cannot_be_removed
       - uses: actions/setup-node@v4
         if: runner.os != 'Linux'
         with:
