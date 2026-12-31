@@ -41,6 +41,8 @@ jobs:
           node-version: "22"
       - name: Install pinned Chromium on native Windows and macOS
         if: runner.os != 'Linux'
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aok-playwright
         run: |
           npm install --global playwright@1.63.0
           npx --yes playwright@1.63.0 install chromium
@@ -52,6 +54,8 @@ jobs:
       - name: Real wheel install, upgrade, CLI/MCP/SDK and browser (macOS)
         if: runner.os == 'macOS'
         env:
+          # The installed-wheel smoke intentionally changes HOME/USERPROFILE.
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aok-playwright
           PREVIOUS_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           export NODE_PATH="$(npm root --global)"
@@ -59,6 +63,8 @@ jobs:
       - name: Real wheel install, upgrade, CLI/MCP/SDK and browser (Windows observer)
         if: runner.os == 'Windows'
         env:
+          # The installed-wheel smoke intentionally changes HOME/USERPROFILE.
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aok-playwright
           PREVIOUS_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           $env:NODE_PATH = npm root --global
