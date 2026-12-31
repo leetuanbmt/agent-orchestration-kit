@@ -13,15 +13,15 @@ exposes these tools.
 | `bridge_list_agents` | — | Agents, roles, capabilities, availability, stages, quota fallback |
 | `bridge_list_accounts` | — | Accounts, login state, quota snapshot (5h / 7d windows), codex-switch homes and profiles; no credentials |
 | `bridge_account_usage` | `account` (optional) | Read-only: per account its state, each configured limit (used, threshold, remaining, reset time, source, status), spend per day / week / month and quota. Limits cannot be changed through MCP |
-| `bridge_create_task` | `objective`, `allowed_paths`, `acceptance_criteria`, optional `context`, `scope`, `excluded_paths`, `depends_on`, `verification_commands`, `risk_level` (`low` / `medium` / `high`), `kind`, `business`, `timeout_s`, `max_attempts`, `sandbox`, `agent`, `account` | Validates and stores a task; identical live specs are deduplicated. `agent` pins an executor agent, `account` the first executor on that account |
+| `bridge_create_task` | `objective`, `allowed_paths`, `acceptance_criteria`, optional `context`, `scope`, `excluded_paths`, `depends_on`, `verification_commands`, `risk_level` (`low` / `medium` / `high`), `kind`, `business`, `external_effect`, `timeout_s`, `max_attempts`, `sandbox`, `agent`, `account` | Validates and stores a task; identical live specs are deduplicated. `agent` pins an executor agent, `account` the first executor on that account |
 | `bridge_execute_task` | `task_id` | Starts the executor agent in the background |
 | `bridge_task_status` | `task_id`, `wait_s` | Compact state; `wait_s` (≤ 55) blocks until the task leaves `RUNNING` / `VERIFYING` |
 | `bridge_task_result` | `task_id` | Spec, attempts, the agent's final JSON, diff stat and patch, the bridge's checks, reviews |
 | `bridge_review_task` | `task_id`, `decision`, `notes` | `approve`, `rework` or `block` by the client; also overrides a failed reviewer agent |
-| `bridge_resume_task` | `task_id`, `feedback` | Rework or recover on the same agent and session |
+| `bridge_resume_task` | `task_id`, `feedback` | Rework or recover; declared external effects require NOT_APPLIED and a fresh session |
 | `bridge_cancel_task` | `task_id`, `reason` | Kills the run's process group and cancels the task (any state except DONE and CANCELLED) |
 | `bridge_list_tasks` | `state`, `limit` (50) | Tasks, newest first |
-| `bridge_plan` | `objective`, `context` | Runs the planner agent and creates a workflow |
+| `bridge_plan` | `objective`, `context`, optional `external_effect` | Runs the planner agent and creates a workflow; one declared external effect must match the caller-supplied key/description exactly |
 | `bridge_workflow_status` | `workflow_id`, `wait_s` | Workflow state and tasks; `wait_s` (≤ 55) blocks while `PLANNING` or `RUNNING` |
 | `bridge_run_workflow` | `workflow_id` | Drives a workflow until `DONE`, `INCOMPLETE` or `WAITING` |
 
@@ -72,15 +72,16 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | Command | Description |
 |---|---|
 | `create <spec.json>` | Create a task from a JSON spec file |
+| `reconcile-effect <task_id> --outcome <unknown/not_applied/committed> --evidence <reference>` | Human-only CLI attestation for a declared effect; required before any safe resume. COMMITTED stays held for separate verification. |
 | `execute <id>` | Run a task |
 | `status <id> [--wait S]` | Task state, optionally waiting for a change |
 | `result <id>` | Task result with patch, checks and local member handoff history |
 | `branch-review --base REF --head REF [--expect-digest SHA256]` | Read-only committed diff evidence; explicit branch base, exact commit IDs, redacted patch, deterministic Git whitespace findings; no agent, checks of business logic, merge or approval. BLOCKED exits 1. |
 | `assign-member <id> (--member LABEL \| --clear) --reason TEXT` | Human only, type task ID in an interactive terminal; local responsibility label and audit reason, separate from AI route/account. Not authentication or team RBAC. |
 | `review <id> --decision approve\|rework\|block --notes TEXT` | Review a task in `REVIEW` |
-| `resume <id> [--feedback TEXT]` | Continue a task on the same agent and session |
+| `resume <id> [--feedback TEXT]` | Continue a task; declared external effects require NOT_APPLIED and a fresh session |
 | `cancel <id> --reason TEXT` | Cancel a task in any state except DONE and CANCELLED (BLOCKED included) |
-| `plan "<objective>" [--context TEXT]` | Run the planner agent; creates a workflow |
+| `plan "<objective>" [--context TEXT] [--external-effect DECLARATION.json]` | Run the planner agent; optional operation declaration must match exactly one planned task |
 | `run-workflow <W…>` / `workflow-status <W…>` | Drive a workflow / read its state |
 
 For FDE and lead workflows see [FDE and engineering leadership](fde-leadership.md).
@@ -198,3 +199,5 @@ missing, not a fake success. `aok doctor` renders the component summary; `--json
 contract, and `--no-auth` skips login-status probes. Detected is not verified; optional provider
 absence does not make the core unavailable. No Gemini API or MCP registry readiness is inferred
 from CLI detection; only actual local MCP stdio capability is shown.
+
+Tasks with possible external side effects can declare a stable non-secret `external_effect.operation_key` and `description` in their spec. AOK holds ambiguous outcomes instead of retrying them and never treats the original operation as DONE merely because its effect committed. See [external-effect reconciliation](artifacts/external-effect-reconciliation.md).

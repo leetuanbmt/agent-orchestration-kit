@@ -172,6 +172,14 @@ class BusinessContract(BaseModel):
         return value
 
 
+class ExternalEffect(BaseModel):
+    """Opt-in risk declaration, not permission to execute outside the existing sandbox."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    operation_key: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
+    description: str = Field(min_length=1, max_length=1000)
+
+
 class TaskSpec(BaseModel):
     """What the planner hands to an executor agent. The bridge assigns the task id."""
 
@@ -191,6 +199,7 @@ class TaskSpec(BaseModel):
     risk_level: Literal["low", "medium", "high"] = "low"
     kind: TaskKind = "routine"
     business: BusinessContract | None = None
+    external_effect: ExternalEffect | None = Field(default=None, exclude_if=lambda value: value is None)
     timeout_s: int | None = Field(None, ge=30)
     max_attempts: int | None = Field(None, ge=1, le=5)
     sandbox: Literal["read-only", "workspace-write"] | None = None
@@ -201,7 +210,7 @@ class TaskSpec(BaseModel):
         material = re.compile(r"(?<![a-z0-9])(?:auth(?:entication|orization)?|permissions?|tenants?|payments?|financial|credentials?|migration|production|deploy(?:ment)?|privacy|security|trade|trading|incident|rollback)(?![a-z0-9])", re.I)
         impact = " ".join([self.objective, self.context, self.scope, *self.allowed_paths,
                            *self.acceptance_criteria, *self.excluded_paths])
-        if self.kind in {"security", "migration", "incident", "release_readiness", "review"} or material.search(impact):
+        if self.external_effect is not None or self.kind in {"security", "migration", "incident", "release_readiness", "review"} or material.search(impact):
             self.risk_level = "high"
         elif self.business is not None and self.risk_level == "low":
             self.risk_level = "medium"

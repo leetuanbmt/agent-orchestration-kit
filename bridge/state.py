@@ -20,7 +20,7 @@ from typing import Any
 from . import osutil
 from .models import ACTIVE, PROTECTED_VIOLATION, TERMINAL, Actor, State, TaskSpec, TransitionError, \
     check_transition
-from .security import process_identity_for_record, process_started, redact, redact_obj
+from .security import process_identity_for_record, process_started, redact, redact_obj, runner_alive
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
@@ -250,7 +250,7 @@ class Store:
                 pass
         # Databases from older versions (and every new one: SCHEMA predates these columns).
         self._add_columns(self.db, "tasks", {c: "TEXT" for c in (
-            "account", "agent", "workflow_id", "codex_started", "runner_started", "member")})
+            "account", "agent", "workflow_id", "codex_started", "runner_started", "member", "external_effect_status")})
         self._add_columns(self.db, "workflows", {"runner_pid": "INTEGER", "runner_started": "TEXT",
                                                      "agent_pid": "INTEGER", "agent_started": "TEXT"})
         self._add_columns(self.db, "attempts", {"review": "TEXT", "baseline": "TEXT"})
@@ -588,6 +588,11 @@ class Store:
             ).fetchone()
             if dup:
                 return _row(dup) or {}, True
+            if spec.external_effect is not None:
+                existing = self.effect_owner(spec.external_effect.operation_key)
+                if existing:
+                    raise TransitionError(f"external operation key already belongs to {existing}; "
+                                          "reconcile that task, do not create a replacement operation")
             for dep in spec.depends_on:
                 if not c.execute("SELECT 1 FROM tasks WHERE id=?", (dep,)).fetchone():
                     raise NotFound(f"unknown dependency: {dep}")
@@ -603,6 +608,13 @@ class Store:
             )
             self._event(c, tid, Actor.CLIENT, "created", None, state, spec.model_dump())
             return _row(c.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()) or {}, False
+
+    def effect_owner(self, operation_key: str) -> str | None:
+        row = self.db.execute(
+            "SELECT id FROM tasks WHERE json_extract(spec, '$.external_effect.operation_key')=?",
+            (operation_key,),
+        ).fetchone()
+        return str(row["id"]) if row else None
 
     @staticmethod
     def _deps_done(c: sqlite3.Connection, deps: list[str]) -> bool:
@@ -673,7 +685,20 @@ class Store:
             if expect is not None and src not in expect:
                 raise TransitionError(f"task {tid} is {src}, expected one of {sorted(expect)}")
             check_transition(src, dst, actor)
+            effect = json.loads(row["spec"]).get("external_effect")
+            if effect and dst == State.DONE:
+                raise TransitionError("external effect tasks require separate verification; the original cannot be DONE")
             if dst == State.RUNNING:
+                if effect:
+                    state = row["external_effect_status"]
+                    if not (src == State.READY and state is None) and state != "NOT_APPLIED":
+                        raise TransitionError(f"{tid}: external effect {state or 'UNKNOWN'}; "
+                                              "human reconcile-effect must establish NOT_APPLIED before resume")
+                    # Persist the uncertainty in the SAME transaction as RUNNING, before any
+                    # process can be launched. Even a crash before the attempt row fails closed.
+                    fields["external_effect_status"] = "UNKNOWN"
+                    self._event(c, tid, Actor.BRIDGE, "external_effect_attempt",
+                                detail={"operation_key": effect["operation_key"], "status": "UNKNOWN"})
                 active = c.execute(
                     f"SELECT id, account, spec FROM tasks WHERE id<>? "
                     f"AND state IN ({','.join('?' * len(ACTIVE))})",
@@ -707,6 +732,37 @@ class Store:
             if dst == State.DONE:
                 self._promote_dependents(c)
             return _row(c.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()) or {}
+
+    def reconcile_effect(self, tid: str, outcome: str, evidence: str) -> dict[str, Any]:
+        """Human-attested authoritative reconciliation, serialized with launch/cancel."""
+        status = outcome.upper()
+        evidence = evidence.strip()
+        if status not in {"UNKNOWN", "NOT_APPLIED", "COMMITTED"} or not 10 <= len(evidence) <= 2000:
+            raise ValueError("reconciliation requires a valid outcome and 10–2000 characters of evidence")
+        with self.tx() as c:
+            row = self.get(tid)
+            effect = row["spec"].get("external_effect")
+            previous = row.get("external_effect_status")
+            if not effect or not previous:
+                raise TransitionError(f"{tid}: no started external effect to reconcile")
+            if row["state"] in ACTIVE or runner_alive(row["runner_pid"], row.get("runner_started")) or \
+                    runner_alive(row["codex_pid"], row.get("codex_started")):
+                raise TransitionError(f"{tid}: execution has not stopped; do not reconcile an active attempt")
+            if previous == "COMMITTED":
+                raise TransitionError(f"{tid}: committed external effect cannot be reclassified or replayed")
+            c.execute("UPDATE tasks SET external_effect_status=?, updated_at=? WHERE id=?",
+                      (status, time.time(), tid))
+            self._event(c, tid, Actor.HUMAN, "external_effect_reconciliation",
+                        detail={"operation_key": effect["operation_key"], "previous": previous,
+                                "status": status, "evidence": evidence, "tty": True})
+            return self.get(tid)
+
+    def effect_reconciliations(self, tid: str) -> list[dict[str, Any]]:
+        rows = self.db.execute(
+            "SELECT ts, actor, detail FROM events WHERE task_id=? AND kind='external_effect_reconciliation' "
+            "ORDER BY id", (tid,),
+        ).fetchall()
+        return [{"ts": r["ts"], "actor": r["actor"], **json.loads(r["detail"])} for r in rows]
 
     def _promote_dependents(self, c: sqlite3.Connection) -> None:
         for r in c.execute("SELECT id, spec FROM tasks WHERE state=?", (State.BACKLOG,)).fetchall():

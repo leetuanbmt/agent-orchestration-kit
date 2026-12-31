@@ -9,12 +9,12 @@ from pathlib import Path
 from threading import Lock
 from typing import Any, NotRequired, TypedDict, cast
 
-from .models import BusinessContract, ReviewDecision, State, TaskSpec
+from .models import BusinessContract, ExternalEffect, ReviewDecision, State, TaskSpec
 from .platforms import execution_block_reason, require_execution_host
 from .registry import find_root
 from .service import Bridge
 
-__all__ = ["BridgeClient", "TaskSpec", "ReviewDecision", "BusinessContract", "State",
+__all__ = ["BridgeClient", "TaskSpec", "ReviewDecision", "BusinessContract", "ExternalEffect", "State",
            "TaskSummary", "TaskStatus", "CreatedTask", "TaskResult", "WorkflowStatus"]
 
 
@@ -25,6 +25,7 @@ class TaskIdentity(TypedDict):
     workflow_id: str | None
     member: NotRequired[str | None]
     kind: NotRequired[str]
+    external_effect: NotRequired[dict[str, str]]
     state: str
     runner_alive: bool | None
     objective: str
@@ -228,8 +229,8 @@ class BridgeClient:
     async def cancel_task(self, task_id: str, reason: str) -> TaskSummary:
         return cast(TaskSummary, await self._invoke("cancel_task", task_id, reason, mutation=True))
 
-    async def plan(self, objective: str, context: str = "") -> WorkflowStatus:
-        return cast(WorkflowStatus, await self._invoke("plan", objective, context, mutation=True))
+    async def plan(self, objective: str, context: str = "", *, external_effect: ExternalEffect | None = None) -> WorkflowStatus:
+        return cast(WorkflowStatus, await self._invoke("plan", objective, context, external_effect=external_effect, mutation=True))
 
     async def workflow_status(self, workflow_id: str, *, wait_s: float = 0) -> WorkflowStatus:
         return cast(WorkflowStatus, await self._invoke("workflow_status", workflow_id, wait_s))

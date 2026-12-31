@@ -203,7 +203,7 @@ class TaskRunner:
                     session = res.session_id
                     self.store.update(task_id, session_id=session, codex_pid=None,
                                       codex_started=None)
-                if res.outcome == "network" and retries < b.cfg.network_retries:
+                if res.outcome == "network" and not spec.get("external_effect") and retries < b.cfg.network_retries:
                     # A failed attempt still costs: charge it on its own row, then retry only
                     # while the account stays within its limits.
                     charged = b._record_account(account.name, res, None, task_id)
@@ -255,6 +255,11 @@ class TaskRunner:
             self._park_if_stopping(task_id, used)
             return
         if res.outcome != "ok":
+            if spec.get("external_effect") and self.store.get(task_id)["state"] in ACTIVE:
+                self.store.transition(task_id, State.PAUSED, Actor.BRIDGE,
+                                      {"outcome": res.outcome, "external_effect_status": "UNKNOWN"},
+                                      failure="EXTERNAL_EFFECT: outcome uncertain; human reconciliation required")
+                return
             dst = run_failure_state(res.outcome, used, max_att)
             failure = f"{res.outcome.upper()}: {res.error}"[:1000]
             if dst == State.PAUSED:
@@ -269,6 +274,23 @@ class TaskRunner:
         self.store.transition(task_id, State.VERIFYING, Actor.BRIDGE, {"attempt": n})
         violations = self._scope(task_id, n, spec, changes)
         agent_status = (res.final or {}).get("status", "unknown")
+        if spec.get("external_effect"):
+            # A supposedly local acceptance command can itself cause the operation again.
+            # Never automatically execute checks/review/rework for a declared effect task.
+            # Keep scope evidence and the unverified provider report for separate assessment.
+            record["verification"] = {"passed": False, "status": "EXTERNAL_EFFECT_HOLD",
+                                      "scope_violations": violations, "checks": [],
+                                      "agent_status": agent_status,
+                                      "skipped": "separate independent verification required",
+                                      **protected_after(b.root, violations)}
+            self.store.finish_attempt(task_id, n, **record)
+            if self.store.get(task_id)["state"] == State.VERIFYING:
+                self.store.transition(task_id, State.BLOCKED if violations else State.PAUSED,
+                                      Actor.BRIDGE, record["verification"],
+                                      failure=leftover_failure(violations) if violations else
+                                      "EXTERNAL_EFFECT: independently reconcile; separate verification required",
+                                      needs_human=1)
+            return
         # Checks cannot change the outcome of a run that gave up without touching anything, and
         # can take many minutes.
         skipped = ("agent reported blocked and changed nothing"
