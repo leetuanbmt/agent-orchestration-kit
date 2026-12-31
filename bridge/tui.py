@@ -86,8 +86,14 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
         verification = last.get("verification") or {}
         out.append(f"\nAttempt {last['n']} ({last['kind']}): {last['outcome'] or 'running'}\n",
                    style="bold")
-        for check in verification.get("checks", []):
-            ok = bool(check.get("passed"))
+        checks = verification.get("checks", [])
+        if checks:
+            passed = sum(c.get("passed") is True for c in checks)
+            out.append(f"  {passed}/{len(checks)} recorded checks passed\n", style="bold")
+        else:
+            out.append("  No verification checks recorded; quality is not verified.\n", style="yellow")
+        for check in checks:
+            ok = check.get("passed") is True
             out.append(("  PASS " if ok else "  FAIL "), style="green" if ok else "red")
             out.append(str(check.get("command", ""))[:200] + "\n")
         for violation in verification.get("scope_violations", []):
@@ -243,18 +249,21 @@ class SettingsView(ModalScreen[None]):
 class BridgeApp(App[None]):
     TITLE = "agent-bridge"
     CSS = """
-    $hi: #e8916a;
+    $hi: #7aa2ff;
     Screen { background: $background; }
     ModalScreen { background: $background 60%; }
     OptionList > .option-list--option-highlighted { background: $hi 40%; color: $text; }
     .panel { border: round $panel-lighten-2; border-title-color: $hi;
              border-title-style: bold; padding: 0 1; background: $background; }
     .panel:focus, .panel:focus-within { border: round $hi; }
-    #left { width: 2fr; min-width: 26; }
+    #workspace { height: 1fr; }
+    #summary-bar { height: auto; min-height: 1; padding: 0 1; background: $surface; color: $text; }
+    #left { width: 3fr; min-width: 38; }
+    #left.compact, #detail.compact, #side.compact { width: 1fr; min-width: 0; }
     #needs { height: auto; max-height: 40%; }
     #tasks { height: 1fr; }
-    #detail { width: 3fr; }
-    #side { width: 2fr; min-width: 38; }
+    #detail { width: 3fr; min-width: 30; }
+    #side { width: 2fr; min-width: 32; }
     #search { border: round $panel-lighten-2; margin-bottom: 0; }
     #search:focus { border: round $hi; }
     #agents { height: auto; max-height: 40%; }
@@ -278,6 +287,9 @@ class BridgeApp(App[None]):
         Binding("q", "quit", "Quit"),
         Binding("question_mark", "help", "Keys"),
         Binding("slash", "search", "Search"),
+        Binding("f1", "pane('tasks')", "Tasks"),
+        Binding("f2", "pane('detail')", "Detail"),
+        Binding("f3", "pane('accounts')", "Accounts"),
         Binding("s", "settings", "Settings"),
         Binding("r", "refresh", "Refresh", show=False),
         Binding("a", "approve", "Approve"),
@@ -301,20 +313,18 @@ class BridgeApp(App[None]):
         self.selected: str | None = None
         self.query_text = ""
         self.opened = False
+        self.compact_layout = False
+        self.active_pane = "tasks"
         # Latest listings, kept for the account Detail view without re-probing logins.
         self.accounts_listing: dict[str, Any] = {"accounts": [], "codex_switch": {
             "homes": [], "profiles": []}}
         self.agents_listing: list[dict[str, Any]] = []
 
     def compose(self) -> ComposeResult:
-        with Horizontal():
-            with Vertical(id="side"):
-                yield Input(placeholder="/ search tasks", id="search")
-                yield self._panel(DataTable(id="agents", cursor_type="row", show_header=False),
-                                  "Agents")
-                yield self._panel(DataTable(id="accounts", cursor_type="row",
-                                            show_header=False), "Accounts")
+        yield Static("Workspace · loading tasks…", id="summary-bar")
+        with Horizontal(id="workspace"):
             with Vertical(id="left"):
+                yield Input(placeholder="/ search tasks", id="search")
                 yield self._panel(DataTable(id="needs", cursor_type="row", show_header=False),
                                   "Needs you")
                 yield self._panel(DataTable(id="tasks", cursor_type="row", show_header=False),
@@ -322,6 +332,11 @@ class BridgeApp(App[None]):
             with VerticalScroll(id="detail", classes="panel") as detail:
                 detail.border_title = "Detail"
                 yield Static("Select a task or an account", id="detail-text")
+            with Vertical(id="side"):
+                yield self._panel(DataTable(id="agents", cursor_type="row", show_header=False),
+                                  "Agents")
+                yield self._panel(DataTable(id="accounts", cursor_type="row",
+                                            show_header=False), "Accounts")
         # Not "bar": ProgressBar's own inner Bar widget already uses that id.
         with Horizontal(id="quota-row"):
             yield ProgressBar(total=100, show_eta=False, show_percentage=False, id="quota")
@@ -342,8 +357,30 @@ class BridgeApp(App[None]):
             table.add_columns("Task", "State", "Objective")
         self.query_one("#agents", DataTable).add_columns("", "Agent", "Roles")
         self.query_one("#accounts", DataTable).add_columns("", "Account", "State")
+        self._layout(self.size.width)
         self.action_refresh()
         self.set_interval(3, self.refresh_tasks)
+
+    def _layout(self, width: int) -> None:
+        """Keep task, evidence and account panes readable at ordinary terminal widths."""
+        self.compact_layout = width < 112
+        for pane, selector in (("tasks", "#left"), ("detail", "#detail"), ("accounts", "#side")):
+            widget = self.query_one(selector)
+            widget.set_class(self.compact_layout, "compact")
+            widget.display = not self.compact_layout or pane == self.active_pane
+
+    def on_resize(self, event: Any) -> None:
+        if self.query("#workspace"):
+            previous = self.compact_layout
+            self._layout(event.size.width)
+            if previous != self.compact_layout and self.compact_layout:
+                self.action_pane(self.active_pane)
+
+    def action_pane(self, pane: str) -> None:
+        self.active_pane = pane
+        self._layout(self.size.width)
+        target = {"tasks": "#tasks", "detail": "#detail", "accounts": "#accounts"}[pane]
+        self.query_one(target).focus()
 
     # ---- data ------------------------------------------------------------------------------
 
@@ -380,6 +417,10 @@ class BridgeApp(App[None]):
         self.query_one("#tasks").border_title = f"Tasks ({len(tasks)}{suffix})"
         name = self.bridge.root.name
         self.title = f"{name} · {len(needs)} need you" if needs else f"{name} · agent-bridge"
+        self.query_one("#summary-bar", Static).update(
+            f"{name} · {total} tasks · {len(needs)} need you"
+            + (" (filtered)" if self.query_text else "")
+            + (" · F1 Tasks / F2 Detail / F3 Accounts" if self.compact_layout else ""))
         # Start on Needs you (or Tasks), not on the first focusable widget: the search box,
         # where the arrows do nothing.
         if self.focused is None or not self.opened:
@@ -511,6 +552,7 @@ class BridgeApp(App[None]):
             await self.run_action(action)
 
     def action_search(self) -> None:
+        self.action_pane("tasks")
         self.query_one("#search", Input).focus()
 
     @on(Input.Changed, "#search")

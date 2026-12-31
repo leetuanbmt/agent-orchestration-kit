@@ -11,8 +11,9 @@
 <body>
   <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="app">
+    <a id="skip-content" class="skip-link" href="#content"></a>
     <aside id="sidebar">
-      <div id="brand"><span class="brand-mark" aria-hidden="true"></span><span id="brand-text"></span></div>
+      <div id="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M8 8h6v6H8zm10 10h6v6h-6zM18 8h6v6h-6zM8 18h6v6H8z" fill="currentColor" opacity=".9"/><path d="M14 11h4M11 14v4M21 14v4M14 21h4" stroke="currentColor" stroke-width="2"/></svg></span><span class="brand-copy"><span id="brand-text"></span><small id="brand-caption"></small></span></div>
       <nav id="nav" aria-label="Main"></nav>
       <div class="side-section">
         <h2 id="projects-heading" class="side-heading"></h2>
@@ -26,11 +27,11 @@
     <div id="main-column">
       <header class="topbar" id="topbar">
         <button id="menu-button" type="button" aria-controls="sidebar" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button>
-        <h1 id="page-title"></h1>
+        <div class="page-heading"><h1 id="page-title"></h1><p id="page-subtitle"></p></div>
         <span id="live" class="live" role="status"></span>
       </header>
       <p id="offline-banner" class="banner" role="status" hidden></p>
-      <main id="content">
+      <main id="content" tabindex="-1">
         <section id="overview-view" class="page-column">
           <div id="overview-loading" class="skeleton">
             <span id="overview-loading-text" class="sr-only"></span>
@@ -38,19 +39,19 @@
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           </div>
-          <div id="monitor">
-            <div id="summary" class="summary" hidden></div>
+          <div id="summary" class="summary" hidden></div>
+          <div id="overview-activity" class="overview-activity">
             <section id="attention" class="attention" aria-labelledby="attention-title" hidden>
               <h2 id="attention-title"></h2>
               <p id="attention-hint" class="muted attention-hint"></p>
               <div id="attention-list" role="list"></div><button id="attention-toggle" type="button" hidden></button>
             </section>
+            <section id="inflight-section" class="home-section panel" aria-labelledby="inflight-title" hidden>
+              <h2 id="inflight-title" class="section-title"></h2>
+              <div id="inflight" class="inflight-grid" role="list"></div>
+              <p id="inflight-empty" class="section-empty" hidden></p>
+            </section>
           </div>
-          <section id="inflight-section" class="home-section" aria-labelledby="inflight-title" hidden>
-            <h2 id="inflight-title" class="section-title"></h2>
-            <div id="inflight" class="inflight-grid" role="list"></div>
-            <p id="inflight-empty" class="section-empty" hidden></p>
-          </section>
           <section id="capacity-section" class="home-section panel" aria-labelledby="capacity-title" hidden>
             <h2 id="capacity-title" class="section-title"></h2>
             <p id="capacity-fallback" class="capacity-fallback" hidden></p>
@@ -99,7 +100,7 @@
           <details id="finished" class="finished"><summary id="finished-summary"></summary><div id="finished-cards" class="lane-cards finished-cards" role="list"></div></details>
         </section>
         <section id="accounts-view" class="page-column" aria-labelledby="accounts-title" hidden>
-          <h2 id="accounts-title" class="view-title"></h2>
+          <h2 id="accounts-title" class="sr-only"></h2>
           <div id="accounts-loading" class="skeleton">
             <span id="accounts-loading-text" class="sr-only"></span>
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -119,7 +120,7 @@
           </div>
         </section>
         <section id="settings-view" class="page-column" aria-labelledby="settings-title" hidden>
-          <h2 id="settings-title" class="view-title"></h2>
+          <h2 id="settings-title" class="sr-only"></h2>
           <section class="panel settings-block" aria-labelledby="appearance-title">
             <h3 id="appearance-title" class="section-title"></h3>
             <label class="theme-control"><span id="theme-label"></span><select id="theme"></select></label>
@@ -147,8 +148,10 @@
     </div>
   </div>
   <div id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
-    <button id="close" class="close" type="button"></button>
-    <h2 id="drawer-title"></h2>
+    <div class="drawer-titlebar">
+      <h2 id="drawer-title" tabindex="0"></h2>
+      <button id="close" class="close" type="button"></button>
+    </div>
     <div id="drawer-body"></div>
   </div>
 </body>

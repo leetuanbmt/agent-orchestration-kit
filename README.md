@@ -267,10 +267,10 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
                 → bridge_workflow_status (DONE / INCOMPLETE / WAITING)
 ```
 
-**5. Follow progress** with `agent-bridge` (terminal dashboard) or `agent-bridge web`. See
+**5. Follow progress** with `agent-bridge` (terminal dashboard) or `agent-bridge web`. In a narrow terminal, F1/F2/F3 switch Tasks, Detail and Accounts. See
 [Monitoring](#monitoring).
 
-<img alt="Web dashboard demo: the overview with the tasks waiting on you, the task drawer opened with ], the accounts view, the board, then the dark theme and Vietnamese" src="docs/images/web-demo.gif" width="900">
+<img alt="Web command center with task triage, active work and account capacity" src="docs/images/web-overview-light.png" width="900">
 
 ## Configuration
 
@@ -554,6 +554,7 @@ focused row.
 
 <img alt="Actions for a task in REVIEW" src="docs/images/dashboard-actions.svg" width="900">
 <img alt="An account selected" src="docs/images/dashboard-account.svg" width="900">
+<img alt="Compact terminal task pane at 80 columns; F1/F2/F3 switch panes" src="docs/images/dashboard-compact.svg" width="600">
 
 | Key | Action |
 |---|---|
@@ -622,9 +623,9 @@ sidebar opens from the menu button and each task becomes a compact row. A state 
 label, never by color alone. The design rules and the accessibility checks are in
 [docs/design/web-dashboard.md](docs/design/web-dashboard.md).
 
-<img alt="Accounts view in the dark theme: quota fallback on, quota windows per account, and an automatic switch" src="docs/images/web-accounts-dark.png" width="900">
+<img alt="Accounts view in the dark theme: quota fallback on, quota windows and account states" src="docs/images/web-accounts-dark.png" width="900">
 
-<img alt="Task drawer with the lifecycle stepper, next step and readable final summary" src="docs/images/web-drawer-light.png" width="640"> <img alt="Phone layout of Home with the menu button" src="docs/images/web-mobile-light.png" width="240">
+<img alt="Task inspector with lifecycle, next step and verification evidence before review" src="docs/images/web-drawer-light.png" width="640"> <img alt="Phone layout of Home with the menu button" src="docs/images/web-mobile-light.png" width="240">
 
 The web dashboard opens each `bridge.db` with SQLite `mode=ro` and reads account state and quota
 only from that database and the project config (it never probes a CLI or reads an account home).

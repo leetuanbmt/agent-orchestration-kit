@@ -31,7 +31,30 @@ Routine decisions happen on the page: review, run, resume and cancel (see Task a
 approval of high-risk tasks, reassignment, logins and account changes stay commands to copy into a
 terminal, because they are human-only by design.
 
-## Audit (before this redesign)
+## Command center refresh
+
+The desktop overview now puts the ranked attention queue beside active work at 1200 px and
+above. The queue remains first in DOM order; phones keep a single sequential flow and a
+two-by-two metric grid. The topbar identifies the view and its purpose; navigation uses
+small text-labelled icons, and the selected project and view have a clear accent surface.
+The wider inspector keeps Close reachable while scrolling, shows how many checks actually
+ran, says explicitly when no checks were recorded, and presents recorded checks and scope
+before a review decision. A quota-exhausted account's nonzero reported balance is labelled
+as the last reported value, not as currently available capacity. No API or authorization
+policy changes.
+
+The terminal uses the same task-first hierarchy. At widths below 112 columns, F1 selects
+Tasks, F2 Detail and F3 Accounts instead of squeezing three unreadable panes into one screen.
+Wider terminals restore the three columns.
+
+These screenshots use the same fictitious commerce project and controlled dummy agents,
+captured from the running dashboard rather than rendered mockups.
+
+**Before:** ![Before command-center refresh](../images/web-command-center-before.png)
+
+**After:** ![Command-center overview](../images/web-overview-light.png)
+
+## Historical audit (before the previous redesign)
 
 Measured with the seeded sandbox used for the README screenshots (one project, eight tasks), at
 1280x800 and 390x844, light and dark.
@@ -44,7 +67,7 @@ Measured with the seeded sandbox used for the README screenshots (one project, e
 | 4 | Columns without information | With one project and one agent, Location and Agent repeated one value on every row; Next step showed "–" in 6 of 8 rows; phone cards repeated six labels per task (about 200 px each). | Medium |
 | 5 | No visual hierarchy | Navigation, filters, statuses and badges were all outlined pills of the same weight; the warm beige palette made panels and page blend. | Medium |
 
-## Before and after
+## Previous redesign comparison
 
 The same seeded project (eight tasks, three accounts, one real quota failover) on `main` (left)
 and on this redesign (right), at 1280 px unless noted.
@@ -81,7 +104,7 @@ added later, after the threat model below.
 
 The sidebar holds the product name, these views and the project list: All projects, then each
 project with the number of tasks that need a person, a filter box once there are more than eight,
-and "Show all". Choosing a project scopes every view and the page title. Below 1024 px the sidebar
+and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 232 px wide. Below 1024 px the sidebar
 is off-canvas, opened from the menu button.
 
 The task drawer opens from every view (`t=` in the URL) and holds status, the next step, the
@@ -102,15 +125,16 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #F6F7F9 | #0F1115 | page |
+| `--bg` | #F3F5F8 | #0F1115 | page |
 | `--surface` | #FFFFFF | #171A20 | panels, header, drawer |
-| `--surface-2` | #EEF0F3 | #1F232B | quiet buttons, code, lanes |
-| `--surface-3` | #E4E7EC | #2A2F38 | hover |
+| `--surface-2` | #EDF0F5 | #1F232B | quiet buttons, code, lanes |
+| `--surface-3` | #E2E7EF | #2A2F38 | hover |
 | `--border` | #E3E6EB | #2A2F38 | panel and row lines |
 | `--border-strong` | #7D8491 | #6B7280 | inputs, pressed controls (3:1) |
 | `--text` | #16181D | #E8EAEE | content |
 | `--text-muted` | #596170 | #A0A7B4 | metadata, labels |
 | `--accent` | #2454D0 | #7AA2FF | focus, selection, progress |
+| `--accent-soft` | #E7EEFD | #202D49 | selected navigation surface |
 | `--st-needs` | #C2410C | #FB923C | needs action |
 | `--st-review` | #9A5B00 | #FBBF24 | awaiting review, quota above 80 % |
 | `--st-running` | #2454D0 | #7AA2FF | running |
@@ -121,9 +145,9 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 Every text color reaches 4.5:1 on `--bg`, `--surface` and `--surface-2` of its theme; the browser
 audit measures it again on the rendered page.
 
-Type: system UI font; 12 / 13 / 14 (body) / 16 (section titles) / 20 px (stat values); weight 500
-for controls, 600 for headings and selected items; tabular figures for counts and times. Spacing:
-4, 8, 12, 16, 24, 32 px. Radius: 6 px for controls, 10 px for panels and cards. Shadows only on the
+Type: system UI font; 12 / 13 / 14 (body) / 16 (section titles) / 20 (page title) / 30 px (stat values); weight 500
+for controls, 650 for headings and selected items; tabular figures for counts and times. Spacing:
+4, 8, 12, 16, 24, 32 px. Radius: 7 px for controls, 12 px for panels and cards. Shadows only on the
 drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
 `prefers-reduced-motion`.
 
@@ -136,7 +160,7 @@ drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
   surface fill, strong border, weight 600.
 - **Sidebar navigation** for the views and the project scope; an off-canvas sheet with a menu button below 1024 px.
 - **Tabs** for status filters: text with a 2 px accent underline on the selected one.
-- **Panel**: surface, 1 px border, 10 px radius. No card inside a card.
+- **Panel**: contrasting surface, 12 px radius; row dividers and table/input outlines provide structure. Cards nested within active work use a quiet inset surface.
 - **Command**: monospace on `--surface-2` with a copy button; copying falls back to selecting the text.
 - **Meter** for quota windows: `role="meter"` with `aria-valuenow`, a label naming the window, and the
   percentage in text so color is never the only signal.

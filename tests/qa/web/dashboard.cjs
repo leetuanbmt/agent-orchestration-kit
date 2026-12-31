@@ -371,6 +371,13 @@ const scenarios = {
     check('drawer title is the objective', (await page.textContent('#drawer-title')).includes('Set x to 2'));
     check('drawer shows the task id and state', body.includes(cfg.tasks.review) || /Review/.test(body), body.slice(0, 300));
     check('drawer shows the verification checks', /Verification checks/.test(body), body.slice(0, 600));
+    const evidence = await page.locator('#drawer-body .evidence-summary').textContent();
+    check('recorded checks have an explicit observed result count', /[1-9]\d* of [1-9]\d* recorded checks passed/.test(evidence), evidence);
+    await page.locator('#drawer').evaluate(node => {node.scrollTop = node.scrollHeight;});
+    const closeVisible = await page.locator('#close').evaluate(node => {
+      const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight;
+    });
+    check('close remains reachable after scrolling the inspector', closeVisible);
     const command = await page.locator('#drawer-body .callout textarea.command').inputValue().catch(() => '');
     check('drawer shows the suggested command', command.includes(`agent-bridge result ${cfg.tasks.review}`), command);
     const hash = decodeURIComponent(new URL(page.url()).hash);
@@ -383,6 +390,13 @@ const scenarios = {
     await page.waitForTimeout(400);
     const escaped = await page.evaluate(() => document.getElementById('drawer').hidden);
     check('Escape closes the drawer', escaped);
+    if (escaped) {
+      await page.locator('#task-rows tr', {hasText: cfg.tasks.vi}).click();
+      await page.locator('#drawer-body .evidence-empty').waitFor();
+      check('unexecuted task states that no verification was recorded',
+            (await page.locator('.evidence-empty').textContent()).includes('Quality is not verified'));
+      await page.keyboard.press('Escape');
+    }
     if (!escaped) {
       await page.locator('#close').click();
       await page.waitForTimeout(400);
@@ -556,6 +570,7 @@ const scenarios = {
     const body = await page.locator('#drawer-body').innerText();
     const next = body.indexOf('Next step'), checks = body.indexOf('Verification checks');
     check('Next step comes before the verification checks', next >= 0 && next < checks, `${next} / ${checks}`);
+    check('review actions come after the check and scope evidence', body.indexOf('Actions') > checks && body.indexOf('Actions') > body.indexOf('Scope violations'));
     const command = await page.locator('#drawer-body .callout textarea.command').inputValue().catch(() => '');
     check('the callout holds the command', command.includes(`agent-bridge result ${cfg.tasks.review}`), command);
     const technical = await page.evaluate(() => {
@@ -828,8 +843,8 @@ const scenarios = {
       const box = document.getElementById('sidebar').getBoundingClientRect();
       return { width: box.width, left: box.left, position: getComputedStyle(document.getElementById('sidebar')).position };
     });
-    check('the sidebar is a fixed 248 px column on a wide screen',
-          column.width === 248 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
+    check('the sidebar is a fixed 232 px column on a wide screen',
+          column.width === 232 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
     await settingsNav.click();
     check('the Settings view holds the languages and the theme',
           await page.locator('#settings-view #languages').isVisible() && await page.locator('#settings-view #theme').isVisible());
@@ -931,10 +946,24 @@ const scenarios = {
     check('no task table on the overview', !(await page.locator('#task-rows').isVisible()) &&
           !(await page.locator('#filters').isVisible()));
     check('no waiting line on the overview itself', !(await page.locator('#queue-link').isVisible()));
-    const tops = await page.evaluate(() => ['summary', 'attention', 'inflight-section', 'capacity-section', 'projects-view']
+    const layout = await page.evaluate(() => {
+      const rect = id => document.getElementById(id).getBoundingClientRect().toJSON();
+      return {width: innerWidth, height: innerHeight, summary: rect('summary'), queue: rect('attention'),
+        running: rect('inflight-section'), capacity: rect('capacity-section'), projects: rect('projects-view')};
+    });
+    const sideBySide = layout.width >= 1200
+      ? layout.queue.right <= layout.running.left && Math.abs(layout.queue.top - layout.running.top) <= 1
+      : layout.queue.bottom <= layout.running.top;
+    check('summary precedes the ranked queue, running work follows visually, capacity and projects remain below',
+          layout.summary.bottom <= layout.queue.top && sideBySide &&
+          Math.max(layout.queue.bottom, layout.running.bottom) <= layout.capacity.top &&
+          layout.capacity.bottom <= layout.projects.top, JSON.stringify(layout));
+    await page.setViewportSize({width: 390, height: 844});
+    const phoneOrder = await page.evaluate(() => ['summary', 'attention', 'inflight-section', 'capacity-section', 'projects-view']
       .map(id => document.getElementById(id).getBoundingClientRect().top));
-    check('tiles, queue, In progress, accounts, projects from top to bottom',
-          tops.every((top, i) => i === 0 || top > tops[i - 1]), JSON.stringify(tops));
+    check('phone preserves summary, attention, running work, capacity, projects order',
+          phoneOrder.every((top, i) => i === 0 || top > phoneOrder[i - 1]), JSON.stringify(phoneOrder));
+    await page.setViewportSize({width: layout.width, height: layout.height});
     // A tile at 0 is drawn muted; a tile with a value keeps its state color.
     const tiles = await page.locator('#summary > [data-key]').evaluateAll(nodes => nodes.map(n => {
       const glyph = n.querySelector('.counter-glyph'), label = n.querySelector('.counter-label');
@@ -1089,7 +1118,7 @@ const scenarios = {
   // The sidebar shell: brand, navigation, project scope, Settings view, "/" shortcut, off-canvas menu on a phone.
   async sidebar(page) {
     await open(page, '#view=overview');
-    const brand = (await page.locator('#brand').innerText()).trim();
+    const brand = (await page.locator('#brand-text').innerText()).trim();
     check('the brand is Agent Orchestration Kit', brand === 'Agent Orchestration Kit', brand);
     check('the document title is "<view> · Agent Orchestration Kit"',
           await page.title() === 'Home · Agent Orchestration Kit', await page.title());

@@ -141,6 +141,10 @@ async def shoot_dashboard(out: Path) -> None:
         accounts.move_cursor(row=accounts.get_row_index("work"))  # the account out of quota
         await pilot.pause(0.5)
         app.save_screenshot(str(out / "dashboard-account.svg"))
+        await pilot.resize_terminal(80, 24)
+        await pilot.press("f1")
+        await pilot.pause(0.5)
+        app.save_screenshot(str(out / "dashboard-compact.svg"))
 
 
 def shoot_cli(out: Path) -> None:
