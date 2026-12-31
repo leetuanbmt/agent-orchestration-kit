@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "subject_sha256": "<same exact business-subject digest>",
+  "challenge_sha256": "<digest of independent challenge file>",
+  "analyst": "<analyst assessed without access to expected answers>",
+  "reviewer": "<independent reviewer>",
+  "open_questions": [
+    "<remove only when materially unresolved questions are actually resolved>"
+  ],
+  "analysis": [
+    {
+      "category": "actor",
+      "item": "<exact actor from contract>",
+      "source": "<approved business source path>",
+      "explanation": "<scope, authority and why>"
+    },
+    {
+      "category": "invariant",
+      "item": "<exact invariant from contract>",
+      "source": "<approved business source path>",
+      "explanation": "<rule, rationale and relevant constraints>"
+    },
+    {
+      "category": "transition",
+      "item": "<exact transition from contract>",
+      "source": "<approved business source path>",
+      "explanation": "<trigger, prior state, conditions, new state>"
+    },
+    {
+      "category": "effect",
+      "item": "<exact effect from contract>",
+      "source": "<approved business source path>",
+      "explanation": "<when effect happens and when it must not>"
+    },
+    {
+      "category": "exception",
+      "item": "<exact exception from contract>",
+      "source": "<approved business source path>",
+      "explanation": "<exception behavior, state and recovery>"
+    }
+  ],
+  "answers": [
+    {
+      "id": "CH-001",
+      "observed": "<analyst's independently derived answer>",
+      "evidence": "<source-based rationale or observed artifact reference>"
+    },
+    {
+      "id": "CH-002",
+      "observed": "<analyst's independently derived answer>",
+      "evidence": "<source-based rationale or observed artifact reference>"
+    },
+    {
+      "id": "CH-003",
+      "observed": "<analyst's independently derived answer>",
+      "evidence": "<source-based rationale or observed artifact reference>"
+    },
+    {
+      "id": "CH-004",
+      "observed": "<analyst's independently derived answer>",
+      "evidence": "<source-based rationale or observed artifact reference>"
+    }
+  ]
+}

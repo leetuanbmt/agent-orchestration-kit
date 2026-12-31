@@ -133,6 +133,7 @@ def verdict(violations: list[str], checks: list[dict], agent_status: str, stoppe
 Text = Annotated[str, Field(min_length=1, max_length=1000)]
 TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "refactor", "migration", "review", "security", "ui", "testing", "docs", "incident", "release_readiness"]
 READ_ONLY_INTENTS = frozenset({"review", "incident", "release_readiness"})
+BUSINESS_IMPACT_INTENTS = frozenset({"greenfield", "brownfield", "feature", "change_request", "ui", "security", "migration"})
 
 
 class BusinessDecision(BaseModel):
@@ -152,6 +153,21 @@ class CriterionBinding(BaseModel):
     commands: list[int] = Field(min_length=1, max_length=10)
 
 
+class BusinessEvidencePin(BaseModel):
+    """Reference to immutable owner-approved local evidence, not an agent assertion."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    source: Text
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    authority: Text
+
+
+class BusinessUnderstanding(BaseModel):
+    """Independent expected scenarios and reviewed analyst response; two source pins."""
+    model_config = ConfigDict(extra="forbid")
+    challenge: BusinessEvidencePin
+    response: BusinessEvidencePin
+
+
 class BusinessContract(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     flow: Text
@@ -159,6 +175,9 @@ class BusinessContract(BaseModel):
     invariants: list[Text] = Field(min_length=1, max_length=30)
     transitions: list[Text] = Field(min_length=1, max_length=30)
     effects: list[Text] = Field(default_factory=list, max_length=30)
+    exceptions: list[Text] = Field(default_factory=list, max_length=30)
+    # Legacy records remain readable but execution requires a new, approved evidence pair.
+    understanding: BusinessUnderstanding | None = Field(default=None, exclude_if=lambda value: value is None)
     decisions: list[BusinessDecision] = Field(min_length=1, max_length=30)
     open_questions: list[Text] = Field(default_factory=list, max_length=30)
     # Each numbered acceptance criterion (1-based) maps to command indexes (0-based).
@@ -217,7 +236,7 @@ class TaskSpec(BaseModel):
 
     @model_validator(mode="after")
     def validate_business(self) -> "TaskSpec":
-        if self.kind in {"greenfield", "brownfield", "feature", "change_request", "ui", "security", "migration"} and self.business is None:
+        if self.kind in BUSINESS_IMPACT_INTENTS and self.business is None:
             raise ValueError("business-impact task requires a source-backed business contract")
         if self.business is not None:
             b = self.business

@@ -116,7 +116,8 @@ async def bridge_create_task(
     agent pins an executor agent; account pins the first executor on that account; with
     neither, the first eligible executor is chosen at start. risk_level=high forces human
     approval before DONE. Business-impact kind requires a contract with owner-pinned source
-    snapshots and criterion-to-check mapping. External effect declares retry risk, not permission;
+    snapshots, explicit exceptions, independent owner-pinned challenge and reviewed response
+    evidence, and criterion-to-check mapping. External effect declares retry risk, not permission;
     an uncertain operation requires human CLI reconciliation. Identical live specs are deduplicated."""
     spec = {k: v for k, v in dict(
         objective=objective, allowed_paths=allowed_paths, acceptance_criteria=acceptance_criteria,
@@ -185,12 +186,14 @@ async def bridge_list_tasks(state: str | None = None, limit: int = 50) -> list[d
 
 @mcp.tool()
 async def bridge_plan(objective: str, context: str = "",
-                      external_effect: ExternalEffect | None = None) -> dict[str, Any]:
+                      external_effect: ExternalEffect | None = None,
+                      kind: TaskKind | None = None) -> dict[str, Any]:
     """Ask the planner agent to split an objective into tasks (needs the plan stage and a
     planner that is not the client). Returns a workflow in PLANNING; poll
     bridge_workflow_status, then bridge_run_workflow. The optional explicit external_effect
-    declaration must match exactly one planned task; this grants no execution permission."""
-    return await _safe(bridge().plan(objective, context, external_effect=external_effect))
+    declaration must match exactly one planned task; this grants no execution permission.
+    Declare business-impact or read-only kind explicitly: the planner cannot downgrade it."""
+    return await _safe(bridge().plan(objective, context, external_effect=external_effect, kind=kind))
 
 
 @mcp.tool()

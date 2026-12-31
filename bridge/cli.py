@@ -17,7 +17,7 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from . import install, orchestrator, osutil
 from . import platforms, runtime, runtime_trust
@@ -29,6 +29,7 @@ from .accounts import (Account, CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env,
                        store_credential_file, unregister)
 from .config import AI_DIR, BridgeConfig, ensure_ai_dir, find_root, load_config
 from .executor import AGENT_ENV
+from .models import TaskKind
 from .registry import registry_dir
 from .service import Bridge, dumps, project_tasks, resolve_account
 
@@ -939,6 +940,10 @@ async def _run(args: argparse.Namespace) -> Any:
                                "account-clear", "account-login", "account-use", "account-set-token",
                                "account-add", "account-remove", "project-account-remove"}:
         platforms.require_execution_host()
+    if args.cmd == "business-digest":
+        from .business import business_subject_sha256
+        return {"subject_sha256": business_subject_sha256(_read_spec(args.spec)),
+                "status": "UNAPPROVED_SUBJECT_DIGEST"}
     if args.cmd == "branch-review":
         from .lead import branch_review, review_protected_paths, review_root
         root = review_root(Path(os.environ.get("BRIDGE_PROJECT_ROOT") or os.getcwd()))
@@ -1170,7 +1175,8 @@ async def _run(args: argparse.Namespace) -> Any:
             return b.usage_report(args.account)
         case "plan":
             return await b.plan(args.objective, args.context, wait=True,
-                                external_effect=_read_spec(args.external_effect) if args.external_effect else None)
+                                external_effect=_read_spec(args.external_effect) if args.external_effect else None,
+                                kind=args.kind)
         case "run-workflow":
             return await b.run_workflow(args.workflow_id, wait=True)
         case "workflow-status":
@@ -1376,6 +1382,8 @@ def main(argv: list[str] | None = None) -> None:
                                             "providers")
     c = sub.add_parser("create", help="create a task from a JSON spec file")
     c.add_argument("spec")
+    digest = sub.add_parser("business-digest", help="read-only business subject digest for independent evidence authoring (not approval)")
+    digest.add_argument("spec")
     for name, text in (("execute", "start the executor agent on a READY task"),
                        ("result", "full evidence of a task: patch, checks, scope violations, "
                                   "reviews")):
@@ -1425,6 +1433,8 @@ def main(argv: list[str] | None = None) -> None:
     pl = sub.add_parser("plan", help="run the planner agent on an objective")
     pl.add_argument("objective")
     pl.add_argument("--context", default="")
+    pl.add_argument("--kind", choices=get_args(TaskKind),
+                    help="explicit caller intent; material and read-only plans cannot be downgraded")
     pl.add_argument("--external-effect", metavar="DECLARATION.json",
                     help="explicit stable operation_key and description; grants no execution permission")
     for name, text in (("run-workflow", "run the tasks of a planned workflow in dependency "

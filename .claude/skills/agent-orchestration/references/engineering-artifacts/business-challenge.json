@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "subject_sha256": "<digest of the exact business subject>",
+  "author": "<independent challenge author approved by the business owner>",
+  "scenarios": [
+    {
+      "id": "CH-001",
+      "category": "boundary",
+      "criterion": 1,
+      "source": "<approved business source path>",
+      "scenario": "<initial state, inputs and boundary event>",
+      "expected": "<independently established expected observable outcome>"
+    },
+    {
+      "id": "CH-002",
+      "category": "negative",
+      "criterion": 1,
+      "source": "<approved business source path>",
+      "scenario": "<initial state, prohibited or invalid action>",
+      "expected": "<expected outcome, unchanged state and prohibited effects>"
+    },
+    {
+      "id": "CH-003",
+      "category": "conflict",
+      "criterion": 1,
+      "source": "<approved business source path>",
+      "scenario": "<initial state and competing actions or conflicting conditions>",
+      "expected": "<expected precedence, state and effects>"
+    },
+    {
+      "id": "CH-004",
+      "category": "recovery",
+      "criterion": 1,
+      "source": "<approved business source path>",
+      "scenario": "<initial state, failure and recovery action>",
+      "expected": "<expected recovery, durable state and effects>"
+    }
+  ]
+}

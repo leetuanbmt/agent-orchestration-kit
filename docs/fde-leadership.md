@@ -16,7 +16,7 @@ AOK is a local engineering execution and evidence layer, not an organization-wid
 
 ## Workflow
 
-1. **Discover (FDE/BA):** inspect the project and owner-approved business decisions. Record actors, invariants, transitions, acceptance criteria and unresolved questions. Resolve business authority before dependent work; never invent approval.
+1. **Discover (FDE/BA):** inspect the project and owner-approved business decisions. Record actors, invariants, transitions, acceptance criteria and unresolved questions. Resolve business authority and pass the [Business Understanding Gate](harness/business-understanding.md) before design/implementation; never invent approval. Select the minimum role artifacts from the installed engineering artifact index.
 2. **Assign (Lead):** create a scoped task with its intent and risk. Optionally assign a local human responsibility label with an auditable reason; this does not change the executor agent or account.
 3. **Implement (DEV):** reuse provider routing, worktree/account locks and scope. Preserve unrelated code. For review, incident diagnosis or release-readiness assessment use read-only assessment; run build/test outputs and fixes as separate scoped tasks.
 4. **Verify (QA):** run deterministic checks tied to acceptance criteria, including negative, permission, recovery and planted-defect cases where warranted. A successful command is not proof of arbitrary business semantics.
@@ -28,7 +28,7 @@ AOK is a local engineering execution and evidence layer, not an organization-wid
 | Area | AOK capability | Boundary / status |
 |---|---|---|
 | Solo engineering | CLI/MCP/SDK, local Web/TUI, task contracts, execution and review gates | Existing; this increment adds intent/risk and local handoff |
-| FDE/BA | Owner-pinned business sources, criterion-to-command coverage, blocked unresolved decisions | Existing; real customer validation is external |
+| FDE/BA | Owner-pinned sources, separate challenge and assessment artifacts, pre-design digest gate, criterion-to-command coverage | Deterministic evidence gate; real customer and model understanding validation is external |
 | DEV | Greenfield, brownfield, feature, change request, bug, refactor, migration, UI/docs | Existing typed kinds; behavior changes need legitimate source evidence; technical bugs may use reproduction evidence |
 | Lead independent branch review | Explicit immutable base/head, complete changed-file inventory, exact digest, redacted patch, deterministic whitespace and protected/binary findings | Implemented local CLI; semantic review still human or independent reviewer, not automatic approval |
 | QA | Independent existing checks, verified snapshot, failure/negative cases and recovery | Fixture regression; real model/project pilot required |
