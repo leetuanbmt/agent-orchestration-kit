@@ -130,3 +130,48 @@ def test_recovery_refuses_independent_edit(repo):
         install.install(repo)
     assert (repo / ".mcp.json").read_bytes() == user_edit
     assert install._journal_path(install._manifest_path(repo)).exists()
+
+
+def test_legacy_windows_manifest_upgrade_preserves_original_and_hash(repo, tmp_path):
+    """Pre-port Windows installs serialized skill paths with backslashes."""
+    import shutil
+    kit = tmp_path / "new-kit"
+    shutil.copytree(install.KIT / ".claude", kit / ".claude")
+    shutil.copytree(install.KIT / "templates", kit / "templates")
+    name = ".claude/skills/agent-orchestration/SKILL.md"
+    path = repo / name
+    path.parent.mkdir(parents=True)
+    original = b"owner skill before first installation\n"
+    path.write_bytes(original)
+    install.install(repo, force=True)
+    manifest_path = install._manifest_path(repo)
+    manifest = json.loads(manifest_path.read_bytes())
+    manifest["files"][name.replace("/", "\\")] = manifest["files"].pop(name)
+    manifest_path.write_bytes(install._dump(manifest))
+    new_data = (kit / name).read_bytes() + b"\nUpdated managed skill.\n"
+    (kit / name).write_bytes(new_data)
+    # No --force: ownership still follows the original exact hash.
+    install.install(repo, kit=kit, server=install.uv_server())
+    assert path.read_bytes() == new_data
+    assert name in json.loads(manifest_path.read_bytes())["files"]
+    assert install.install(repo, kit=kit, server=install.uv_server()) == []
+    install.uninstall(repo)
+    assert path.read_bytes() == original
+
+
+def test_legacy_windows_manifest_rejects_ambiguous_keys_and_user_edit(repo):
+    name = ".claude/skills/agent-orchestration/SKILL.md"
+    legacy = name.replace("/", "\\")
+    install.install(repo)
+    manifest_path = install._manifest_path(repo)
+    manifest = json.loads(manifest_path.read_bytes())
+    manifest["files"][legacy] = dict(manifest["files"][name])
+    manifest_path.write_bytes(install._dump(manifest))
+    with pytest.raises(ValueError, match="Ambiguous legacy"):
+        install.install(repo)
+    manifest["files"].pop(name)
+    manifest_path.write_bytes(install._dump(manifest))
+    (repo / name).write_bytes(b"independent owner edit")
+    with pytest.raises(SystemExit, match="Conflicting file"):
+        install.install(repo)
+    assert (repo / name).read_bytes() == b"independent owner edit"
