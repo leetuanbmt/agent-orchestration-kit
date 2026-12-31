@@ -7,6 +7,7 @@ import subprocess
 from textual.widgets import DataTable, Input, OptionList, ProgressBar, Select, Static
 
 from bridge.models import State
+from bridge import sandbox
 from bridge.tui import CURSOR, ActionMenu, BridgeApp, PatchView, account_rows, cli_argv
 from tests.conftest import run, spec
 
@@ -33,7 +34,7 @@ async def _settle(pilot) -> None:  # noqa: ANN001 - workers refresh the table as
 # @pt.legacy none (new kit)
 def test_tui_human_actions(make_bridge, monkeypatch) -> None:
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
-    b = make_bridge()
+    b = make_bridge(verify_sandbox=None if sandbox.backend() else "none")
     high = run(b.create_task(spec(risk_level="high")))["task_id"]
     run(b.execute_task(high, wait=True))
     run(b.review_task(high, "approve", "looks right"))
@@ -79,8 +80,8 @@ def test_tui_human_actions(make_bridge, monkeypatch) -> None:
 
             await pilot.press("v")  # the worker waits on the dialog: pause, do not settle
             await pilot.pause()
-            await pilot.click("#choice")
-            await pilot.press("down", "enter")  # approve -> rework
+            # Review requires an explicit decision, never default approve.
+            app.screen.query_one("#choice", Select).value = "rework"
             app.screen.query_one("#text", Input).value = "rename the variable"
             await pilot.click("#ok")
             await _settle(pilot)
@@ -226,7 +227,7 @@ def test_cli_not_shadowed(tmp_path) -> None:
 # @pt.legacy none
 def test_tui_panels(make_bridge, monkeypatch) -> None:
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
-    b = make_bridge()
+    b = make_bridge(verify_sandbox=None if sandbox.backend() else "none")
     review = run(b.create_task(spec()))["task_id"]
     run(b.execute_task(review, wait=True))
     other = run(b.create_task(spec(objective="Other thing")))["task_id"]
@@ -249,7 +250,7 @@ def test_tui_panels(make_bridge, monkeypatch) -> None:
             assert isinstance(app.screen, ActionMenu)
             menu = app.screen.query_one(OptionList)
             offered = [menu.get_option_at_index(i).id for i in range(menu.option_count)]
-            assert offered == ["review", "patch", "move", "cancel_task"]
+            assert offered == ["review", "patch", "cancel_task"]
             menu.highlighted = offered.index("patch")
             await pilot.press("enter")
             await _settle(pilot)

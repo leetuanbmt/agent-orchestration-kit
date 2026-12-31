@@ -540,8 +540,10 @@ limitation list).
 
 ### Terminal dashboard
 
-Run `agent-bridge` (or `agent-bridge tui`) in the project. It refreshes every 3 seconds and never
-starts an agent: runs belong to the MCP server process.
+Run `agent-bridge` (or `agent-bridge tui`) in the project. Tasks refresh every 3 seconds; account
+probes run independently every 30 seconds. On a supported execution host, the dashboard can
+start and resume tasks. Quitting pauses only runs owned by this dashboard; other CLI/MCP/SDK
+runs stay with their owners. Native Windows is observer-only.
 
 - **Search**, **Agents** and **Accounts** on the left. Accounts lists every account the machine
   knows: project and machine-wide accounts, codex-switch homes not yet added, codex-switch and
@@ -563,7 +565,8 @@ focused row.
 | `Tab` / `Shift+Tab`, `↑` `↓` | Move between panels and rows (the mouse works too) |
 | `Enter` | Actions for the selected task or account |
 | `/` | Search tasks by id, state, agent or objective |
-| `p` / `a` / `v` | Patch / approve a task waiting for a human / review a task in `REVIEW` |
+| `g` / `t` | Run a ready task / resume a paused, failed or rework task |
+| `p` / `a` / `v` | Patch and evidence / approve a task waiting for a human / explicitly review a task in `REVIEW` |
 | `c` / `m` | Cancel a task / move it to another agent (new session) |
 | `l` / `u` / `x` / `d` | On an account: log in / open a shell as it (agy: shows the `eval` line) / mark available / remove |
 | `n` | Add a machine-wide account (on a codex-switch home row: add that home) |

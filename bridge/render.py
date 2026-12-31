@@ -83,7 +83,7 @@ def account_rows(listing: dict[str, Any],
         # Keyed by id; shown by name (the Provider column tells a reused name apart).
         rows.append((acc["name"], (display_name(acc["name"]), acc.get("provider", "openai"),
                                    acc["source"],
-                                   "yes" if acc.get("logged_in") else "no", state,
+                                   "yes" if acc.get("logged_in") is True else "no" if acc.get("logged_in") is False else "unknown", state,
                                    quota_text(acc.get("quota")),
                                    acc.get("home") or "(global login)")))
     for home in listing["codex_switch"]["homes"]:
