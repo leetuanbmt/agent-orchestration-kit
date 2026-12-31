@@ -282,6 +282,17 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
 
 <img alt="Web command center with task triage, active work and account capacity" src="docs/images/web-overview-light.png" width="900">
 
+## Choose one provider runtime
+
+AOK does not install or authenticate all providers. Run `aok runtime list` (local, no provider login or download), then `aok runtime guide <provider>`.
+
+- **OpenAI Codex:** `aok runtime install openai`, then existing `aok init` / `aok config-init single-agent` and `aok account-login codex-work` if using that example.
+- **OpenCode:** `aok runtime install opencode` installs only its native package. Its adapter remains read-only.
+- **Claude Code / Antigravity:** use the official vendor installer/login. If the binary is not on a trusted PATH, `aok runtime adopt anthropic <absolute-path>` (or `google`) explicitly pins it. Use `aok config-init single-claude` for a Claude-only workflow; scoped write opt-in, Bash off. AGY remains read-only.
+- Managed Codex/OpenCode installs require no Node or npm. `aok runtime plan` shows exact vendor release metadata; explicit `install` verifies its checksum and activates an immutable version. `aok runtime use` rolls back to an installed version. No automatic install/update/login. `aok runtime forget` removes an external pin, never the external binary.
+
+Native provider authentication, subscription entitlement, billable API use and live inference are separate. See [runtime lifecycle decisions](docs/artifacts/runtime-implementation.md) and [platform capabilities](docs/platforms.md).
+
 ## Configuration
 
 Three optional files in the project's `.ai/` directory, each the only owner of its settings:

@@ -20,10 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from . import install, orchestrator, osutil
-from . import platforms
+from . import platforms, runtime, runtime_trust
 from .accounts import (CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env, capture_env_secrets,
                        delete_credential_file, global_auth_fingerprint, keychain_available,
-                       global_claude_identity, global_login_marker, keychain, keychain_account,
+                       global_claude_identity, global_login_marker, keychain, keychain_account, keychain_executable,
                        load_registry, login_argv, login_status,
                        pick_account, register, resolve_profile, shell_use,
                        store_credential_file, unregister)
@@ -107,10 +107,14 @@ def _pick(args: argparse.Namespace, known: dict[str, str]) -> str:
 
 def _login(cfg: Any, acc: Any, device_auth: bool, api_key: bool = False) -> Any:
     """Run the provider's own login inside the account's home; refuse if the global one moved."""
+    project_root = None
+    with contextlib.suppress(RuntimeError):
+        project_root = find_root()
+    if api_key and (acc.provider != "openai" or acc.home is None):
+        raise ValueError("--with-api-key is for an openai account with its own home")
+    argv = login_argv(cfg, acc, device_auth, api_key, root=project_root)
     key = None
     if api_key:
-        if acc.provider != "openai" or acc.home is None:
-            raise ValueError("--with-api-key is for an openai account with its own home")
         # Typed here and piped to codex: never on a command line, in the env or in a log.
         key = getpass.getpass("OpenAI API key (not echoed): ").strip()
         if not key.startswith("sk-"):
@@ -118,7 +122,7 @@ def _login(cfg: Any, acc: Any, device_auth: bool, api_key: bool = False) -> Any:
     if acc.home is not None:
         acc.home.mkdir(mode=0o700, parents=True, exist_ok=True)
     markers = {"openai": lambda: global_auth_fingerprint(),
-               "anthropic": lambda: global_claude_identity(cfg),
+               "anthropic": lambda: global_claude_identity(cfg, root=project_root),
                "google": lambda: global_login_marker(cfg, "google")}
     marker = markers.get(acc.provider) if acc.home is not None else None
     if acc.provider == "google":
@@ -126,13 +130,13 @@ def _login(cfg: Any, acc: Any, device_auth: bool, api_key: bool = False) -> Any:
               file=sys.stderr)
     before = marker() if marker else None
     try:
-        subprocess.run(login_argv(cfg, acc, device_auth, api_key), env=account_env(acc, os.environ),
-                       check=False, input=key, text=True)
+        subprocess.run(argv, env=account_env(acc, runtime_trust.probe_env(os.environ, root=project_root)),
+                       cwd=Path.home(), check=False, input=key, text=True)
     finally:
         if marker and marker() != before:
             print("ERROR: global auth was modified", file=sys.stderr)
             raise SystemExit(3)
-    return login_status(cfg, acc)
+    return login_status(cfg, acc, root=project_root, allow_credential_probe=True)
 
 
 def _providers(orch: Any) -> dict[str, str]:
@@ -150,7 +154,7 @@ def _set_token(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError(f"account {name} needs `credential: file` (or `credential: keychain` "
                          f"on macOS) in {orchestrator.account_owner(orch, name)}")
     if acc.credential == "file":
-        return _set_file_token(args, cfg, acc)
+        return _set_file_token(args, cfg, acc, root=root)
     if not keychain_available():
         raise ValueError("the macOS Keychain is not available on this host: set `credential: "
                          f"file` for {name} in {orchestrator.account_owner(orch, name)}")
@@ -163,14 +167,18 @@ def _set_token(args: argparse.Namespace) -> dict[str, Any]:
           sep="", file=sys.stderr)
     # -w last: `security` prompts on the terminal itself, so the token never passes through
     # argv or this process.
-    done = subprocess.run(["security", "add-generic-password", "-U", *item,
-                           "-l", f"aok {name}", "-w"], check=False)
+    exe = keychain_executable()
+    if not exe:
+        raise ValueError("system Keychain command is unavailable")
+    done = subprocess.run([exe, "add-generic-password", "-U", *item,
+                           "-l", f"aok {name}", "-w"],
+                          env=runtime_trust.probe_env(os.environ, root=root), check=False)
     if done.returncode != 0:
         raise SystemExit(done.returncode)
-    return {"account": name, "stored": True, "logged_in": login_status(cfg, acc) is True}
+    return {"account": name, "stored": True, "logged_in": login_status(cfg, acc, root=root, allow_credential_probe=True) is True}
 
 
-def _set_file_token(args: argparse.Namespace, cfg: BridgeConfig, acc: Any) -> dict[str, Any]:
+def _set_file_token(args: argparse.Namespace, cfg: BridgeConfig, acc: Any, *, root: Path) -> dict[str, Any]:
     """The value comes from a no-echo prompt or a pipe, never argv, and is checked before it
     replaces the stored one."""
     if args.delete:
@@ -187,7 +195,7 @@ def _set_file_token(args: argparse.Namespace, cfg: BridgeConfig, acc: Any) -> di
         raise ValueError(f"that is not {what}: it must start with {prefix}; nothing was stored")
     path = store_credential_file(acc, value)
     return {"account": acc.name, "stored": True, "file": str(path),
-            "logged_in": login_status(cfg, acc) is True}
+            "logged_in": login_status(cfg, acc, root=root, allow_credential_probe=True) is True}
 
 
 def _managed_paths() -> tuple[Path, Path, Path]:
@@ -784,6 +792,26 @@ def _read_spec(path: str) -> dict[str, Any]:
 async def _run(args: argparse.Namespace) -> Any:
     if args.cmd == "doctor":
         return platforms.capabilities()
+    if args.cmd == "runtime":
+        project_root = None
+        with contextlib.suppress(RuntimeError):
+            project_root = find_root()
+        cfg = load_config(project_root) if project_root else BridgeConfig()
+        if args.runtime_cmd == "list":
+            return runtime.status(cfg, project_root)
+        if args.runtime_cmd == "guide":
+            return runtime.guide(args.provider)
+        if args.runtime_cmd == "plan":
+            return runtime.release_plan(args.provider, args.version)
+        if args.runtime_cmd == "install":
+            return runtime.install_runtime(args.provider, args.version, root=project_root)
+        if args.runtime_cmd == "use":
+            return runtime.use_runtime(args.provider, args.version, root=project_root)
+        if args.runtime_cmd == "adopt":
+            return runtime_trust.adopt_binary(args.provider, Path(args.path), root=project_root)
+        if args.runtime_cmd == "forget":
+            return {"provider": args.provider, "forgotten": runtime_trust.clear_adoption(
+                args.provider, root=project_root)}
     if args.cmd == "integrations":
         from .integrations import describe_integrations, export_integration
         if args.integration_cmd == "list":
@@ -918,7 +946,10 @@ async def _run(args: argparse.Namespace) -> Any:
         acc = register(args.name, args.provider, args.home)
         print(f"registered {acc.name} ({acc.provider}) at {acc.home or 'its global login'}")
         cfg = _config_here()
-        logged_in = login_status(cfg, acc) is True or _login(cfg, acc, args.device_auth)
+        project_root = None
+        with contextlib.suppress(RuntimeError):
+            project_root = find_root()
+        logged_in = login_status(cfg, acc, root=project_root) is True or _login(cfg, acc, args.device_auth)
         return {"account": acc.name, "provider": acc.provider, "logged_in": logged_in}
     if args.cmd == "account-remove":
         name = _pick(args, {k: e["provider"] for k, e in load_registry().items()})
@@ -1048,6 +1079,25 @@ def main(argv: list[str] | None = None) -> None:
     web.add_argument("--read-only", action="store_true", help="view only: no actions from the page")
     sub.add_parser("serve", help="run the MCP stdio server")
     sub.add_parser("doctor", help="report host capabilities and execution prerequisites (no project or login required)")
+    runtimes = sub.add_parser("runtime", help="discover, plan, install and switch chosen provider runtimes")
+    rt = runtimes.add_subparsers(dest="runtime_cmd", required=True)
+    rt.add_parser("list", help="show local runtime sources and installation paths without login or downloads")
+    guide = rt.add_parser("guide", help="show the selected provider's official onboarding steps")
+    guide.add_argument("provider", choices=sorted(runtime.PROVIDERS))
+    for action, helptext in (
+            ("plan", "resolve an official stable release and checksum without installing"),
+            ("install", "install a chosen verified native package into private versioned storage")):
+        op = rt.add_parser(action, help=helptext)
+        op.add_argument("provider", choices=sorted(runtime.PROVIDERS))
+        op.add_argument("--version", default="latest", help="stable release tag, or latest")
+    use = rt.add_parser("use", help="activate an already installed version; does not delete or download")
+    use.add_argument("provider", choices=sorted(runtime.PROVIDERS))
+    use.add_argument("version")
+    adopt = rt.add_parser("adopt", help="explicitly pin an existing absolute external executable")
+    adopt.add_argument("provider", choices=sorted(runtime.PROVIDERS))
+    adopt.add_argument("path")
+    forget = rt.add_parser("forget", help="forget an external runtime pin; never delete its binary")
+    forget.add_argument("provider", choices=sorted(runtime.PROVIDERS))
     integrations = sub.add_parser("integrations", help="describe or export AI tool adapters without modifying global settings")
     integration_sub = integrations.add_subparsers(dest="integration_cmd", required=True)
     integration_sub.add_parser("list", help="list supported host configuration formats and verification boundaries")
@@ -1263,7 +1313,7 @@ def main(argv: list[str] | None = None) -> None:
         if not _signalled:
             raise
         raise SystemExit(128 + _signalled[0]) from None
-    except (ValueError, KeyError, RuntimeError) as e:
+    except (ValueError, KeyError, RuntimeError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         raise SystemExit(1) from e
     if out is not None:

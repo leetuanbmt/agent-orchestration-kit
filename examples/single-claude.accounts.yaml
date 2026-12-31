@@ -1,0 +1,2 @@
+accounts:
+  claude-work: {provider: anthropic, home: ~/.claude-accounts/work}

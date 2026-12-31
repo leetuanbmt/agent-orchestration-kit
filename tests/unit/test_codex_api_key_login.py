@@ -23,6 +23,12 @@ KEY = "sk-proj-fakekey0123456789"
 # @pt.method unit
 # @pt.legacy none
 def test_codex_api_key_login(fake_codex, tmp_path, monkeypatch):
+    # Synthetic login must never fall through to a real vendor executable.
+    monkeypatch.chdir(tmp_path)
+    from bridge import runtime_trust
+    actual_probe = runtime_trust.probe_env
+    monkeypatch.setattr(runtime_trust, "probe_env",
+                        lambda env, **kw: {**actual_probe(env, **kw), "FAKE_CODEX_DIR": str(fake_codex)})
     cfg = BridgeConfig()
     acc = Account("cx", tmp_path / "homes" / "cx", "openai")
     monkeypatch.setattr(cli.getpass, "getpass", lambda prompt: KEY + "\n")

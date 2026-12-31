@@ -34,7 +34,7 @@ jobs:
         run: scripts/check.sh
       - name: Native Windows observer, installer recovery and process identity
         if: runner.os == 'Windows'
-        run: uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py
+        run: uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py
       - uses: actions/setup-node@v4
         if: runner.os != 'Linux'
         with:
@@ -88,10 +88,10 @@ jobs:
           node-version: "22"
       - name: Install
         run: |
-          uv sync
-          npm install --global playwright@1.63.0
+          uv sync --locked
+          npm install --global playwright@1.63.0 axe-core@4.10.3
           npx --yes playwright@1.63.0 install --with-deps chromium
       - name: Test suite with the end-to-end tests (real CLI, MCP server, dashboard in Chromium)
         run: |
           export NODE_PATH="$(npm root --global)"
-          scripts/check.sh --e2e
+          scripts/check.sh --e2e tests/qa

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from . import osutil, registry, security, storage
-from . import platforms
+from . import platforms, runtime, runtime_trust
 from .config import BridgeConfig
 from .registry import known_projects as known_projects
 from .registry import registry_dir
@@ -136,13 +136,20 @@ def keychain_account(acc: Account) -> str:
     return account_key(acc) if acc.home else f"{acc.provider}:account:{acc.name}"
 
 
+def keychain_executable() -> str | None:
+    return "/usr/bin/security" if keychain_available() else None
+
+
 def keychain(*args: str) -> subprocess.CompletedProcess[str] | None:
     """Run macOS `security` in the bridge's own env, never an account's (an agy account HOME
     has no keychain). Callers never put its output into an error, an event or a log: it can
     hold the secret."""
+    exe = keychain_executable()
+    if not exe:
+        return None
     try:
-        return subprocess.run(["security", *args], capture_output=True, text=True,
-                              timeout=20, check=False, stdin=subprocess.DEVNULL)
+        return subprocess.run([exe, *args], capture_output=True, text=True,
+                              env=runtime_trust.probe_env(os.environ), timeout=20, check=False, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):  # no `security` (Linux) or a hung prompt
         return None
 
@@ -337,58 +344,107 @@ def codex_overrides(acc: Account) -> list[str]:
     return ["-c", 'cli_auth_credentials_store="file"']
 
 
-def binary(cfg: BridgeConfig, provider: str) -> str:
-    return {"openai": cfg.codex_bin, "anthropic": cfg.claude_bin, "google": cfg.agy_bin,
-            "opencode": cfg.opencode_bin}[provider]
+def binary(cfg: BridgeConfig, provider: str, *, root: Path | None = None) -> str:
+    """Display the configured name; execution must use a resolved trusted path."""
+    return getattr(cfg, runtime.PROVIDERS[provider].config_key)
 
 
 AGY_TOKEN = Path(".gemini") / "antigravity-cli" / "antigravity-oauth-token"
 
 
-def login_status(cfg: BridgeConfig, acc: Account) -> bool | None:
+def _probe_cwd() -> Path:
+    # A status command should never load the inspected project's configuration or hooks.
+    return Path.home()
+
+
+def account_probe_env(acc: Account, *, root: Path | None = None) -> dict[str, str]:
+    base = runtime_trust.probe_env(os.environ, root=root)
+    # A user selected an external provider home in their own environment.
+    home_key = HOME_ENV.get(acc.provider)
+    keys = ([home_key] if home_key and acc.home is None else [])
+    if acc.provider == "opencode":
+        keys += ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"]
+    for key in keys:
+        value = os.environ.get(key)
+        if value and Path(value).is_absolute() and (root is None or
+                not Path(value).resolve().is_relative_to(root.resolve())):
+            base[key] = value
+    return account_env(acc, base)
+
+
+def login_status(cfg: BridgeConfig, acc: Account, *, root: Path | None = None,
+                 allow_credential_probe: bool = False) -> bool | None:
     if platforms.execution_block_reason():
         return None
-    if acc.provider == "google":
-        # Starting agy under an account's HOME makes macOS ask for a keychain that HOME lacks
-        # ("Keychain Not Found"), so the check looks at the token file's size, never its content.
-        if shutil.which(binary(cfg, acc.provider)) is None:
+    # Do not touch a configured secret or start a process until executable trust is established.
+    try:
+        exe = runtime.resolve_provider(cfg, acc.provider, root)
+    except (OSError, ValueError, TypeError):
+        return None
+    # Missing/malformed credentials are a known false, even if the CLI is not installed.
+    if acc.token_env or acc.credential:
+        if not claude_token(acc):
+            return False
+        # Listing/health is not authority to transmit a selected secret. Only
+        # explicit account verification or an actual task routing decision probes it.
+        if not allow_credential_probe:
             return None
-        with contextlib.suppress(OSError):
-            return ((acc.home or Path.home()) / AGY_TOKEN).stat().st_size > 0
-        return False
-    if (acc.token_env or acc.credential) and not claude_token(acc):
-        return False  # its runs would silently fall back to whatever the home holds
-    exe = binary(cfg, acc.provider)
+    if not exe:
+        return None
     argv = {"openai": [exe, "login", "status", *codex_overrides(acc)],
             "anthropic": [exe, "auth", "status"],
-            "opencode": [exe, "auth", "list"]}[acc.provider]
+            "google": [exe, "login", "--status"],
+            "opencode": [exe, "auth", "list", "--format", "json", "--standalone"]}[acc.provider]
     try:
-        result = subprocess.run(argv, env=account_env(acc, os.environ), timeout=20,
-                                capture_output=True, text=True, check=False,
-                                stdin=subprocess.DEVNULL)
+        result = subprocess.run(argv, cwd=_probe_cwd(), env=account_probe_env(acc, root=root),
+                                timeout=20, capture_output=True, text=True, errors="replace",
+                                check=False, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return None
     if acc.provider == "anthropic":
         try:
-            return bool(json.loads(result.stdout).get("loggedIn"))
+            value = json.loads(result.stdout).get("loggedIn")
+            if not isinstance(value, bool) or (value and result.returncode):
+                return None
+            return value if result.returncode in (0, 1) else None
         except (ValueError, AttributeError):
-            return False
+            return None
     if acc.provider == "opencode":
-        return result.returncode == 0 and "stored" in result.stdout
-    return result.returncode == 0
+        if result.returncode:
+            return None
+        try:
+            value = json.loads(result.stdout)
+            return bool(value) if isinstance(value, list) and all(
+                isinstance(row, dict) for row in value) else None
+        except ValueError:
+            # Older official CLI releases print a provider list; no output or
+            # unexpected format is not evidence of a successful authentication.
+            return True if any(line.strip().endswith("stored") for line in result.stdout.splitlines()) else None
+    if acc.provider == "google":
+        # Official CLI contract is login --status: 0/1, but an unsupported command
+        # or broken older CLI must not be inferred to be logged out from any exit 1.
+        if result.returncode == 0:
+            return True
+        text = (result.stdout + result.stderr).lower()
+        return False if result.returncode == 1 and any(
+            marker in text for marker in ("not logged in", "not authenticated", "logged out", "sign in")) else None
+    if result.returncode == 0:
+        return True
+    text = (result.stdout + result.stderr).lower()
+    return False if result.returncode == 1 and "not logged in" in text else None
 
 
 def login_argv(cfg: BridgeConfig, acc: Account, device_auth: bool = False,
-               api_key: bool = False) -> list[str]:
-    """The interactive login a human runs for this account (inside its home, if it has one).
-    `api_key`: Codex reads the key from stdin (`codex login --with-api-key`)."""
-    exe = binary(cfg, acc.provider)
+               api_key: bool = False, *, root: Path | None = None) -> list[str]:
+    """Interactive, official provider login; never execute an unapproved project override."""
+    exe = runtime.resolve_provider(cfg, acc.provider, root)
+    if not exe:
+        raise ValueError(f"trusted {acc.provider} runtime missing; run aok runtime list")
     return {"openai": [exe, "login", *codex_overrides(acc),
                        *(["--device-auth"] if device_auth else []),
                        *(["--with-api-key"] if api_key else [])],
             "anthropic": [exe, "auth", "login"],
-            # agy signs in on its first interactive start; the human exits it afterwards.
-            "google": [exe],
+            "google": [exe, "login", *(["--no-browser"] if device_auth else [])],
             "opencode": [exe, "auth", "login"]}[acc.provider]
 
 
@@ -510,14 +566,14 @@ def shell_use(acc: Account) -> str:
     return f"export {var}={shlex.quote(str(acc.home))}"
 
 
-def claude_switch_profiles() -> dict:
+def claude_switch_profiles(root: Path | None = None) -> dict:
     """claude-switch profiles hold copied tokens: listed so the user knows they exist, never used."""
-    if platforms.execution_block_reason():
-        return {"installed": shutil.which("claude-switch") is not None, "profiles": []}
-    if shutil.which("claude-switch") is None:
-        return {"installed": False, "profiles": []}
+    exe = runtime_trust.resolve_binary("claude-switch", default="claude-switch", root=root)
+    if platforms.execution_block_reason() or not exe:
+        return {"installed": bool(exe), "profiles": []}
     try:
-        out = subprocess.run(["claude-switch", "list"], capture_output=True, text=True,
+        out = subprocess.run([exe, "list"], capture_output=True, text=True,
+                             env=runtime_trust.probe_env(os.environ, root=root), cwd=_probe_cwd(),
                              timeout=20, check=False, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return {"installed": True, "profiles": []}
@@ -536,11 +592,14 @@ def global_auth_fingerprint() -> str | None:
         return None
 
 
-def global_claude_identity(cfg: BridgeConfig) -> str | None:
+def global_claude_identity(cfg: BridgeConfig, *, root: Path | None = None) -> str | None:
     """Hash of who the global Claude login is, to detect a login that escaped its own home."""
-    env = {k: v for k, v in os.environ.items() if k != HOME_ENV["anthropic"]}
+    env = runtime_trust.probe_env(os.environ, root=root)
     try:
-        out = subprocess.run([cfg.claude_bin, "auth", "status"], env=env, timeout=20,
+        exe = runtime.resolve_provider(cfg, "anthropic", root)
+        if not exe:
+            return None
+        out = subprocess.run([exe, "auth", "status"], env=env, cwd=_probe_cwd(), timeout=20,
                              capture_output=True, text=True, check=False,
                              stdin=subprocess.DEVNULL)
         data = json.loads(out.stdout)
@@ -552,9 +611,9 @@ def global_claude_identity(cfg: BridgeConfig) -> str | None:
     return hashlib.sha256(json.dumps(who).encode()).hexdigest()
 
 
-def codex_switch_profiles() -> dict:
+def codex_switch_profiles(root: Path | None = None) -> dict:
     return {
-        "installed": shutil.which("codex-switch") is not None,
+        "installed": runtime_trust.resolve_binary("codex-switch", default="codex-switch", root=root) is not None,
         "profiles": sorted(p.stem for p in (Path.home() / ".codex-accounts").glob("*.json")
                            if not p.name.startswith(".")),
     }
@@ -569,16 +628,18 @@ def discover(cfg: BridgeConfig, root: Path, profiles: list[Account] | None = Non
             "name": acc.name, "provider": acc.provider,
             "home": str(acc.home) if acc.home else None,
             "codex_home": str(acc.home) if acc.home and acc.provider == "openai" else None,
-            "isolated": acc.home is not None, "logged_in": login_status(cfg, acc),
+            "isolated": acc.home is not None, "logged_in": login_status(cfg, acc, root=root),
             "quota": "UNKNOWN",
         })
-    switch = codex_switch_profiles()
+    switch = codex_switch_profiles(root)
+    switch_exe = runtime_trust.resolve_binary("codex-switch", default="codex-switch", root=root)
     homes = []
     homes_error = None
-    if switch["installed"] and not platforms.execution_block_reason():
+    if switch_exe and not platforms.execution_block_reason():
         try:
             result = subprocess.run(
-                ["codex-switch", "home", "list", "--json"], timeout=20,
+                [switch_exe, "home", "list", "--json"], timeout=20,
+                env=runtime_trust.probe_env(os.environ, root=root), cwd=_probe_cwd(),
                 stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False,
             )
             if result.returncode != 0:
@@ -609,7 +670,7 @@ def discover(cfg: BridgeConfig, root: Path, profiles: list[Account] | None = Non
             homes_error = "invalid home list JSON"
     return {
         "default_account": cfg.default_account, "accounts": accounts,
-        "claude_switch": claude_switch_profiles(),
+        "claude_switch": claude_switch_profiles(root),
         "codex_switch": {
             "installed": switch["installed"],
             "homes": homes,

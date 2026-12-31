@@ -24,7 +24,11 @@ token = Path(os.environ.get("HOME", "/nonexistent")) / ".gemini/antigravity-cli/
 if argv[:1] == ["--version"]:
     print("1.4.5")
     sys.exit(0)
-if not argv:  # interactive start: signs in, then the human quits it
+if argv[:2] == ["login", "--status"]:
+    present = token.is_file() and token.stat().st_size > 0
+    print("Logged in" if present else "Not logged in")
+    sys.exit(0 if present else 1)
+if not argv or argv[:1] == ["login"]:  # interactive official login
     token.parent.mkdir(parents=True, exist_ok=True)
     token.write_text("fake")
     sys.exit(0)

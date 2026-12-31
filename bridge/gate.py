@@ -321,7 +321,7 @@ class AccountGate:
                 continue
             if self._unavailable(name, "write"):
                 continue
-            if login_status(b.cfg, b._account(candidate.account or "")) is not True:
+            if login_status(b.cfg, b._account(candidate.account or ""), root=b.root, allow_credential_probe=True) is not True:
                 continue
             to_remaining = self._remaining(candidate.account or "")
             if to_remaining is not None and to_remaining < policy.min_remaining_pct:

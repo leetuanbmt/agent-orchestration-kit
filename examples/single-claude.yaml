@@ -1,0 +1,11 @@
+# One Claude Code login, no Codex installation required. Scoped Edit/Write opt-in;
+# Bash is disabled. Deterministic verification and human approval gates remain.
+version: 1
+agents:
+  claude: {adapter: claude-cli, account: claude-work, allow_write: true}
+roles:
+  planner: claude
+  executor: claude
+  reviewer: claude
+workflow:
+  stages: [plan, execute, test, review]

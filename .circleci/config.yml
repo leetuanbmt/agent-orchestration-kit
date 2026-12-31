@@ -1,0 +1,198 @@
+# Shadow PR gate. Keep GitHub Actions required until actual CircleCI parity is proven.
+version: 2.1
+
+executors:
+  linux-vm:
+    machine:
+      image: ubuntu-2404:2026.12.1
+    resource_class: medium
+  mac-vm:
+    macos:
+      xcode: "27.1.0"
+    resource_class: m4pro.medium
+  windows-vm:
+    machine:
+      image: windows-server-2022-gui:current
+      shell: powershell.exe -ExecutionPolicy Bypass
+    resource_class: windows.medium
+
+commands:
+  unix-setup:
+    steps:
+      - restore_cache:
+          keys:
+            - aok-uv-v1-{{ arch }}-{{ checksum "uv.lock" }}-{{ checksum ".python-version" }}
+      - run:
+          name: Install locked development environment
+          command: |
+            python3 -m venv "$HOME/.aok-ci-tools"
+            "$HOME/.aok-ci-tools/bin/python" -m pip install uv==0.13.15
+            printf 'export PATH="%s:$PATH"\nexport UV_CACHE_DIR="%s"\n' "$HOME/.aok-ci-tools/bin" "$HOME/.cache/aok-uv" >> "$BASH_ENV"
+            source "$BASH_ENV"
+            uv sync --locked --python 3.12
+            uv cache prune --ci
+      - save_cache:
+          key: aok-uv-v1-{{ arch }}-{{ checksum "uv.lock" }}-{{ checksum ".python-version" }}
+          paths:
+            - ~/.cache/aok-uv
+  unix-browser:
+    parameters:
+      linux-deps:
+        type: boolean
+        default: false
+    steps:
+      - run:
+          name: Install Node 22 and pinned browser test dependencies
+          command: |
+            # Keep test-only npm dependencies out of the repo and the product runtime.
+            npm install --prefix "$HOME/.aok-ci-js" --no-save --no-package-lock node@22 playwright@1.63.0 axe-core@4.10.3
+            printf 'export PATH="%s:$PATH"\nexport NODE_PATH="%s"\nexport PLAYWRIGHT_BROWSERS_PATH="%s"\n' \
+              "$HOME/.aok-ci-js/node_modules/node/bin" "$HOME/.aok-ci-js/node_modules" "$HOME/.aok-ci-chromium" >> "$BASH_ENV"
+            source "$BASH_ENV"
+            node -e 'if(process.versions.node.split(".")[0] !== "22") process.exit(1); require("playwright"); require("axe-core")'
+            if [ "<< parameters.linux-deps >>" = "true" ]; then
+              node "$NODE_PATH/playwright/cli.js" install --with-deps chromium
+            else
+              node "$NODE_PATH/playwright/cli.js" install chromium
+            fi
+  unix-wheel:
+    parameters:
+      browser:
+        type: boolean
+        default: false
+    steps:
+      - run:
+          name: Real wheel install, upgrade, CLI/MCP/SDK and dashboard
+          environment:
+            PREVIOUS_REF: << pipeline.event.github.pull_request.base.sha >>
+          command: |
+            [[ "$PREVIOUS_REF" =~ ^[0-9a-f]{40}$ ]]
+            git cat-file -e "$PREVIOUS_REF^{commit}"
+            args=()
+            if [ "<< parameters.browser >>" = "true" ]; then args+=(--browser); fi
+            uv run --frozen python scripts/platform_smoke.py --previous-ref "$PREVIOUS_REF" "${args[@]}" --evidence platform-evidence.json
+          no_output_timeout: 15m
+      - store_artifacts:
+          path: platform-evidence.json
+
+jobs:
+  linux-core:
+    executor: linux-vm
+    steps:
+      - checkout:
+          method: full
+      - unix-setup
+      - run:
+          name: Full standard Linux suite
+          command: timeout 30m scripts/check.sh --junitxml=../aok-test-results/linux.xml
+          no_output_timeout: 15m
+      - store_test_results:
+          path: ../aok-test-results
+      - unix-wheel
+  macos-core:
+    executor: mac-vm
+    steps:
+      - checkout:
+          method: full
+      - unix-setup
+      - run:
+          name: Full standard macOS suite
+          command: scripts/check.sh --junitxml=../aok-test-results/macos.xml
+          no_output_timeout: 15m
+      - store_test_results:
+          path: ../aok-test-results
+      - unix-browser
+      - unix-wheel:
+          browser: true
+  windows-observer:
+    executor: windows-vm
+    steps:
+      - checkout:
+          method: full
+      - restore_cache:
+          keys:
+            - aok-uv-v1-{{ arch }}-{{ checksum "uv.lock" }}-{{ checksum ".python-version" }}
+      - run:
+          name: Locked Python and native Windows observer checks
+          command: |
+            $ErrorActionPreference = "Stop"
+            python -m venv "$HOME\.aok-ci-tools"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & "$HOME\.aok-ci-tools\Scripts\python.exe" -m pip install uv==0.13.15
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $env:Path = "$HOME\.aok-ci-tools\Scripts;$env:Path"
+            $env:UV_CACHE_DIR = "$HOME\.cache\aok-uv"
+            uv sync --locked --python 3.12
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            uv cache prune --ci
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py --junitxml=../aok-test-results/windows.xml
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          no_output_timeout: 15m
+      - store_test_results:
+          path: ../aok-test-results
+      - save_cache:
+          key: aok-uv-v1-{{ arch }}-{{ checksum "uv.lock" }}-{{ checksum ".python-version" }}
+          paths:
+            - ~/.cache/aok-uv
+      - run:
+          name: Real wheel install, upgrade, CLI/MCP/SDK and browser (observer)
+          environment:
+            PREVIOUS_REF: << pipeline.event.github.pull_request.base.sha >>
+          command: |
+            $ErrorActionPreference = "Stop"
+            if ($env:PREVIOUS_REF -notmatch '^[0-9a-f]{40}$') { throw "Missing pinned PR base SHA" }
+            git cat-file -e "$env:PREVIOUS_REF^{commit}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm.cmd install --prefix "$HOME\.aok-ci-js" --no-save --no-package-lock node@22 playwright@1.63.0 axe-core@4.10.3
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $env:Path = "$HOME\.aok-ci-tools\Scripts;$HOME\.aok-ci-js\node_modules\node\bin;$env:Path"
+            $env:UV_CACHE_DIR = "$HOME\.cache\aok-uv"
+            $env:NODE_PATH = "$HOME\.aok-ci-js\node_modules"
+            $env:PLAYWRIGHT_BROWSERS_PATH = "$HOME\.aok-ci-chromium"
+            node -e "if(process.versions.node.split('.')[0] !== '22') process.exit(1); require('playwright'); require('axe-core')"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            node "$env:NODE_PATH\playwright\cli.js" install chromium
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            uv run --frozen python scripts/platform_smoke.py --previous-ref "$env:PREVIOUS_REF" --browser --evidence platform-evidence.json
+            exit $LASTEXITCODE
+          no_output_timeout: 15m
+      - store_artifacts:
+          path: platform-evidence.json
+  linux-qa:
+    executor: linux-vm
+    steps:
+      - checkout
+      - unix-setup
+      - run:
+          name: All non-browser QA end-to-end cases
+          command: timeout 30m scripts/check.sh --e2e tests/qa --ignore=tests/qa/test_e2e_web.py --junitxml=../aok-test-results/qa.xml
+          no_output_timeout: 15m
+      - store_test_results:
+          path: ../aok-test-results
+  linux-browser:
+    executor: linux-vm
+    steps:
+      - checkout
+      - unix-setup
+      - unix-browser:
+          linux-deps: true
+      - run:
+          name: All Chromium browser and visual QA cases
+          command: timeout 30m scripts/check.sh --e2e tests/qa/test_e2e_web.py --junitxml=../aok-test-results/browser.xml
+          no_output_timeout: 15m
+      - store_test_results:
+          path: ../aok-test-results
+
+workflows:
+  aok-pr-pilot:
+    # Requires the GitHub App PR trigger with the actual PR head checkout.
+    # GitHub Actions remains responsible for push-to-main until push-base parity is solved.
+    when:
+      equal: [pull_request, << pipeline.event.name >>]
+    jobs:
+      - linux-core
+      - macos-core
+      - windows-observer
+      - linux-qa
+      - linux-browser

@@ -93,7 +93,7 @@ def test_file_token_refused(tmp_path, monkeypatch, case):
         uid = os.geteuid()
         monkeypatch.setattr(accounts.os, "geteuid", lambda: uid + 1)
     assert CLAUDE_TOKEN_ENV not in account_env(a, {CLAUDE_TOKEN_ENV: "global"})
-    assert login_status(cfg, a) is False
+    assert login_status(cfg, a) is (None if case == "owner" else False)
     check = credential_check(a)
     assert check["well_formed"] is False and TOKEN not in json.dumps(check)
     assert check["present"] is (case not in ("absent",))

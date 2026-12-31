@@ -160,3 +160,18 @@ so this applies to every clone".
 ### Evidence contracts and review-only tasks
 
 The `create` JSON (also `bridge_create_task`) accepts `kind` and `business`. The latter contains owner-pinned decisions (`source`, `content_sha256`, `authority`, `status`, `capture_scope`, `supersedes`), `flow`, `actors`, `invariants`, `transitions`, `effects`, `open_questions`, and `coverage` rows (`criterion` is one-based, `commands` are zero-based). The owner configures `business_sources`. A missing/changed source or unresolved decision holds dependent work. `result` exposes a compact verified manifest digest; `REVIEW_ONLY` is not a test PASS and requires a human to close. Old unbound reviews must be reverified.
+
+## Provider runtime lifecycle
+
+`runtime` manages provider executable discovery and explicit installation/activation.
+
+`aok runtime list` is local discovery, without subprocesses, authentication or network downloads.
+`aok runtime guide <provider>` shows supported official setup, login and workflow choices.
+`aok runtime plan <provider> --version <tag|latest>` resolves the official release and digest.
+`aok runtime install <provider> --version <tag|latest>` explicitly acquires, verifies and activates
+an immutable native package on a supported execution host. `aok runtime use <provider> <tag>`
+switches back to a previously installed version without downloading or deleting.
+`aok runtime adopt <provider> <absolute-executable>` explicitly pins an external user-owned
+runtime, including executables installed by vendor tools. `aok runtime forget <provider>`
+removes only the pin, not the binary. Modified or missing pins fail closed. Runtime
+installation is separate from authentication, billing and successful live model execution.

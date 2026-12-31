@@ -121,6 +121,7 @@ Each example is a pair: `examples/<name>.yaml` becomes `.ai/orchestrator.yaml` a
 | [`orchestrator`](../examples/orchestrator.yaml) | Claude headless | Codex on two accounts, fallback order | Claude headless |
 | [`claude-executor`](../examples/claude-executor.yaml) | Codex | Claude headless (`allow_write`) | Codex |
 | [`single-agent`](../examples/single-agent.yaml) | Codex | Codex | Codex |
+| [`single-claude`](../examples/single-claude.yaml) | Claude | Claude (scoped opt-in writes, Bash off) | Claude |
 | [`gates-only`](../examples/gates-only.yaml) | — | Codex | None: deterministic gates only |
 | [`other-reviewers`](../examples/other-reviewers.yaml) | agy | Codex | opencode |
 | [`account-limits`](../examples/account-limits.yaml) | Claude Code session | Claude headless on two accounts, then Codex, with per-account limits and failover | Claude Code session |

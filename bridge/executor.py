@@ -118,6 +118,7 @@ _CLASSES = [
 
 KILL_GRACE_S = 5.0
 POLL_S = 1.0
+MAX_EVENT_BYTES = 16 * 1024 * 1024
 _CLAUDE_READ_TOOLS = ["Read", "Glob", "Grep"]
 # Project files whose reads are denied besides the kit settings' denies (secrets).
 _CLAUDE_SECRET_READS = [".ai/orchestrator.yaml", ".env", ".env.*", "**/.env", "**/.env.*",
@@ -271,7 +272,11 @@ class Adapter:
         raise NotImplementedError
 
     def available(self) -> str | None:
-        return shutil.which(self.binary)
+        from .runtime import resolve_provider
+        try:
+            return resolve_provider(self.cfg, self.provider, self.root)
+        except (OSError, ValueError, TypeError):
+            return None
 
     def build(self, req: RunRequest, tmp: Path) -> list[str]:
         raise NotImplementedError
@@ -291,8 +296,15 @@ class Adapter:
 
     def version(self) -> str:
         try:
-            out = subprocess.run([self.binary, "--version"], capture_output=True, text=True,
+            from .runtime_trust import probe_env
+            executable = self.available()
+            if not executable:
+                return "error: runtime missing or untrusted"
+            out = subprocess.run([executable, "--version"], capture_output=True, text=True,
+                                 errors="replace", cwd=Path.home(), env=probe_env(os.environ, root=self.root),
                                  timeout=20, check=False, stdin=subprocess.DEVNULL)
+            if out.returncode:
+                return f"error: version probe exited {out.returncode}"
         except (OSError, subprocess.TimeoutExpired) as e:
             return f"error: {e}"
         line = (out.stdout or out.stderr).strip().splitlines()
@@ -305,7 +317,8 @@ class Adapter:
                   on_line: Callable[[str, str], None] | None = None) -> RunResult:
         if req.sandbox not in ("read-only", "workspace-write"):
             raise ValueError(f"sandbox not allowed: {req.sandbox}")
-        if not self.available():
+        executable = self.available()
+        if not executable:
             return RunResult("missing_binary", error=f"{self.binary!r} not found on PATH")
         acc = req.account
         if (acc.token_env or acc.credential) and claude_token(acc) is None:
@@ -317,23 +330,30 @@ class Adapter:
         with tempfile.TemporaryDirectory(dir=self.state_dir) as tmpname:
             tmp = Path(tmpname)
             argv = self.build(req, tmp)
-            env = account_env(req.account,
-                              clean_env(os.environ, self.cfg.env_deny, self.cfg.env_allow))
+            # Execute the same discovered path even though the child changes cwd.
+            argv[0] = os.path.abspath(executable)
+            from .runtime_trust import execution_env
+            env = account_env(req.account, execution_env(
+                clean_env(os.environ, self.cfg.env_deny, self.cfg.env_allow), root=self.root))
             env |= self.extra_env(req)
             env[AGENT_ENV] = "1"
-            proc = await asyncio.create_subprocess_exec(
-                *argv, cwd=self.root, env=env, **osutil.GROUP_KWARGS,
-                # ponytail: an agent can LOCK_UN its inherited fd and give up its slot;
-                # accepted quota overuse, no worse than before descriptor inheritance.
-                **({"pass_fds": req.keep_fds} if not osutil.WINDOWS else {}),
-                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE, limit=16 * 1024 * 1024,
-            )
-            if on_start:
-                on_start(proc.pid)
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *argv, cwd=self.root, env=env, **osutil.GROUP_KWARGS,
+                    # ponytail: an agent can LOCK_UN its inherited fd and give up its slot;
+                    # accepted quota overuse, no worse than before descriptor inheritance.
+                    **({"pass_fds": req.keep_fds} if not osutil.WINDOWS else {}),
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE, limit=MAX_EVENT_BYTES,
+                )
+            except OSError as exc:
+                outcome = "missing_binary" if isinstance(exc, FileNotFoundError) and self.root.is_dir() else "crash"
+                return RunResult(outcome, error=redact(f"provider launch failed: {exc}", 2000))
             res = RunResult("ok")
             stderr: deque[str] = deque(maxlen=60)
-            ctx: dict[str, Any] = {"errors": [], "on_session": on_session}
+            ctx: dict[str, Any] = {"errors": deque(maxlen=60), "on_session": on_session}
+            protocol_error = ""
+            failed = asyncio.Event()
 
             async def feed() -> None:
                 assert proc.stdin
@@ -352,9 +372,17 @@ class Adapter:
                     try:
                         ev = json.loads(line)
                     except ValueError:
+                        # Providers can emit plain-text diagnostics, but a
+                        # malformed JSON-looking event must not be discarded as noise.
+                        if line.lstrip().startswith("{"):
+                            raise
                         continue
                     if isinstance(ev, dict):
                         self.handle(ev, res, ctx)
+                        if ctx["errors"]:
+                            ctx["errors"][-1] = ctx["errors"][-1][-2000:]
+                        if len(res.commands) > 200:
+                            del res.commands[:-200]
 
             async def read_stderr() -> None:
                 assert proc.stderr
@@ -363,7 +391,7 @@ class Adapter:
                     if on_line:
                         with contextlib.suppress(Exception):
                             on_line("stderr", line)
-                    stderr.append(line)
+                    stderr.append(line[-2000:])
 
             async def watchdog() -> str:
                 loop = asyncio.get_running_loop()
@@ -376,34 +404,104 @@ class Adapter:
                     await asyncio.sleep(POLL_S)
                 return ""
 
-            io = asyncio.gather(feed(), read_stdout(), read_stderr())
-            dog = asyncio.create_task(watchdog())
-            waiter = asyncio.create_task(proc.wait())
-            await asyncio.wait({dog, waiter}, return_when=asyncio.FIRST_COMPLETED)
-            stop = dog.result() if dog.done() else ""
-            if stop:
-                await kill_group(proc)
-            dog.cancel()
-            # The agent has exited (the watchdog saw its returncode). End what it left in its
-            # group before waiting for its pipes, which such a process could hold open.
-            await osutil.end_group(proc.pid, KILL_GRACE_S)
-            await asyncio.wait({waiter}, timeout=KILL_GRACE_S)
-            if not waiter.done():  # a process outside the group still holds a pipe
-                waiter.cancel()
-            with contextlib.suppress(Exception):
-                await asyncio.wait_for(io, timeout=5)
+            async def drain(reader: asyncio.StreamReader | None) -> None:
+                # Discard without unbounded buffering if a parser stops reading.
+                if reader is not None:
+                    with contextlib.suppress(Exception):
+                        while await reader.read(65536):
+                            pass
+
+            async def guarded(operation, reader: asyncio.StreamReader | None = None) -> None:
+                nonlocal protocol_error
+                try:
+                    await operation()
+                except Exception as exc:
+                    # A failed reader/parser/checkpoint is not valid completion.
+                    # Keep draining until the supervisor ends the process group.
+                    if not protocol_error:
+                        protocol_error = f"provider stream processing failed ({type(exc).__name__})"
+                    failed.set()
+                    await drain(reader)
+
+            workers: list[asyncio.Task] = []
+            dog = waiter = failed_wait = None
+            stop = ""
+            completed = False
+
+            async def cleanup() -> None:
+                nonlocal protocol_error
+                for task in (dog, failed_wait):
+                    if task is not None:
+                        task.cancel()
+                # If the initial durable checkpoint itself failed, no parser was
+                # started; drain pipes while terminating the process group.
+                if not workers:
+                    workers.extend(asyncio.create_task(drain(reader))
+                                   for reader in (proc.stdout, proc.stderr))
+                if proc.stdin is not None:
+                    proc.stdin.close()
+                try:
+                    # Also terminates descendants after their leader exits.
+                    await osutil.end_group(proc.pid, KILL_GRACE_S)
+                    pending = set(workers)
+                    if waiter is not None:
+                        pending.add(waiter)
+                    else:
+                        pending.add(asyncio.create_task(proc.wait()))
+                    _, unfinished = await asyncio.wait(pending, timeout=KILL_GRACE_S)
+                    if unfinished:
+                        protocol_error = protocol_error or "provider output did not close"
+                    for task in unfinished:
+                        task.cancel()
+                    results = await asyncio.gather(*pending, return_exceptions=True)
+                    if any(isinstance(result, BaseException) for result in results):
+                        protocol_error = protocol_error or "provider stream processing failed"
+                finally:
+                    await asyncio.gather(*(task for task in (dog, failed_wait) if task is not None),
+                                         return_exceptions=True)
+
+            try:
+                if on_start:
+                    on_start(proc.pid)
+                workers.extend((
+                    asyncio.create_task(guarded(feed)),
+                    asyncio.create_task(guarded(read_stdout, proc.stdout)),
+                    asyncio.create_task(guarded(read_stderr, proc.stderr)),
+                ))
+                dog = asyncio.create_task(watchdog())
+                waiter = asyncio.create_task(proc.wait())
+                failed_wait = asyncio.create_task(failed.wait())
+                await asyncio.wait({dog, waiter, failed_wait}, return_when=asyncio.FIRST_COMPLETED)
+                stop = dog.result() if dog.done() else ""
+            finally:
+                # External task cancellation or a failed on_start must not leave
+                # an orphaned provider with the inherited account lock.
+                cleaning = asyncio.create_task(cleanup())
+                try:
+                    await asyncio.shield(cleaning)
+                except asyncio.CancelledError:
+                    await cleaning
+                    raise
             res.exit_code = proc.returncode
             res.stderr_tail = redact("\n".join(stderr))
-            completed = self.finish(res, tmp, ctx)
+            if not protocol_error:
+                try:
+                    completed = self.finish(res, tmp, ctx)
+                    if not isinstance(res.final_text, str):
+                        raise ValueError("provider final message must be a string")
+                except Exception as exc:
+                    protocol_error = f"provider result processing failed ({type(exc).__name__})"
 
         if res.final is None:
             with contextlib.suppress(ValueError, TypeError):
                 parsed = json.loads(res.final_text)
                 res.final = parsed if isinstance(parsed, dict) else None
         res.final_text = redact(res.final_text)
-        errors: list[str] = ctx["errors"]
+        errors = ctx["errors"]
         if stop:
             res.outcome = stop
+        elif protocol_error:
+            res.outcome, res.error = "crash", protocol_error
         elif res.exit_code == 0 and completed:
             res.outcome = "ok"
         else:
@@ -493,7 +591,11 @@ class CodexAdapter(Adapter):
     def finish(self, res: RunResult, tmp: Path, ctx: dict[str, Any]) -> bool:
         last_msg = tmp / "last_message.json"
         if last_msg.exists():
-            res.final_text = last_msg.read_text() or res.final_text
+            with last_msg.open("rb") as stream:
+                raw = stream.read(MAX_EVENT_BYTES + 1)
+            if len(raw) > MAX_EVENT_BYTES:
+                raise ValueError("provider final message exceeded size limit")
+            res.final_text = raw.decode() or res.final_text
         return bool(ctx.get("completed"))
 
 

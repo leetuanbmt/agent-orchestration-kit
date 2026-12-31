@@ -10,7 +10,6 @@ import os
 import random
 import re
 import shlex
-import shutil
 import sqlite3
 import subprocess
 import time
@@ -23,7 +22,7 @@ from pydantic import ValidationError
 
 from . import accounts, osutil, progress, storage
 from . import platforms
-from .accounts import Account, AccountLock, account_key, binary, credential_check, discover, \
+from .accounts import Account, AccountLock, account_key, credential_check, discover, \
     load_registry, login_status, resolve, resolve_profile
 from .config import AI_DIR, CONFIG_FILE, BridgeConfig, ensure_ai_dir, find_root, load_config, state_dir
 from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, RunResult, \
@@ -368,7 +367,8 @@ class Bridge:
             {"provider": provider, "binary": path,
              "hint": f"aok account-add <name> --provider {provider}"}
             for provider in sorted(PROVIDERS - used)
-            if (path := shutil.which(binary(self.cfg, provider)))]
+            if (path := self._adapter(next(adapter for adapter, owner in
+                                         ADAPTER_PROVIDERS.items() if owner == provider)).available())]
         return listing
 
     def show_account(self, name: str) -> dict[str, Any]:
@@ -384,7 +384,7 @@ class Bridge:
     def verify_account(self, name: str) -> dict[str, Any]:
         """Login state and the credential reference's health; `ok` gates scripts."""
         acc = self._account(name)
-        cred, logged_in = credential_check(acc), login_status(self.cfg, acc)
+        cred, logged_in = credential_check(acc), login_status(self.cfg, acc, root=self.root, allow_credential_probe=True)
         return {"account": name, "logged_in": logged_in, "credential": cred,
                 "ok": logged_in is True and (cred is None or cred["well_formed"])}
 
@@ -420,7 +420,7 @@ class Bridge:
             logins = {}
             for name in {a.account for n, a in self.orch.agents.items()
                          if a.account and reasons[n] is None}:
-                logins[name] = login_status(self.cfg, self._account(name))
+                logins[name] = login_status(self.cfg, self._account(name), root=self.root)
         agents = []
         for name, agent in self.orch.agents.items():
             reason = reasons[name]
@@ -490,25 +490,32 @@ class Bridge:
 
     async def health(self) -> dict[str, Any]:
         host_reason = platforms.execution_block_reason()
-        codex: dict[str, Any] = {"path": self._adapter("codex-cli").available()}
-        if codex["path"] and not host_reason:
-            for key, args in (("version", ["--version"]), ("auth", ["login", "status"])):
-                try:
-                    out = subprocess.run([self.cfg.codex_bin, *args], capture_output=True,
-                                         text=True, timeout=20, check=False)
-                    line = (out.stdout or out.stderr).strip().splitlines()
-                    codex[key] = redact(line[0] if line else "", 200)
-                    if key == "auth":
-                        codex["logged_in"] = out.returncode == 0
-                except (OSError, subprocess.TimeoutExpired) as e:
-                    codex[key] = f"error: {e}"
         used = sorted({a.adapter for a in self.orch.agents.values()
                        if a.enabled and a.adapter != "client"})
         adapters = {}
         for name in used:
-            path = self._adapter(name).available()
+            adapter = self._adapter(name)
+            path = adapter.available()
             adapters[name] = {"path": path,
-                              "version": self._adapter(name).version() if path and not host_reason else None}
+                              "version": adapter.version() if path and not host_reason else None}
+        # A health request checks only providers referenced by enabled agents. Reuse the
+        # adapter version above and probe each actual Codex account, never an unrelated
+        # global home just because an isolated Codex profile exists.
+        codex: dict[str, Any] = {"path": None}
+        if "codex-cli" in adapters:
+            codex.update(adapters["codex-cli"])
+            if codex["path"] and not host_reason:
+                names = sorted({a.account for a in self.orch.agents.values()
+                                if a.enabled and a.adapter == "codex-cli" and a.account})
+                logins = {name: login_status(self.cfg, self._account(name), root=self.root)
+                          for name in names}
+                codex["accounts"] = logins
+                state = (True if True in logins.values() else
+                         False if logins and None not in logins.values() else None)
+                codex["logged_in"] = state
+                codex["auth"] = {True: "Configured account logged in",
+                                 False: "Configured accounts logged out",
+                                 None: "Configured account login status unknown"}[state]
         counts = self.store.task_counts()
         active = [r["id"] for r in self.store.list(limit=10_000) if r["state"] in ACTIVE]
         quota = {}
@@ -558,9 +565,11 @@ class Bridge:
                     for name, info in adapters.items() if not info["path"]]
         if not host_reason and "codex-cli" in used and adapters["codex-cli"]["path"] \
                 and not codex.get("logged_in", False):
-            problems.append(item("codex_logged_out", "codex is not logged in",
-                                 "run `codex login` yourself, or "
-                                 "`aok account-add <name> --provider openai`"))
+            known = codex.get("logged_in")
+            problems.append(item("codex_logged_out" if known is False else "codex_auth_unknown",
+                                 "no configured Codex account is logged in" if known is False else
+                                 "configured Codex account login status could not be verified",
+                                 "run `aok account-verify <name>` and follow the provider login flow"))
         if dirty:
             problems.append(item("protected_dirty",
                                  "protected files differ from HEAD and would be loaded as they "

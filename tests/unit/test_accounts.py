@@ -47,6 +47,7 @@ def test_config_validation():
 def test_resolution(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     root = tmp_path / "project"
+    root.mkdir(exist_ok=True)
     home = tmp_path / "isolated"
     cfg = BridgeConfig(accounts={"work": {"codex_home": "~/isolated"}}, default_account="work")
     assert resolve(cfg, root, "default") == Account("default", None)
@@ -59,7 +60,7 @@ def test_resolution(tmp_path, monkeypatch):
                 str(tmp_path / ".codex-accounts"), str(tmp_path / ".codex-accounts" / "x")):
         with pytest.raises(ValueError):
             resolve(BridgeConfig(accounts={"work": {"codex_home": bad}}), root, "work")
-    root.mkdir()
+    root.mkdir(exist_ok=True)
     (tmp_path / "link").symlink_to(root, target_is_directory=True)
     with pytest.raises(ValueError):
         resolve(BridgeConfig(accounts={"work": {"codex_home": str(tmp_path / "link")}}),
@@ -85,6 +86,7 @@ def test_discovery(tmp_path, monkeypatch, fake_codex):
         (profiles / f"{name}.json").write_text("SECRET-REFRESH")
     cfg = BridgeConfig(accounts={"z": {"codex_home": str(tmp_path / "empty")},
                                  "a": {"codex_home": str(logged)}}, default_account="a")
+    (tmp_path / "project").mkdir()
     result = discover(cfg, tmp_path / "project")
     assert result["default_account"] == "a"
     assert [a["name"] for a in result["accounts"]] == ["default", "a", "z"]
@@ -171,22 +173,24 @@ def test_status_unavailable(tmp_path, monkeypatch):
 # @pt.target bridge.cli._run, bridge.accounts.global_auth_fingerprint
 # @pt.method unit
 # @pt.legacy none (new kit)
-def test_login_guard(tmp_path, monkeypatch, capsys):
+def test_login_guard(tmp_path, monkeypatch, capsys, fake_codex):
     monkeypatch.setenv("HOME", str(tmp_path))
     root = tmp_path / "project"
+    root.mkdir(exist_ok=True)
     home = tmp_path / "isolated"
     cfg = BridgeConfig(accounts={"work": {"codex_home": str(home)}})
     monkeypatch.setattr(cli, "find_root", lambda: root)
     monkeypatch.setattr(cli, "load_config", lambda root: cfg)
     monkeypatch.setattr(cli.sys, "stdin", Mock(isatty=lambda: True))
     monkeypatch.setattr(cli.sys, "stdout", Mock(isatty=lambda: True))
-    monkeypatch.setattr(cli, "login_status", lambda cfg, acc: True)
+    monkeypatch.setattr(cli, "login_status", lambda cfg, acc, **kw: True)
     runner = Mock()
     monkeypatch.setattr(cli.subprocess, "run", runner)
     args = cli.argparse.Namespace(cmd="account-login", name="work", device_auth=True)
     assert asyncio.run(cli._run(args)) is True
     assert home.stat().st_mode & 0o777 == 0o700
-    assert runner.call_args.args[0] == ["codex", "login", "-c",
+    assert Path(runner.call_args.args[0][0]).name == "codex"
+    assert runner.call_args.args[0][1:] == ["login", "-c",
                                        'cli_auth_credentials_store="file"', "--device-auth"]
     assert runner.call_args.kwargs["env"]["CODEX_HOME"] == str(home.resolve())
     assert "stdin" not in runner.call_args.kwargs
@@ -219,7 +223,7 @@ def test_list_surfaces(tmp_path, repo, monkeypatch, capsys):
     monkeypatch.setattr(cli, "load_config", lambda root: cfg)
     b = Bridge(repo, cfg)
     monkeypatch.setattr(server, "bridge", lambda: b)
-    monkeypatch.setattr("bridge.service.shutil.which", lambda name: None)
+    monkeypatch.setattr("bridge.runtime.resolve_provider", lambda cfg, provider, root=None: None)
     expected = discover(cfg, repo)
     for account in expected["accounts"]:
         account.update(state="available", last_error=None, max_concurrency=1, source="project")
@@ -232,8 +236,8 @@ def test_list_surfaces(tmp_path, repo, monkeypatch, capsys):
     monkeypatch.setattr(cli.sys.stdout, "isatty", lambda: True)
     cli.main(["account-list", "--json"])
     assert json.loads(capsys.readouterr().out) == expected
-    monkeypatch.setattr("bridge.service.shutil.which",
-                        lambda name: "/bin/agy" if name == "agy" else None)
+    monkeypatch.setattr("bridge.runtime.resolve_provider",
+                        lambda cfg, provider, root=None: "/bin/agy" if provider == "google" else None)
     cli.main(["account-list"])
     out = capsys.readouterr().out
     assert "default" in out and "available" in out and "{" not in out
