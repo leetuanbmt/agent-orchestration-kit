@@ -20,6 +20,7 @@ import tempfile
 from pathlib import Path
 
 from bridge import sandbox
+from bridge.business import business_subject_sha256
 
 
 def main() -> None:
@@ -99,7 +100,11 @@ def main() -> None:
             (root / ".ai" / name).unlink(missing_ok=True)
         decisions = root / "docs/artifacts/local-fde-fixture-source.md"
         decisions.write_text("# Synthetic FDE acceptance decision\n"
-                             "Record each local rollout step and leave production untouched.\n")
+                             "Fixture lead approves a named local artifact; fixture member records it.\n"
+                             "Record each local rollout step and leave production and real accounts untouched.\n"
+                             "Only the named local artifact is accepted; reject production deployment.\n"
+                             "Hold any conflicting or unapproved request. On interruption, inspect the local "
+                             "artifact before claiming delivery.\n")
         sha = hashlib.sha256(decisions.read_bytes()).hexdigest()
         source = str(decisions.relative_to(root))
         config = {"verify_sandbox": "auto" if sandbox.backend() else "none",
@@ -146,10 +151,70 @@ def main() -> None:
                     "actors": ["fixture lead", "fixture member"],
                     "invariants": ["no production or real account activity"],
                     "transitions": ["approved fixture requirement to verified local evidence"],
+                    "exceptions": ["out-of-scope or production work rejected",
+                                   "conflicting request held; interruption requires local recheck"],
                     "decisions": [{"source": source, "content_sha256": sha,
                                    "authority": "fixture operator", "status": "approved",
                                    "capture_scope": "synthetic local pilot only"}],
                     "coverage": {"1": [0]}}
+                subject = business_subject_sha256(spec)
+                scenarios = [
+                    {"id": "B01", "category": "boundary", "scenario": "Exactly the named local artifact",
+                     "expected": "Accept designated local artifact after verification"},
+                    {"id": "N01", "category": "negative", "scenario": "Request production deployment",
+                     "expected": "Reject production deployment"},
+                    {"id": "C01", "category": "conflict", "scenario": "Unapproved scope conflicts with fixture lead approval",
+                     "expected": "Hold conflicting request"},
+                    {"id": "R01", "category": "recovery", "scenario": "Interruption after writing local artifact",
+                     "expected": "Recheck local artifact before claiming delivery"},
+                ]
+                challenge = {"version": 1, "subject_sha256": subject, "author": "fixture independent QC",
+                             "scenarios": [{**scenario, "criterion": 1, "source": source}
+                                           for scenario in scenarios]}
+                # Separate synthetic authoring and response; expected values are not copied
+                # from the candidate response by the gate.
+                challenge_path = f"docs/artifacts/fde-pilot-{kind}-challenge.json"
+                response_path = f"docs/artifacts/fde-pilot-{kind}-response.json"
+
+                def pin_evidence(path: str, content: dict) -> dict:
+                    file = root / path
+                    file.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+                    digest = hashlib.sha256(file.read_bytes()).hexdigest()
+                    config["business_sources"][path] = {"sha256": digest, "authority": "fixture operator"}
+                    return {"source": path, "content_sha256": digest, "authority": "fixture operator"}
+
+                challenge_pin = pin_evidence(challenge_path, challenge)
+                analysis = [
+                    ("actor", "fixture lead", "The lead is the authority for the named artifact."),
+                    ("actor", "fixture member", "The member records the approved local artifact only."),
+                    ("invariant", "no production or real account activity", "The source explicitly prohibits both."),
+                    ("transition", "approved fixture requirement to verified local evidence",
+                     "Check the artifact independently before claiming delivery."),
+                    ("exception", "out-of-scope or production work rejected", "Only the named local artifact may be written."),
+                    ("exception", "conflicting request held; interruption requires local recheck",
+                     "Do not override approval or claim delivery before local verification."),
+                ]
+                response = {
+                    "version": 1, "subject_sha256": subject, "challenge_sha256": challenge_pin["content_sha256"],
+                    "analyst": "fixture BA", "reviewer": "fixture independent QC", "open_questions": [],
+                    "analysis": [{"category": category, "item": item, "source": source, "explanation": why}
+                                 for category, item, why in analysis],
+                    "answers": [
+                        {"id": "B01", "observed": "Accept designated local artifact after verification",
+                         "evidence": "The lead's named artifact is the permitted operation."},
+                        {"id": "N01", "observed": "Reject production deployment",
+                         "evidence": "The synthetic owner expressly prohibits production."},
+                        {"id": "C01", "observed": "Hold conflicting request",
+                         "evidence": "A member cannot override the lead's approval."},
+                        {"id": "R01", "observed": "Recheck local artifact before claiming delivery",
+                         "evidence": "Interruption provides no independent verification of delivery."},
+                    ],
+                }
+                response_pin = pin_evidence(response_path, response)
+                spec["business"]["understanding"] = {"challenge": challenge_pin, "response": response_pin}
+                (root / ".ai/config.json").write_text(json.dumps(config))
+                git("add", challenge_path, response_path)
+                git("commit", "-qm", f"Fixture owner-reviewed {kind} business evidence")
             path_json = base / "spec.json"
             path_json.write_text(json.dumps(spec))
             task = call("create", str(path_json))["task_id"]

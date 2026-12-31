@@ -1,7 +1,6 @@
 """Zero-trust regression gates added by the model-agnostic optimization."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
@@ -117,21 +116,20 @@ def test_risk_routing_uses_one_cli_only_with_owner_approved_checkpoint(repo, fak
 
 
 def test_business_sources_and_criterion_mapping(repo, fake_codex):
-    path=repo/'decision.md'; path.write_text('Approve owner scope, no cross-tenant access\n'); digest=hashlib.sha256(path.read_bytes()).hexdigest()
-    b=make(repo,fake_codex,LEAN,business_sources={'decision.md':{'sha256':digest,'authority':'product-owner'}})
-    contract={'flow':'users','actors':['owner'],'invariants':['tenant isolation'],'transitions':['read own record'],'effects':[],
-              'decisions':[{'source':'decision.md','content_sha256':digest,'authority':'product-owner','status':'approved','capture_scope':'approved story revision'}],
-              'open_questions':[],'coverage':[{'criterion':1,'commands':[0]}]}
-    with pytest.raises(ValueError, match='business contract'):
-        run(b.create_task(spec(kind='feature')))
-    t=run(b.create_task(spec(kind='feature',business=contract)))['task_id']
-    path.write_text('superseded\n')
-    with pytest.raises(ValueError, match='content changed'):
-        run(b.execute_task(t,wait=True))
-    assert b.store.get(t)['state']==State.READY
-    contract['coverage']=[{'criterion':1,'commands':[99]}]
-    with pytest.raises(ValueError, match='acceptance criterion'):
-        run(b.create_task(spec(kind='feature',business=contract)))
+    from tests.business_fixture import authored_business_spec
+
+    task, approved, _, _ = authored_business_spec(repo, spec(kind="feature"))
+    b = make(repo, fake_codex, LEAN, business_sources=approved)
+    with pytest.raises(ValueError, match="business contract"):
+        run(b.create_task(spec(kind="feature")))
+    t = run(b.create_task(task))["task_id"]
+    (repo / "decision.md").write_text("superseded\n")
+    with pytest.raises(ValueError, match="content changed"):
+        run(b.execute_task(t, wait=True))
+    assert b.store.get(t)["state"] == State.READY
+    task["business"]["coverage"] = [{"criterion": 1, "commands": [99]}]
+    with pytest.raises(ValueError, match="acceptance criterion"):
+        run(b.create_task(task))
 
 
 def test_usage_unknown_not_zero():

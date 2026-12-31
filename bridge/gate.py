@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from .accounts import AccountLock, account_key, login_status
 from .executor import RunResult
 from .models import Actor
+from .business import business_evidence_paths
 from .orchestrator import AccountLimits, AgentConfig
 from .quota import BUDGET_PERIODS, effective_account_state, evaluate_limits, period_bounds, \
     run_cost
@@ -229,7 +230,7 @@ class AccountGate:
             return []
         root = self.bridge.root
         return [*rule_unsafe([*spec["allowed_paths"], *spec.get("excluded_paths", []),
-                              *cfg.protected_paths]),
+                              *cfg.protected_paths, *business_evidence_paths(spec)]),
                 *([str(root.resolve())] if root_rule_unsafe(root) else [])]
 
     def _ineligible(self, name: str, need: str, spec: dict[str, Any] | None) -> str | None:

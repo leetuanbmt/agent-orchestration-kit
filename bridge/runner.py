@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import ValidationError
 
 from .accounts import AccountLock, account_key
+from .business import business_evidence_paths
 from .orchestrator import account_owner
 from .executor import REVIEW_SCHEMA, RunRequest, RunResult, build_review_prompt, describe_event
 from .models import ACTIVE, READ_ONLY_INTENTS, Actor, ReviewDecision, State, leftover_failure, run_failure_state, \
@@ -47,10 +48,20 @@ class TaskRunner:
     def store(self) -> Store:
         return self.bridge.store
 
+    def _business_error(self, spec: dict[str, Any]) -> str | None:
+        if not spec.get("business"):
+            return None
+        try:
+            self.bridge._validate_business_sources(spec)
+        except (ValueError, OSError) as exc:
+            return "BUSINESS_UNDERSTANDING: " + redact(str(exc), 500)
+        return None
+
     async def _start(self, task_id: str, kind: str, prompt: str, session: str | None,
                      expect: set[State], wait: bool, actor: Actor) -> dict[str, Any]:
         b = self.bridge
         row = self.store.get(task_id)
+        b._validate_business_sources(row["spec"])
         if row["attempts"] >= b._max_attempts(row):
             row = self.store.transition(task_id, State.BLOCKED, Actor.BRIDGE,
                                         {"reason": "attempt budget exhausted"}, expect,
@@ -170,6 +181,16 @@ class TaskRunner:
             return b._stopping or self.store.get(task_id)["state"] == State.CANCELLED
 
         retries = 0
+        business_error = self._business_error(spec)
+        if business_error:
+            log_file.close()
+            b._settle_open(usage_id, 0.0, "actual")
+            verification = {"passed": False, "status": "BUSINESS_UNDERSTANDING_HOLD",
+                            "checks": [], "scope_violations": [], "reason": business_error}
+            self.store.finish_attempt(task_id, n, outcome="business_gate", verification=verification)
+            if self.store.get(task_id)["state"] in ACTIVE:
+                self.store.transition(task_id, State.BLOCKED, Actor.BRIDGE, verification, failure=business_error)
+            return
         with log_file as log:
             def on_line(stream: str, line: str) -> None:
                 _write_attempt_log_line(log, stream, line)
@@ -191,7 +212,7 @@ class TaskRunner:
                                if agent.adapter == "claude-cli" and spec.get("kind") not in READ_ONLY_INTENTS else None,
                                write_paths=spec["allowed_paths"],
                                deny_paths=[*spec.get("excluded_paths", []),
-                                           *b.cfg.protected_paths],
+                                           *b.cfg.protected_paths, *business_evidence_paths(spec)],
                                read_deny=b._account_homes(),
                                keep_fds=() if (lock_fd := lock.fileno()) is None else (lock_fd,)),
                     on_start=lambda pid: self.store.update(task_id, codex_pid=pid,
@@ -218,6 +239,9 @@ class TaskRunner:
                     self.store.log(task_id, Actor.BRIDGE, "retry", {"error": res.error,
                                                                      "n": retries})
                     await asyncio.sleep(b.cfg.retry_backoff_s)
+                    if business_error := self._business_error(spec):
+                        recorded = charged
+                        break
                     continue
                 break
 
@@ -232,6 +256,20 @@ class TaskRunner:
                       final=redact_obj(res.final) if res.final else {"raw": res.final_text[-3000:]},
                       usage=res.usage,
                       stderr_tail=res.stderr_tail, changes=changes)
+
+        # An authority revocation or evidence change must stop the task before any checks,
+        # regardless of the executor's success report or failure/retry outcome.
+        business_error = business_error or self._business_error(spec)
+        if business_error:
+            violations = self._scope(task_id, n, spec, changes)
+            record["verification"] = {"passed": False, "status": "BUSINESS_UNDERSTANDING_HOLD",
+                                      "checks": [], "scope_violations": violations,
+                                      "reason": business_error, **protected_after(b.root, violations)}
+            self.store.finish_attempt(task_id, n, **record)
+            if self.store.get(task_id)["state"] in ACTIVE:
+                self.store.transition(task_id, State.BLOCKED, Actor.BRIDGE, record["verification"],
+                                      failure=business_error, needs_human=1)
+            return
 
         # Verification-only ignored changes must gate when nobody reviews the evidence.
         enforce = "review" not in b.orch.workflow.stages
@@ -329,13 +367,20 @@ class TaskRunner:
                            if not any(f in v for v in violations)]
         if commands and final.get("index_changed") and not any("git index changed" in v for v in violations):
             violations.append("git index changed during task; restore staged content and reverify")
+        business_error = self._business_error(spec)
+        if business_error:
+            violations.append(business_error)
         # A deliberate review-only route is not a passing deterministic test; it waits for the client.
         review_only = not commands and "review" in b.orch.workflow.stages and not violations and not skipped
         passed, dst, failure = verdict(violations, checks, agent_status, stopped, used, max_att,
                                        require_checks=not review_only)
+        if business_error:
+            passed, dst, failure = False, State.BLOCKED, business_error
         record["verification"] = {"passed": passed and bool(checks),
                                   "contract_sha256": hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest(),
-                                  "status": "REVIEW_ONLY" if passed and review_only else ("VERIFIED" if passed else "FAILED"),
+                                  "status": ("BUSINESS_UNDERSTANDING_HOLD" if business_error else
+                                             "REVIEW_ONLY" if passed and review_only else
+                                             "VERIFIED" if passed else "FAILED"),
                                   "scope_violations": violations,
                                   "checks": checks, "agent_status": agent_status,
                                   **({"changed_by_verification": later} if later else {}),

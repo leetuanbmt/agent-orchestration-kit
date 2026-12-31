@@ -72,6 +72,7 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | Command | Description |
 |---|---|
 | `create <spec.json>` | Create a task from a JSON spec file |
+| `business-digest <draft-spec.json>` | Compute the unapproved subject digest for owner-pinned business evidence (read-only) |
 | `reconcile-effect <task_id> --outcome <unknown/not_applied/committed> --evidence <reference>` | Human-only CLI attestation for a declared effect; required before any safe resume. COMMITTED stays held for separate verification. |
 | `execute <id>` | Run a task |
 | `status <id> [--wait S]` | Task state, optionally waiting for a change |
@@ -81,7 +82,7 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | `review <id> --decision approve\|rework\|block --notes TEXT` | Review a task in `REVIEW` |
 | `resume <id> [--feedback TEXT]` | Continue a task; declared external effects require NOT_APPLIED and a fresh session |
 | `cancel <id> --reason TEXT` | Cancel a task in any state except DONE and CANCELLED (BLOCKED included) |
-| `plan "<objective>" [--context TEXT] [--external-effect DECLARATION.json]` | Run the planner agent; optional operation declaration must match exactly one planned task |
+| `plan "<objective>" [--context TEXT] [--kind KIND] [--external-effect DECLARATION.json]` | Run the read-only planner; declared material/read-only kind cannot be downgraded, and operation declaration must match exactly one planned task |
 | `run-workflow <W…>` / `workflow-status <W…>` | Drive a workflow / read its state |
 
 For FDE and lead workflows see [FDE and engineering leadership](fde-leadership.md).
@@ -169,7 +170,7 @@ so this applies to every clone".
 
 ### Evidence contracts and review-only tasks
 
-The `create` JSON (also `bridge_create_task`) accepts `kind` and `business`. The latter contains owner-pinned decisions (`source`, `content_sha256`, `authority`, `status`, `capture_scope`, `supersedes`), `flow`, `actors`, `invariants`, `transitions`, `effects`, `open_questions`, and `coverage` rows (`criterion` is one-based, `commands` are zero-based). The owner configures `business_sources`. A missing/changed source or unresolved decision holds dependent work. `result` exposes a compact verified manifest digest; `REVIEW_ONLY` is not a test PASS and requires a human to close. Old unbound reviews must be reverified.
+The `create` JSON (also `bridge_create_task`) accepts `kind` and `business`. The latter contains owner-pinned decisions (`source`, `content_sha256`, `authority`, `status`, `capture_scope`, `supersedes`), `flow`, `actors`, `invariants`, `transitions`, `effects`, `open_questions`, and `coverage` rows (`criterion` is one-based, `commands` are zero-based). The owner configures `business_sources`. Business-impact design or editing also needs the independently owner-approved challenge/response evidence and explicit exceptions. Use `aok business-digest draft-task.json` to bind the subject before owner approval. A missing/changed source, evidence, subject, or unresolved decision refuses dependent work. For workflow plans, supply `aok plan '<objective>' --kind feature` (or another actual kind) to prevent the planner downgrading declared material or read-only intent. See [Business Understanding Gate](harness/business-understanding.md) for schema, escape boundaries and legacy task migration. `result` exposes a compact verified manifest digest; `REVIEW_ONLY` is not a test PASS and requires a human to close. Old unbound reviews must be reverified.
 
 ## Provider runtime lifecycle
 

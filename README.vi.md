@@ -212,7 +212,7 @@ làm việc tương tự từ thư mục checkout. Khi đó `.mcp.json` chạy
 
 ## Cổng evidence model-agnostic
 
-Runtime giữ một nguồn trạng thái task duy nhất cho CLI/MCP. Task rủi ro thấp có thể dùng `workflow.review_policy: risk_based` với lệnh `trusted_verification` do owner duyệt để bỏ review LLM mà không bỏ kiểm tra máy. Task tác động nghiệp vụ khai báo `kind` và `business` có nguồn; kiểm chứng snapshot nguồn do owner duyệt, thẩm quyền, độ phủ và câu hỏi chưa chốt. Task chỉ có test không thể đóng khi thiếu check; review-only chờ người duyệt. Contract và manifest input được kiểm lại trước khi duyệt; attempt cũ chưa ràng buộc bằng chứng phải verify lại. Khả năng native và tương đương giữa model vẫn cần pilot trên host thật.
+Runtime giữ một nguồn trạng thái task duy nhất cho CLI/MCP. Task rủi ro thấp có thể dùng `workflow.review_policy: risk_based` với lệnh `trusted_verification` do owner duyệt để bỏ review LLM mà không bỏ kiểm tra máy. Task tác động nghiệp vụ phải khai báo đúng `kind` và `business` có nguồn. [Business Understanding Gate](docs/harness/business-understanding.md) yêu cầu challenge và response được owner duyệt riêng trước khi thiết kế/implement. Bộ [engineering artifact templates](.claude/skills/agent-orchestration/references/engineering-artifacts/README.md) có User Stories/Detail Design cho BA, Module/Task Plan cho DEV, TestCase cho QC và các vai trò khác. Gate kiểm tra tính toàn vẹn bằng chứng, không tự chứng minh AI hiểu ngữ nghĩa nghiệp vụ. Task chỉ có test không thể đóng khi thiếu check; review-only chờ người duyệt. Contract và manifest input được kiểm lại trước khi duyệt; attempt cũ chưa ràng buộc bằng chứng phải verify lại. Khả năng native và tương đương giữa model vẫn cần pilot trên host thật.
 
 ## Bắt đầu nhanh
 

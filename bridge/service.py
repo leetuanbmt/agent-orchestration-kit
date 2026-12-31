@@ -15,7 +15,7 @@ import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import yaml
 from pydantic import ValidationError
@@ -25,11 +25,12 @@ from . import platforms
 from .accounts import Account, AccountLock, account_key, credential_check, discover, \
     load_registry, login_status, resolve, resolve_profile
 from .config import AI_DIR, CONFIG_FILE, BridgeConfig, ensure_ai_dir, find_root, load_config, state_dir
+from .business import validate_business
 from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, RunResult, \
     build_plan_prompt, build_prompt, build_rework_prompt, kill_stale
 from .gate import LIMIT_REPORT_TTL_S as LIMIT_REPORT_TTL_S
 from .gate import AccountGate
-from .models import ACTIVE, TERMINAL, READ_ONLY_INTENTS, Actor, BusinessContract, ExternalEffect, ReviewDecision, State, TaskSpec, TransitionError, \
+from .models import ACTIVE, TERMINAL, BUSINESS_IMPACT_INTENTS, READ_ONLY_INTENTS, Actor, ExternalEffect, ReviewDecision, State, TaskKind, TaskSpec, TransitionError, \
     leftover_failure
 from .orchestrator import ADAPTER_PROVIDERS, MANAGED_FILE, ORCHESTRATOR_FILE, PROVIDERS, \
     AgentConfig, OrchestratorConfig, account_owner, deprecated
@@ -41,7 +42,7 @@ from .review import EvidenceError, manifest, manifest_delta, current_head, diff,
 from .runner import _write_attempt_log_line as _write_attempt_log_line
 from .sandbox import describe as describe_sandbox
 from .runner import TaskRunner
-from .security import guard_matches, hook_settings_error, matches, PathError, process_started, redact, runner_alive, validate_pattern
+from .security import hook_settings_error, matches, PathError, process_started, redact, runner_alive, validate_pattern
 from .state import ConflictError, LimitExceeded, Store, overview
 
 REBINDABLE = {State.READY, State.REWORK, State.FAILED, State.PAUSED}
@@ -720,23 +721,12 @@ class Bridge:
         return None, None
 
     def _validate_business_sources(self, spec: TaskSpec | dict) -> None:
-        """Verify declared decisions against the protected, owner-managed local source pins."""
+        """Read the owner pins on every material boundary, including revocation during a run."""
         business = spec.business if isinstance(spec, TaskSpec) else spec.get("business")
-        if business is None:
-            return
-        contract = BusinessContract.model_validate(business)
-        for decision in contract.decisions:
-            approved = self.cfg.business_sources.get(decision.source)
-            if approved is None or approved.sha256 != decision.content_sha256 or approved.authority != decision.authority:
-                raise ValueError(f"business source is not owner-approved: {decision.source}")
-            relative = Path(decision.source)
-            if relative.is_absolute() or ".." in relative.parts or guard_matches(decision.source, self.cfg.protected_paths):
-                raise ValueError("business source must be an approved non-protected project file")
-            path = self.root / relative
-            if path.is_symlink() or not path.resolve().is_relative_to(self.root.resolve()) or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
-                raise ValueError(f"business source unavailable: {decision.source}")
-            if hashlib.sha256(path.read_bytes()).hexdigest() != approved.sha256:
-                raise ValueError(f"business source content changed: {decision.source}; refresh approval")
+        # A live workflow freezes its routing settings; do not let a cached approval hide
+        # an on-disk revocation. Injected config is the explicit authority in local API/tests.
+        current = load_config(self.root) if business is not None and self._config_print is not None else None
+        validate_business(self.root, self.cfg, spec, current)
 
     def _prepare(self, spec: dict[str, Any]) -> tuple[TaskSpec, str | None, str | None]:
         s = TaskSpec.model_validate(spec)
@@ -1118,12 +1108,15 @@ class Bridge:
     # ---- workflows -------------------------------------------------------------------------
 
     async def plan(self, objective: str, context: str = "", wait: bool = False, *,
-                   external_effect: ExternalEffect | dict[str, Any] | None = None) -> dict[str, Any]:
-        """Run the planner agent; its tasks become a workflow (state PLANNING -> READY)."""
+                   external_effect: ExternalEffect | dict[str, Any] | None = None,
+                   kind: TaskKind | None = None) -> dict[str, Any]:
+        """Read-only split into tasks; declared material intent cannot be weakened by a planner."""
         platforms.require_execution_host()
         if "plan" not in self.orch.workflow.stages:
             raise ValueError("the workflow has no plan stage; create tasks with "
                              "bridge_create_task")
+        if kind is not None and kind not in get_args(TaskKind):
+            raise ValueError("invalid declared plan kind")
         declared = ExternalEffect.model_validate(external_effect) if external_effect is not None else None
         if declared and (owner := self.store.effect_owner(declared.operation_key)):
             raise TransitionError(f"external operation key already belongs to {owner}; reconcile that task")
@@ -1132,7 +1125,7 @@ class Bridge:
             raise ValueError("the planner is the MCP client: split the work yourself and call "
                              "bridge_create_task")
         wid = self.store.create_workflow(objective, name, "PLANNING")["id"]
-        coro = self._plan(wid, name, objective, context, declared)
+        coro = self._plan(wid, name, objective, context, declared, kind)
         if wait:
             await coro
         else:
@@ -1140,11 +1133,12 @@ class Bridge:
         return self._workflow(wid)
 
     async def _plan(self, wid: str, name: str, objective: str, context: str,
-                    external_effect: ExternalEffect | None = None) -> None:
+                    external_effect: ExternalEffect | None = None,
+                    kind: TaskKind | None = None) -> None:
         try:
             prompt = build_plan_prompt(objective, context, self.cfg.protected_paths,
                                        {path: value.model_dump() for path, value in self.cfg.business_sources.items()},
-                                       external_effect.model_dump() if external_effect else None)
+                                       external_effect.model_dump() if external_effect else None, kind)
             try:
                 res = await self._consult(
                     name, prompt, PLAN_SCHEMA, None, lambda: self._stopping,
@@ -1167,7 +1161,15 @@ class Bridge:
                 if any(not isinstance(d, int) or not 0 <= d < i for d in deps):
                     raise ValueError(f"task {i}: depends_on must list earlier task indices")
                 prepared.append((self._prepare({**task, "depends_on": []}), deps))
-            effects = [s.external_effect for (s, _, _), _ in prepared if s.external_effect is not None]
+            specs = [s for (s, _, _), _ in prepared]
+            if kind in BUSINESS_IMPACT_INTENTS and (
+                    not any(s.kind == kind for s in specs) or
+                    any(s.business is None for s in specs if s.kind not in READ_ONLY_INTENTS)):
+                raise ValueError("planner cannot downgrade declared business intent; all editing tasks "
+                                 "require approved business understanding and at least one must retain the declared kind")
+            if kind in READ_ONLY_INTENTS and any(s.kind not in READ_ONLY_INTENTS for s in specs):
+                raise ValueError("planner cannot introduce editing tasks into declared read-only intent")
+            effects = [s.external_effect for s in specs if s.external_effect is not None]
             expected = [external_effect] if external_effect is not None else []
             if effects != expected:
                 raise ValueError("planner external_effect must exactly match the single caller declaration; "
