@@ -81,6 +81,14 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
                f" · tries {tries}/{result['max_attempts']}"
                f" · risk {result['spec'].get('risk_level', 'normal')}\n\n", style="dim")
     out.append(result["spec"]["objective"] + "\n")
+    kind = result.get("kind") or result["spec"].get("kind", "routine")
+    if kind != "routine":
+        out.append(f"Intent: {kind.replace('_', ' ')}\n", style="dim")
+    if member := result.get("member"):
+        out.append(f"Responsible member (local label): {member}\n", style="bold")
+    if handoffs := result.get("handoffs"):
+        last = handoffs[-1]
+        out.append(f"Latest handoff: {last.get('reason', '')}\n", style="dim")
     if result["spec"].get("acceptance_criteria"):
         out.append("\nAcceptance criteria\n", style="bold")
         for criterion in result["spec"]["acceptance_criteria"]:

@@ -250,7 +250,7 @@ class Store:
                 pass
         # Databases from older versions (and every new one: SCHEMA predates these columns).
         self._add_columns(self.db, "tasks", {c: "TEXT" for c in (
-            "account", "agent", "workflow_id", "codex_started", "runner_started")})
+            "account", "agent", "workflow_id", "codex_started", "runner_started", "member")})
         self._add_columns(self.db, "workflows", {"runner_pid": "INTEGER", "runner_started": "TEXT",
                                                      "agent_pid": "INTEGER", "agent_started": "TEXT"})
         self._add_columns(self.db, "attempts", {"review": "TEXT", "baseline": "TEXT"})
@@ -715,6 +715,32 @@ class Store:
                           (State.READY, time.time(), r["id"]))
                 self._event(c, r["id"], Actor.BRIDGE, "transition", State.BACKLOG, State.READY,
                             {"reason": "dependencies done"})
+
+    def assign_member(self, tid: str, member: str | None, reason: str) -> dict[str, Any]:
+        if member is not None:
+            member = member.strip()
+            if not member or len(member) > 100 or not member.isprintable() or redact(member) != member:
+                raise ValueError("member must be a non-sensitive printable local label (1–100 characters)")
+        reason = reason.strip()
+        if not reason or len(reason) > 1000:
+            raise ValueError("handoff reason must have 1–1000 characters")
+        with self.tx() as c:
+            row = _row(c.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone())
+            if row is None:
+                raise NotFound(f"unknown task: {tid}")
+            if row["state"] in TERMINAL:
+                raise TransitionError(f"{tid}: cannot assign a terminal task")
+            c.execute("UPDATE tasks SET member=?, updated_at=? WHERE id=?", (member, time.time(), tid))
+            self._event(c, tid, Actor.HUMAN, "member_handoff", detail={
+                "from": row.get("member"), "to": member, "reason": reason,
+                "identity": "local_label_not_authenticated",
+            })
+            return _row(c.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()) or {}
+
+    def handoffs(self, tid: str) -> list[dict[str, Any]]:
+        rows = self.db.execute("SELECT ts, actor, detail FROM events WHERE task_id=? AND kind='member_handoff' "
+                               "ORDER BY id DESC LIMIT 200", (tid,)).fetchall()
+        return [{"ts": r["ts"], "actor": r["actor"], **json.loads(r["detail"])} for r in reversed(rows)]
 
     def update(self, tid: str, **fields: Any) -> None:
         with self.tx() as c:

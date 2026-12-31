@@ -131,7 +131,8 @@ def verdict(violations: list[str], checks: list[dict], agent_status: str, stoppe
 
 
 Text = Annotated[str, Field(min_length=1, max_length=1000)]
-TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "refactor", "migration", "review", "security", "ui", "testing", "docs"]
+TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "refactor", "migration", "review", "security", "ui", "testing", "docs", "incident", "release_readiness"]
+READ_ONLY_INTENTS = frozenset({"review", "incident", "release_readiness"})
 
 
 class BusinessDecision(BaseModel):
@@ -197,8 +198,10 @@ class TaskSpec(BaseModel):
 
     def apply_risk_floor(self) -> None:
         """Never downgrade material impact just because a planner declared low risk."""
-        material = re.compile(r"\b(?:auth(?:entication|orization)?|permission|tenant|payments?|financial|credential|migration|production|deployment|privacy|security|trade|trading)\b", re.I)
-        if self.kind in {"security", "migration"} or material.search(self.objective + " " + " ".join(self.allowed_paths)):
+        material = re.compile(r"(?<![a-z0-9])(?:auth(?:entication|orization)?|permissions?|tenants?|payments?|financial|credentials?|migration|production|deploy(?:ment)?|privacy|security|trade|trading|incident|rollback)(?![a-z0-9])", re.I)
+        impact = " ".join([self.objective, self.context, self.scope, *self.allowed_paths,
+                           *self.acceptance_criteria, *self.excluded_paths])
+        if self.kind in {"security", "migration", "incident", "release_readiness", "review"} or material.search(impact):
             self.risk_level = "high"
         elif self.business is not None and self.risk_level == "low":
             self.risk_level = "medium"

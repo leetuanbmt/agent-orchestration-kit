@@ -29,7 +29,7 @@ from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, Run
     build_plan_prompt, build_prompt, build_rework_prompt, kill_stale
 from .gate import LIMIT_REPORT_TTL_S as LIMIT_REPORT_TTL_S
 from .gate import AccountGate
-from .models import ACTIVE, TERMINAL, Actor, BusinessContract, ReviewDecision, State, TaskSpec, TransitionError, \
+from .models import ACTIVE, TERMINAL, READ_ONLY_INTENTS, Actor, BusinessContract, ReviewDecision, State, TaskSpec, TransitionError, \
     leftover_failure
 from .orchestrator import ADAPTER_PROVIDERS, MANAGED_FILE, ORCHESTRATOR_FILE, PROVIDERS, \
     AgentConfig, OrchestratorConfig, account_owner, deprecated
@@ -216,6 +216,8 @@ class Bridge:
             "agent": self._agent_of(row),
             "account": row["account"] or ("default" if self.legacy else None),
             "workflow_id": row["workflow_id"],
+            "member": row.get("member"),
+            "kind": spec.get("kind", "routine"),
             "state": row["state"],
             "runner_alive": (row["runner_pid"] == os.getpid() or self._runner_alive(row))
             if row["state"] in {State.RUNNING, State.VERIFYING} else None,
@@ -446,6 +448,11 @@ class Bridge:
                                      key=account_key(account))
         return self.store.account_state(account.name, key=account_key(account))
 
+    def assign_member(self, task_id: str, member: str | None, reason: str) -> dict[str, Any]:
+        """Local human responsibility label, not a provider or authenticated identity."""
+        platforms.require_execution_host()
+        return self._summary(self.store.assign_member(task_id, member, reason))
+
     def reassign_account(self, task_id: str, target: str) -> dict[str, Any]:
         """Human move of a task to another agent (or to the first executor on an account)."""
         platforms.require_execution_host()
@@ -459,8 +466,9 @@ class Bridge:
     def _rebind(self, task_id: str, name: str, actor: Actor, event_kind: str,
                 detail: dict[str, Any]) -> dict[str, Any]:
         agent = self.orch.agent(name)
-        if not agent.enabled or not agent.can("write"):
-            raise ValueError(f"agent {name} cannot execute tasks")
+        need = "read" if self.store.get(task_id)["spec"].get("kind") in READ_ONLY_INTENTS else "write"
+        if not agent.enabled or agent.adapter == "client" or not agent.can(need):
+            raise ValueError(f"agent {name} cannot execute tasks requiring {need}")
         new = self._account(agent.account or "")
 
         def change(row: dict[str, Any]) -> tuple[str, str, TaskSpec, dict[str, Any]]:
@@ -688,8 +696,9 @@ class Bridge:
         """(agent, account) a new task is pinned to; (None, None) = routed at first run."""
         if s.agent is not None:
             agent = self.orch.agent(s.agent)
-            if not agent.enabled or not agent.can("write"):
-                raise ValueError(f"agent {s.agent} cannot execute tasks")
+            need = "read" if s.kind in READ_ONLY_INTENTS else "write"
+            if not agent.enabled or agent.adapter == "client" or not agent.can(need):
+                raise ValueError(f"agent {s.agent} cannot execute tasks requiring {need}")
             if s.account is not None and s.account != agent.account:
                 raise ValueError(f"agent {s.agent} uses account {agent.account}, not {s.account}")
             return s.agent, agent.account
@@ -728,7 +737,12 @@ class Bridge:
 
     def _prepare(self, spec: dict[str, Any]) -> tuple[TaskSpec, str | None, str | None]:
         s = TaskSpec.model_validate(spec)
-        s.sandbox = s.sandbox or self.cfg.sandbox
+        if s.kind in READ_ONLY_INTENTS:
+            if s.sandbox == "workspace-write":
+                raise ValueError(f"{s.kind} is read-only; create a separate implementation task")
+            s.sandbox = "read-only"
+        else:
+            s.sandbox = s.sandbox or self.cfg.sandbox
         agent, account = self._bind(s)
         try:
             s.allowed_paths = [validate_pattern(p, self.root, self.cfg.protected_paths)
@@ -1069,6 +1083,7 @@ class Bridge:
             "attempts": attempts,
             "reviews": [e["detail"] for e in self.store.events(task_id, 200)
                         if e["kind"] == "review"],
+            "handoffs": self.store.handoffs(task_id),
         }
 
     async def count_tasks(self, state: str | None = None) -> int:
@@ -1398,6 +1413,7 @@ def project_tasks(state: str | None = None, limit: int = 10,
                          "counts": data["counts"],
                          "tasks": [{"task_id": t["id"], "state": t["state"],
                                     "agent": t.get("agent") or t.get("account"),
+                                    "member": t.get("member"),
                                     "objective": (t.get("spec") or {}).get("objective", ""),
                                     "updated_at": t["updated_at"]} for t in data["tasks"]]})
     projects.sort(key=lambda p: max((t["updated_at"] for t in p["tasks"]), default=0),

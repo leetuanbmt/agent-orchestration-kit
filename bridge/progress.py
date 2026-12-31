@@ -213,7 +213,8 @@ def _tasks(data):
                 "exception": exception_of(row["state"], bool(row.get("needs_human")), failure),
                 "needs_human": bool(row.get("needs_human")), "failure": failure,
                 "updated_at": row.get("updated_at", 0), "agent": row.get("agent"),
-                "account": row.get("account"), "workflow_id": row.get("workflow_id")}
+                "account": row.get("account"), "workflow_id": row.get("workflow_id"),
+                "member": _text(row.get("member")) or None, "kind": spec.get("kind", "routine")}
         task["command"] = _command(tid, task["state"], task["needs_human"])
         if (task["state"] in {"RUNNING", "VERIFYING"}
                 and row.get("runner_pid") != os.getpid()
@@ -707,7 +708,7 @@ def task_detail(pid: str, tid: str, roots: list[str] | None = None) -> dict | No
             reviews.append({"decision": detail.get("decision"), "notes": _text(detail.get("notes")),
                             "actor": event.get("actor"), "ts": event.get("ts")})
     return {**{k: task[k] for k in ("task_id", "objective", "state", "stage", "exception", "needs_human",
-                                  "agent", "account", "command", "failure")},
+                                  "agent", "account", "member", "kind", "command", "failure")},
             "risk_level": spec.get("risk_level"), "attempts_used": row.get("attempts", 0),
             "max_attempts": spec.get("max_attempts") or 3,
             "attempts": [{k: a.get(k) for k in ("n", "kind", "outcome", "started_at", "ended_at", "exit_code")}

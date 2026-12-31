@@ -52,7 +52,7 @@ def _server_entry() -> dict[str, Any]:
 
 
 # Commands a person reads: a table in a terminal, JSON with --json or through a pipe.
-VIEWS = {"doctor": "doctor_view", "account-list": "accounts_view", "health": "health_view", "agents": "agents_view",
+VIEWS = {"branch-review": "branch_review_view", "doctor": "doctor_view", "account-list": "accounts_view", "health": "health_view", "agents": "agents_view",
          "list": "tasks_view", "tasks": "projects_view", "usage": "usage_view",
          "config-check": "config_view", "config-migrate": "migrate_view",
          "project-account-add": "account_added_view", "config-set": "config_change_view",
@@ -935,10 +935,19 @@ async def _run(args: argparse.Namespace) -> Any:
         if args.integration_cmd == "list":
             return describe_integrations()
         return export_integration(args.host, args.output, project=args.project, mode=args.format)
-    if args.cmd in RUN_CMDS | {"create", "review", "approve", "cancel", "reassign",
+    if args.cmd in RUN_CMDS | {"create", "review", "approve", "cancel", "reassign", "assign-member",
                                "account-clear", "account-login", "account-use", "account-set-token",
                                "account-add", "account-remove", "project-account-remove"}:
         platforms.require_execution_host()
+    if args.cmd == "branch-review":
+        from .lead import branch_review, review_protected_paths, review_root
+        root = review_root(Path(os.environ.get("BRIDGE_PROJECT_ROOT") or os.getcwd()))
+        return branch_review(root, args.base, args.head, review_protected_paths(root),
+                             expected_digest=args.expect_digest)
+    if args.cmd == "assign-member":
+        if not _human_confirm(args.task_id):
+            raise SystemExit(2)
+        return Bridge().assign_member(args.task_id, args.member, args.reason)
     if args.cmd == "serve":
         from .server import _serve
         # Cancelling the server runs its shutdown, which stops and parks every run it owns.
@@ -1415,6 +1424,16 @@ def main(argv: list[str] | None = None) -> None:
     reass = sub.add_parser("reassign", help="HUMAN ONLY: move a task to another agent or account")
     reass.add_argument("task_id")
     reass.add_argument("agent")
+    assign = sub.add_parser("assign-member", help="HUMAN ONLY: label local member responsibility (not access control)")
+    assign.add_argument("task_id")
+    target = assign.add_mutually_exclusive_group(required=True)
+    target.add_argument("--member")
+    target.add_argument("--clear", action="store_true")
+    assign.add_argument("--reason", required=True)
+    branch_review = sub.add_parser("branch-review", help="read-only committed diff evidence for lead review")
+    branch_review.add_argument("--base", required=True, help="explicit base ref or commit")
+    branch_review.add_argument("--head", required=True, help="explicit head ref or commit")
+    branch_review.add_argument("--expect-digest", help="fail if evidence no longer matches prior digest")
     for name in VIEWS:
         sub.choices[name].add_argument("--json", action="store_true",
                                        help="print the data as JSON")
@@ -1469,6 +1488,8 @@ def main(argv: list[str] | None = None) -> None:
             if args.cmd == "list" and len(out) < args.task_total:
                 from .render import task_list_notice
                 print(task_list_notice(len(out), args.task_total), file=sys.stderr)
+    if args.cmd == "branch-review" and out["status"] == "BLOCKED":
+        raise SystemExit(1)
     if args.cmd == "storage" and any(e["status"] in ("failed", "corrupt", "changed")
                                      for e in out.get("sources", []) + out.get("entries", [])):
         raise SystemExit(1)
