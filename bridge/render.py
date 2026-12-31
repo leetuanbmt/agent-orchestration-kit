@@ -493,4 +493,4 @@ def doctor_view(data: dict[str, Any]) -> Group:
     summary.append(f"{authenticated}/{len(data['runtimes'])} providers authenticated (optional)\n", style="dim")
     summary.append("Optional tools are not required; detected ≠ verified.\n"
                    "Next: aok provider list · aok provider auth <provider> · aok health", style="dim")
-    return Group(Panel(table, title="aok doctor", title_align="left"), summary)
+    return Group(Panel(table, title="aok doctor", title_align="left", width=88), summary)

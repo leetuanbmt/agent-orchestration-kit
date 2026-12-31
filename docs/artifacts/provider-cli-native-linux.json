@@ -1,0 +1,68 @@
+[
+  {
+    "command": [
+      "provider",
+      "install",
+      "codex",
+      "--version",
+      "0.180.0"
+    ],
+    "exit_code": 0,
+    "result": {
+      "provider": "openai",
+      "version": "rust-v0.180.0",
+      "asset": "codex-package-x86_64-unknown-linux-musl.tar.gz",
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-package-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "2cb8bcc392ab7d5a18e767bbd7350fbd88d499ada25d6ba7baaf33dc10b70cb2",
+      "size": 199672769,
+      "source": "https://github.com/openai/codex/releases/tag/rust-v0.180.0",
+      "binary": "bin/codex",
+      "binary_sha256": "046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b",
+      "installed_version": "0.180.0",
+      "path": "$AOK_STATE/runtime/openai/rust-v0.180.0/bin/codex",
+      "authentication": "NOT_CHECKED",
+      "native_execution": "NOT_VERIFIED"
+    }
+  },
+  {
+    "command": [
+      "provider",
+      "use",
+      "codex",
+      "rust-v0.180.0"
+    ],
+    "exit_code": 0,
+    "result": {
+      "provider": "openai",
+      "version": "rust-v0.180.0",
+      "path": "$AOK_STATE/runtime/openai/rust-v0.180.0/bin/codex",
+      "authentication": "NOT_CHECKED",
+      "native_execution": "NOT_VERIFIED"
+    }
+  },
+  {
+    "command": [
+      "provider",
+      "health",
+      "codex",
+      "--json"
+    ],
+    "exit_code": 0,
+    "result": [
+      {
+        "provider": "openai",
+        "command": "codex",
+        "label": "OpenAI Codex",
+        "adapter": "codex-cli",
+        "executable": "$AOK_STATE/runtime/openai/rust-v0.180.0/bin/codex",
+        "source": "managed",
+        "managed_install_supported": true,
+        "install_url": "https://github.com/openai/codex#quickstart",
+        "auth_url": "https://developers.openai.com/codex/auth",
+        "auth_status": "NOT_AUTHENTICATED",
+        "error": null,
+        "account": "global"
+      }
+    ]
+  }
+]

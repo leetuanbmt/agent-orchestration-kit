@@ -4,19 +4,21 @@ Run it with the Python of an installed aok, so the installed build is what gets 
 
     "$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images
 
-Everything happens under /tmp/agent-bridge-demo: a fresh HOME, the kit's fake agent CLIs as
+Everything happens under a fresh private temporary directory: a fresh HOME, the kit's fake agent CLIs as
 the only agents on PATH and an invented project, accounts and tasks. Nothing from the machine
 running it (real logins, switcher profiles, user paths) can appear in the images.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -67,15 +69,21 @@ def sh(*argv: str, **env: str) -> str:
 
 
 def setup() -> None:
-    shutil.rmtree(DEMO, ignore_errors=True)
-    BIN.mkdir(parents=True)
+    # Refuse to overwrite another demo or reuse a real HOME.
+    BIN.mkdir(parents=True, exist_ok=False)
     for name in ("codex", "claude", "agy", "opencode"):  # fakes copied: no kit path in images
         shutil.copy2(KIT / "tests" / "fakes" / name, BIN / name)
-    os.environ.update(HOME=str(HOME), PATH=f"{BIN}:/usr/bin:/bin", FAKE_CODEX_DIR=str(DEMO / "fake"),
+    # No ambient provider/CI credentials, real logins, or user project config.
+    # Keep the installed Python and system Git, not arbitrary PATH agents.
+    os.environ.clear()
+    os.environ.update(HOME=str(HOME), USERPROFILE=str(HOME),
+                      AGENT_BRIDGE_HOME=str(HOME / ".agent-bridge"),
+                      PATH=f"{BIN}:{Path(sys.executable).parent}:/usr/bin:/bin:/usr/local/bin",
+                      FAKE_CODEX_DIR=str(DEMO / "fake"), FAKE_CLAUDE_DIR=str(DEMO / "fake-claude"),
                       FAKE_AGY_DIR=str(DEMO / "fake-agy"), FAKE_OPENCODE_DIR=str(DEMO / "fake-oc"),
-                      COLUMNS=str(SIZE[0]))
-    for var in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "BRIDGE_PROJECT_ROOT"):
-        os.environ.pop(var, None)
+                      COLUMNS=str(SIZE[0]), LANG="C.UTF-8", TERM="xterm-256color")
+    for name in ("fake", "fake-claude", "fake-agy", "fake-oc"):
+        (DEMO / name).mkdir()
     homes = HOME / ".agent-bridge" / "homes"
     for name, used in (("work", (38, 12)), ("personal", (91, 64))):
         (homes / name / "sessions").mkdir(parents=True)
@@ -95,6 +103,14 @@ def setup() -> None:
     subprocess.run(["git", "init", "-q", str(ROOT)], check=True)
     sh("aok", "init", ".")
     (ROOT / ".ai" / "orchestrator.yaml").write_text(CONFIG)
+    # Restricted CI/demo hosts can lack Landlock/Seatbelt. Only this disposable
+    # fixture opts out; never use it as evidence of sandbox confinement.
+    from bridge import sandbox
+    if sandbox.backend() is None:
+        cfg_path = ROOT / ".ai" / "config.json"
+        cfg = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
+        cfg["verify_sandbox"] = "none"
+        cfg_path.write_text(json.dumps(cfg))
     subprocess.run(["git", "-C", str(ROOT), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(ROOT), "-c", "user.name=demo", "-c",
                     "user.email=demo@example.com", "commit", "-qm", "init"], check=True)
@@ -152,21 +168,66 @@ def shoot_cli(out: Path) -> None:
 
     from bridge import render
     for name, argv, view in (("cli-list", ["list"], render.tasks_view),
-                             ("cli-accounts", ["account-list"], render.accounts_view)):
-        console = Console(record=True, width=SIZE[0], file=open(os.devnull, "w"))
+                             ("cli-accounts", ["account-list"], render.accounts_view),
+                             ("cli-doctor", ["doctor"], render.doctor_view),
+                             ("cli-provider", ["provider", "list"], render.provider_view),
+                             ("cli-provider-health", ["provider", "health"], render.provider_view)):
+        console = Console(record=True, width=88 if name.startswith(("cli-doctor", "cli-provider"))
+                          else SIZE[0], file=open(os.devnull, "w"))
         console.print(f"$ aok {' '.join(argv)}", style="bold")
         # The installed CLI prints JSON through a pipe; the terminal view of that same JSON.
         console.print(view(json.loads(sh("aok", *argv, "--json"))))
         console.save_svg(str(out / f"{name}.svg"), title=f"aok {' '.join(argv)}")
 
 
+def shoot_web(out: Path, node: str, browser_env: dict[str, str]) -> None:
+    proc = subprocess.Popen([AGENT_BRIDGE, "web", "--port", "0"], cwd=ROOT,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        assert proc.stdout is not None
+        line = proc.stdout.readline().strip()
+        if not line.startswith("aok web: http://127.0.0.1:"):
+            raise RuntimeError("demo Web server could not start: " + line)
+        subprocess.run([node, str(KIT / "scripts" / "screenshots_web.cjs"),
+                        line.split("web: ", 1)[1], str(out)],
+                       env={**os.environ, **browser_env}, check=True, timeout=90)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        if proc.stdout:
+            proc.stdout.close()
+        if proc.stderr:
+            proc.stderr.close()
+
+
 def main() -> None:
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/images").resolve()
+    global DEMO, HOME, BIN, ROOT, CONFIG
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", default="docs/images")
+    parser.add_argument("--web", action="store_true", help="also capture actual Chromium dashboard")
+    args = parser.parse_args()
+    out = Path(args.output).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    setup()
-    run_tasks()
-    asyncio.run(shoot_dashboard(out))
-    shoot_cli(out)
+    node = shutil.which("node")
+    browser_env = {k: v for k, v in os.environ.items()
+                   if k in {"NODE_PATH", "NODE_OPTIONS", "PLAYWRIGHT_BROWSERS_PATH"}}
+    if args.web and not node:
+        raise RuntimeError("Node and Playwright are required for --web")
+    with tempfile.TemporaryDirectory(prefix="aok-demo-") as tmp:
+        previous = DEMO
+        DEMO = Path(tmp)
+        HOME, BIN, ROOT = DEMO / "home", DEMO / "bin", DEMO / "acme-api"
+        CONFIG = CONFIG.replace(str(previous), str(DEMO))
+        setup()
+        run_tasks()
+        asyncio.run(shoot_dashboard(out))
+        shoot_cli(out)
+        if args.web:
+            shoot_web(out, node, browser_env)
     print("\n".join(sorted(p.name for p in out.glob("*.svg"))))
 
 

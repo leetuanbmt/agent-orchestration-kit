@@ -291,6 +291,13 @@ AOK does not install or authenticate all providers. Run `aok provider list` (loc
 - **Claude Code / Antigravity:** use the official vendor installer/login. If the binary is not on a trusted PATH, `aok provider adopt claude <absolute-path>` (or `agy`) explicitly pins it. Use `aok config-init single-claude` for a Claude-only workflow; scoped write opt-in, Bash off. AGY remains read-only.
 - Managed Codex/OpenCode installs require no Node or npm. `aok provider plan` shows exact vendor release metadata; explicit `install` verifies its checksum and activates an immutable version. `aok provider use` rolls back to an installed version. `aok provider health` checks login status; `aok provider update` upgrades only existing AOK-managed packages. No automatic install/update/login. `aok provider forget` removes an external pin, never the external binary.
 
+The following terminal views are captured from the installed AOK build with synthetic accounts;
+they illustrate the actual UI, not real provider authentication or live inference.
+
+<img alt="aok doctor: host, provider authentication, local MCP and verification sandbox" src="docs/images/cli-doctor.svg" width="800">
+<img alt="aok provider list: detected optional providers" src="docs/images/cli-provider.svg" width="800">
+<img alt="aok provider health: separate authentication status" src="docs/images/cli-provider-health.svg" width="800">
+
 Native provider authentication, subscription entitlement, billable API use and live inference are separate. See [runtime lifecycle decisions](docs/artifacts/runtime-implementation.md) and [platform capabilities](docs/platforms.md).
 
 ## Configuration
@@ -610,7 +617,7 @@ aok tasks         # tasks of every project and worktree on this machine
 
 The screenshots come from an end-to-end run of the installed tool on invented data (fake agent
 CLIs, a fresh `HOME`, a demo project). Regenerate them with
-`"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images`.
+`"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. For Web captures install Node and Playwright (the versions in CI). The demo uses fake providers and a fresh temporary project; the screenshots do not prove live inference, and Web account states are recorded routing states, not live login probes.
 
 ### Web dashboard
 
@@ -647,7 +654,7 @@ sidebar opens from the menu button and each task becomes a compact row. A state 
 label, never by color alone. The design rules and the accessibility checks are in
 [docs/design/web-dashboard.md](docs/design/web-dashboard.md).
 
-<img alt="Accounts view in the dark theme: quota fallback on, quota windows and account states" src="docs/images/web-accounts-dark.png" width="900">
+<img alt="Accounts view in the dark theme: quota windows and recorded account routing state" src="docs/images/web-accounts-dark.png" width="900">
 
 <img alt="Task inspector with lifecycle, next step and verification evidence before review" src="docs/images/web-drawer-light.png" width="640"> <img alt="Phone layout of Home with the menu button" src="docs/images/web-mobile-light.png" width="240">
 

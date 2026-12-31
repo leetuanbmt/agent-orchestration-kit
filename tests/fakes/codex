@@ -46,6 +46,16 @@ if argv[:1] == ["login"] and "--with-api-key" in argv:
         f.write(json.dumps(argv) + "\n")
     sys.exit(0)
 
+if argv[:1] == ["login"]:
+    home = os.environ.get("CODEX_HOME")
+    if not home:
+        sys.exit("fixture refuses global login")
+    target = Path(home) / "auth.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("{}")
+    print("Signed in (fixture)")
+    sys.exit(0)
+
 state = Path(os.environ["FAKE_CODEX_DIR"])
 state.mkdir(parents=True, exist_ok=True)
 counter = state / "calls"
