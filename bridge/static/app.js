@@ -46,7 +46,7 @@ const I18N = {
     rootMissing: 'folder deleted, history kept',
     orphanedTasks: '{n} unfinished tasks from a deleted folder (not counted)',
     noProjects: 'No project yet. Run `agent-bridge init` in a project.', unreadable: 'Cannot read right now',
-    viewOnly: 'View only', unknown: 'unknown', dash: '–',
+    viewOnly: 'View only', observerMode: 'Observer mode · use a supported local execution host', windowsObserver: 'Windows observer · use WSL2 to execute', unknown: 'unknown', dash: '–',
     taskCount: '{n} tasks', taskCountOne: '{n} task', seconds: '{n}s', minutes: '{n}m', hours: '{n}h', days: '{n}d', ago: '{time} ago', now: 'just now',
     copy: 'Copy command', copied: 'Copied', select: 'Command selected; copy it manually.',
     close: 'Close', closeSymbol: '×', notFound: 'Not found', detailError: 'Cannot load details. Try again.', retry: 'Retry',
@@ -139,7 +139,7 @@ const I18N = {
     rootMissing: 'thư mục đã xoá, lịch sử vẫn còn',
     orphanedTasks: '{n} task dở dang từ thư mục đã xoá (không tính)',
     noProjects: 'Chưa có dự án nào. Chạy `agent-bridge init` trong một dự án.', unreadable: 'Không đọc được lúc này',
-    viewOnly: 'Chỉ xem', unknown: 'chưa rõ', dash: '–',
+    viewOnly: 'Chỉ xem', observerMode: 'Chế độ chỉ xem · dùng môi trường thực thi được hỗ trợ', windowsObserver: 'Windows chỉ xem · dùng WSL2 để thực thi', unknown: 'chưa rõ', dash: '–',
     taskCount: '{n} tác vụ', taskCountOne: '{n} tác vụ', seconds: '{n} giây', minutes: '{n} phút', hours: '{n} giờ', days: '{n} ngày', ago: '{time} trước', now: 'vừa xong',
     copy: 'Sao chép lệnh', copied: 'Đã sao chép', select: 'Đã chọn lệnh; hãy sao chép thủ công.',
     close: 'Đóng', closeSymbol: '×', notFound: 'Không tìm thấy', detailError: 'Không tải được chi tiết. Hãy thử lại.', retry: 'Thử lại',
@@ -714,7 +714,7 @@ function renderOverview() {
   text($('brand-caption'), tr('brandCaption')); text($('skip-content'), tr('skipContent'));
   text($('live'), tr(tokenRequired ? 'tokenRequired' : disconnected ? 'offline' : overview ? 'live' : 'loading'));
   attr($('live'), 'class', disconnected ? 'live offline' : 'live'); $('content').classList.toggle('disconnected', disconnected);
-  text($('footer'), tr(overview?.actions ? 'actionsEnabled' : 'viewOnly')); attr($('languages'), 'aria-label', tr('language')); attr($('nav'), 'aria-label', tr('mainNav'));
+  text($('footer'), tr(overview?.observer ? (overview.host === 'windows' ? 'windowsObserver' : 'observerMode') : overview?.actions ? 'actionsEnabled' : 'viewOnly')); attr($('languages'), 'aria-label', tr('language')); attr($('nav'), 'aria-label', tr('mainNav'));
   text($('theme-label'), tr('theme'));
   selectOptions($('theme'), [['system', tr('themeSystem')], ['light', tr('themeLight')], ['dark', tr('themeDark')]], theme);
   renderSettings();

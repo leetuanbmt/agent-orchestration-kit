@@ -8,6 +8,7 @@ restore the original bytes and keep anything the user edited afterwards.
 from __future__ import annotations
 
 import base64
+import contextlib
 import datetime
 import hashlib
 import json
@@ -16,7 +17,11 @@ import shlex
 import shutil
 import subprocess
 import sys
+import stat
+import tempfile
 from pathlib import Path
+
+from . import osutil
 
 KIT = Path(__file__).resolve().parent.parent
 # A checkout (editable install) keeps the kit files at its root; a wheel carries them in
@@ -105,9 +110,117 @@ def _manifest_path(target: Path) -> Path:
     return path
 
 
+def _canonical_manifest_paths(manifest: dict) -> None:
+    """Migrate the historical Windows skill keys without weakening ownership hashes."""
+    files = manifest["files"]
+    prefix = ".claude\\skills\\agent-orchestration\\"
+    for name in list(files):
+        if not name.startswith(prefix):
+            continue
+        canonical = name.replace("\\", "/")
+        if canonical in files:
+            raise ValueError("Ambiguous legacy install manifest path: " + canonical)
+        files[canonical] = files.pop(name)
+
+
+def _digest(data: bytes | None) -> str | None:
+    return hashlib.sha256(data).hexdigest() if data is not None else None
+
+
+def _atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:
+    """Stage on the same filesystem, then replace. New files start private.
+
+    Existing project mode bits are retained on POSIX. Windows permissions follow the
+    native ACL of the directory; chmod alone cannot make a Windows file private.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if mode is None and path.is_file() and os.name != "nt":
+        mode = stat.S_IMODE(path.stat().st_mode)
+    fd, temporary = tempfile.mkstemp(prefix=".bridge-install-", dir=path.parent)
+    tmp = Path(temporary)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            if mode is not None and os.name != "nt":
+                os.fchmod(out.fileno(), mode)
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@contextlib.contextmanager
+def _install_guard(target: Path):
+    """Serialise init/uninstall, including recovery of another interrupted init."""
+    lock = git_dir(target) / "agent-bridge-install.lock"
+    if lock.is_symlink() or (lock.exists() and not lock.is_file()):
+        raise ValueError("Refusing unsafe installer lock")
+    fd = os.open(lock, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "r+b") as handle:
+        # Region locking on Windows needs a byte at offset zero.
+        if os.fstat(handle.fileno()).st_size == 0:
+            handle.write(b"\0")
+            handle.flush()
+        osutil.lock(handle)
+        try:
+            yield
+        finally:
+            osutil.unlock(handle)
+
+
+def _journal_path(manifest: Path) -> Path:
+    journal = manifest.with_name("install-journal.json")
+    if journal.is_symlink():
+        raise ValueError("Refusing symlinked install journal")
+    return journal
+
+
+def _recover_install(target: Path, manifest: Path, *, rollback: bool = False) -> None:
+    """Recover an interrupted install without overwriting independently edited files.
+
+    The manifest is committed last. If it already changed to the new version the
+    installation committed. For an unchanged manifest, verify the entire new file set.
+    An incomplete operation can be undone only when files are exactly old or installed
+    bytes. On a conflict leave the journal/backup intact for human resolution.
+    """
+    journal = _journal_path(manifest)
+    if not journal.exists():
+        return
+    record = json.loads(journal.read_bytes())
+    if record.get("version") != 1:
+        raise ValueError("Unknown install journal version; inspect the journal and backups")
+    t = _Target(target)
+    current_manifest = _digest(manifest.read_bytes() if manifest.exists() else None)
+    plans = record["changes"]
+    actual = {name: _digest(t.read(name)) for name in plans}
+    before, after = record["manifest_before"], record["manifest_after"]
+    if not rollback and current_manifest == after and (
+            before != after or all(actual[name] == plan["after"] for name, plan in plans.items())):
+        journal.unlink()
+        return
+    if current_manifest != before:
+        raise ValueError("Install recovery refused: manifest changed; inspect journal and backups")
+    conflicts = [name for name, plan in plans.items()
+                 if actual[name] not in (_digest(_decode(plan["before"])), plan["after"])]
+    if conflicts:
+        raise ValueError("Install recovery refused: files changed independently: "
+                         + ", ".join(conflicts) + "; inspect journal and backups")
+    for name, plan in reversed(list(plans.items())):
+        original = _decode(plan["before"])
+        if actual[name] == _digest(original):
+            continue
+        dest = t.path(name)
+        if original is None:
+            dest.unlink(missing_ok=True)
+        else:
+            _atomic_write(dest, original, plan["mode"])
+    journal.unlink()
+
+
 def install(target: Path, force: bool = False, server: dict | None = None,
             kit: Path = KIT) -> list[str]:
-    """Install rules, skill, settings, MCP server and CLAUDE.md block; return the changed paths."""
+    """Install rules, skill, settings, MCP server and managed instructions."""
     target = target.resolve()
     if target == kit or subprocess.run(
             ["git", "-C", str(target), "rev-parse", "--is-inside-work-tree"],
@@ -116,11 +229,18 @@ def install(target: Path, force: bool = False, server: dict | None = None,
     if not (kit / ".claude/rules/orchestration.md").is_file():
         sys.exit(f"Kit files not found under {kit}; install the tool with: "
                  "uv tool install --editable <kit checkout>")
+    with _install_guard(target):
+        _recover_install(target, _manifest_path(target))
+        return _install(target, force, server, kit)
+
+
+def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[str]:
     t = _Target(target)
     server = server or uv_server(kit)
     manifest_path = _manifest_path(target)
     old_manifest = manifest_path.read_bytes() if manifest_path.exists() else None
     manifest = json.loads(old_manifest) if old_manifest else {"files": {}, "json": {}}
+    _canonical_manifest_paths(manifest)
     changes: dict[str, bytes | None] = {}
 
     def plan(name: str, data: bytes | None) -> None:
@@ -185,7 +305,7 @@ def install(target: Path, force: bool = False, server: dict | None = None,
               for n in ["orchestration", "delegation", "security"]}
     for source in (kit / ".claude/skills/agent-orchestration").rglob("*"):
         if source.is_file():
-            copies[str(source.relative_to(kit))] = source
+            copies[source.relative_to(kit).as_posix()] = source
     for name in RETIRED:
         record = manifest["files"].get(name)
         if record is None:
@@ -266,40 +386,72 @@ def install(target: Path, force: bool = False, server: dict | None = None,
     if changes or manifest_changed:
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         backup = t.path(".ai/backup-" + stamp)
-        for name in changes:
-            old = t.read(name)
-            if old is not None:
-                dest = backup / name
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(old)
-        if manifest_changed and old_manifest is not None:
-            backup.mkdir(parents=True, exist_ok=True)
-            (backup / "manifest.previous").write_bytes(old_manifest)
+        plans = {}
         for name, data in changes.items():
-            dest = t.path(name)
+            old = t.read(name)
+            mode = stat.S_IMODE(t.path(name).stat().st_mode) if old is not None else None
+            plans[name] = {"before": _encode(old), "after": _digest(data), "mode": mode}
+        # The original bytes may contain credentials from a pre-existing settings file.
+        # Protect backup directory and files on POSIX; do not pretend this sets Windows ACLs.
+        if any(plan["before"] is not None for plan in plans.values()) or (
+                manifest_changed and old_manifest is not None):
+            backup.mkdir(mode=0o700, parents=True, exist_ok=False)
+            for name, plan in plans.items():
+                if plan["before"] is not None:
+                    dest = backup / name
+                    dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    _atomic_write(dest, _decode(plan["before"]), 0o600)
+            if manifest_changed and old_manifest is not None:
+                _atomic_write(backup / "manifest.previous", old_manifest, 0o600)
+        manifest_path.parent.mkdir(mode=0o700, exist_ok=True)
+        journal = _journal_path(manifest_path)
+        _atomic_write(journal, _dump({"version": 1, "manifest_before": _digest(old_manifest),
+                                      "manifest_after": _digest(manifest_data),
+                                      "changes": plans}), 0o600)
+        try:
+            for name, data in changes.items():
+                dest = t.path(name)
+                # Refuse to overwrite edits since the pre-write snapshot.
+                if _digest(t.read(name)) != _digest(_decode(plans[name]["before"])):
+                    raise ValueError("Project file changed during installation: " + name)
+                if data is None:
+                    dest.unlink()
+                else:
+                    _atomic_write(dest, data, plans[name]["mode"])
+            if manifest_changed:
+                _atomic_write(manifest_path, manifest_data, 0o600)
+        except BaseException:
+            _recover_install(target, manifest_path, rollback=True)
+            raise
+        journal.unlink()
+        # Empty retired directories are incidental cleanup, not part of the commit.
+        for name, data in changes.items():
             if data is None:
-                dest.unlink()
-                parent = dest.parent
-                while parent != target and not parent.is_symlink() and not any(parent.iterdir()):
-                    parent.rmdir()
+                parent = t.path(name).parent
+                while parent != target and not parent.is_symlink():
+                    try:
+                        parent.rmdir()
+                    except OSError:
+                        break
                     parent = parent.parent
-                continue
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(data)
-        if manifest_changed:
-            manifest_path.parent.mkdir(mode=0o700, exist_ok=True)
-            manifest_path.write_bytes(manifest_data)
     return sorted(changes)
 
 
 def uninstall(target: Path, purge: bool = False) -> None:
     """Undo `install` from its manifest, keeping files and values the user changed since."""
     target = target.resolve()
+    with _install_guard(target):
+        _recover_install(target, _manifest_path(target))
+        _uninstall(target, purge)
+
+
+def _uninstall(target: Path, purge: bool) -> None:
     t = _Target(target)
     mp = _manifest_path(target)
     if not mp.is_file():
         sys.exit("No install manifest found")
     m = json.loads(mp.read_bytes())
+    _canonical_manifest_paths(m)
     # Validate all manifest paths before removing anything.
     for name in [*m["files"], *m["json"], "CLAUDE.md", ".ai"]:
         t.path(name)
@@ -336,7 +488,7 @@ def uninstall(target: Path, purge: bool = False) -> None:
             p.unlink()
         elif obj != before:
             original = _decode(record["original"])
-            p.write_bytes(original if original is not None and obj == json.loads(original)
+            _atomic_write(p, original if original is not None and obj == json.loads(original)
                           else _dump(obj))
     if "claude" in m:
         p = t.path("CLAUDE.md")
@@ -353,7 +505,7 @@ def uninstall(target: Path, purge: bool = False) -> None:
                     if start in original and end in original:
                         previous = original[original.index(start):original.index(end) + len(end)]
                         break
-                p.write_bytes(data[:a] + previous + data[b:])
+                _atomic_write(p, data[:a] + previous + data[b:])
     for name, record in m["files"].items():
         p = t.path(name)
         if not p.exists():
@@ -378,7 +530,7 @@ def _restore(p: Path, data: bytes | None) -> None:
     if data is None:
         p.unlink(missing_ok=True)
     else:
-        p.write_bytes(data)
+        _atomic_write(p, data)
 
 
 def main(argv: list[str]) -> None:

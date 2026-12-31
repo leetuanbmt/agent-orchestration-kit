@@ -1,0 +1,740 @@
+{
+  "workload": "actual bridge.progress.snapshot; 32 seeded task records and 1 live harmless runner per project. No providers;",
+  "runner": "Python 3.12.16 on linux",
+  "summary": [
+    {
+      "projects": 1,
+      "phase": "first",
+      "samples": 3,
+      "median_ms": 8.327224997628946,
+      "median_cpu_ms": 8.395000000000014,
+      "subprocesses": [
+        "{\"git\": 2, \"ps\": 1}"
+      ],
+      "peak_rss_mib_median": 36.2265625
+    },
+    {
+      "projects": 1,
+      "phase": "warm",
+      "samples": 15,
+      "median_ms": 3.13820500014117,
+      "median_cpu_ms": 3.2110000000000105,
+      "subprocesses": [
+        "{\"ps\": 1}"
+      ],
+      "peak_rss_mib_median": 36.2265625
+    },
+    {
+      "projects": 8,
+      "phase": "first",
+      "samples": 3,
+      "median_ms": 57.36236099983216,
+      "median_cpu_ms": 59.02199999999998,
+      "subprocesses": [
+        "{\"git\": 16, \"ps\": 8}"
+      ],
+      "peak_rss_mib_median": 37.0703125
+    },
+    {
+      "projects": 8,
+      "phase": "warm",
+      "samples": 15,
+      "median_ms": 24.505924000550294,
+      "median_cpu_ms": 24.90999999999999,
+      "subprocesses": [
+        "{\"ps\": 8}"
+      ],
+      "peak_rss_mib_median": 37.0703125
+    },
+    {
+      "projects": 24,
+      "phase": "first",
+      "samples": 3,
+      "median_ms": 160.6363649989362,
+      "median_cpu_ms": 164.79800000000003,
+      "subprocesses": [
+        "{\"git\": 48, \"ps\": 24}"
+      ],
+      "peak_rss_mib_median": 39.94921875
+    },
+    {
+      "projects": 24,
+      "phase": "warm",
+      "samples": 15,
+      "median_ms": 65.62134699925082,
+      "median_cpu_ms": 66.79299999999999,
+      "subprocesses": [
+        "{\"ps\": 24}"
+      ],
+      "peak_rss_mib_median": 39.94921875
+    }
+  ],
+  "rows": [
+    {
+      "projects": 1,
+      "round": 1,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 8.327224997628946,
+          "cpu_ms": 8.01,
+          "subprocesses": {
+            "git": 2,
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 4.2805880002561025,
+          "cpu_ms": 4.365000000000001,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.4943780010507908,
+          "cpu_ms": 3.5639999999999996,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.043372998945415,
+          "cpu_ms": 3.118999999999994,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.13820500014117,
+          "cpu_ms": 3.2110000000000105,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.3790859997679945,
+          "cpu_ms": 3.4420000000000144,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        }
+      ],
+      "process_peak_rss_mib": 36.296875
+    },
+    {
+      "projects": 1,
+      "round": 2,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 12.009681002382422,
+          "cpu_ms": 12.286000000000016,
+          "subprocesses": {
+            "git": 2,
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.6022200001752935,
+          "cpu_ms": 3.745999999999988,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.7543990001722705,
+          "cpu_ms": 3.8529999999999998,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.434438000113005,
+          "cpu_ms": 3.513999999999999,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 2.8822109998145606,
+          "cpu_ms": 2.942999999999996,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 3.284093996626325,
+          "cpu_ms": 3.3710000000000027,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        }
+      ],
+      "process_peak_rss_mib": 36.2265625
+    },
+    {
+      "projects": 1,
+      "round": 3,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 8.10589200045797,
+          "cpu_ms": 8.395000000000014,
+          "subprocesses": {
+            "git": 2,
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 2.9083800000080373,
+          "cpu_ms": 2.9739999999999975,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 2.5408490000700112,
+          "cpu_ms": 2.6109999999999998,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 2.707298997847829,
+          "cpu_ms": 2.7939999999999987,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 2.861028999177506,
+          "cpu_ms": 2.9199999999999893,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 2.396612999291392,
+          "cpu_ms": 2.4599999999999977,
+          "subprocesses": {
+            "ps": 1
+          },
+          "projects": 1,
+          "tasks": 32,
+          "active": 1
+        }
+      ],
+      "process_peak_rss_mib": 36.16796875
+    },
+    {
+      "projects": 8,
+      "round": 1,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 53.85080599808134,
+          "cpu_ms": 55.771999999999984,
+          "subprocesses": {
+            "git": 16,
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 28.24523399976897,
+          "cpu_ms": 28.588,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 20.97492499888176,
+          "cpu_ms": 21.53099999999999,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 20.80388900139951,
+          "cpu_ms": 21.311999999999994,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 22.53159799874993,
+          "cpu_ms": 23.169000000000015,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 25.721802001498872,
+          "cpu_ms": 26.28200000000001,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        }
+      ],
+      "process_peak_rss_mib": 36.953125
+    },
+    {
+      "projects": 8,
+      "round": 2,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 60.499393999634776,
+          "cpu_ms": 60.68800000000001,
+          "subprocesses": {
+            "git": 16,
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 23.74454299933859,
+          "cpu_ms": 24.409000000000002,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 27.293851002468728,
+          "cpu_ms": 27.364999999999995,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 20.992691999708768,
+          "cpu_ms": 21.49100000000001,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 26.478421001229435,
+          "cpu_ms": 27.196000000000005,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 24.05941899996833,
+          "cpu_ms": 24.640000000000004,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        }
+      ],
+      "process_peak_rss_mib": 37.07421875
+    },
+    {
+      "projects": 8,
+      "round": 3,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 57.36236099983216,
+          "cpu_ms": 59.02199999999998,
+          "subprocesses": {
+            "git": 16,
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 24.505924000550294,
+          "cpu_ms": 24.90999999999999,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 22.978988999966532,
+          "cpu_ms": 23.44,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 25.083402997552184,
+          "cpu_ms": 25.773000000000003,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 26.65455999886035,
+          "cpu_ms": 27.45100000000001,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 30.76737399896956,
+          "cpu_ms": 31.274000000000022,
+          "subprocesses": {
+            "ps": 8
+          },
+          "projects": 8,
+          "tasks": 256,
+          "active": 8
+        }
+      ],
+      "process_peak_rss_mib": 37.0703125
+    },
+    {
+      "projects": 24,
+      "round": 1,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 193.64261199734756,
+          "cpu_ms": 203.735,
+          "subprocesses": {
+            "git": 48,
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 94.55877399886958,
+          "cpu_ms": 95.45700000000002,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 69.16141900001094,
+          "cpu_ms": 70.47199999999998,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 70.09090299834497,
+          "cpu_ms": 71.23899999999998,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 68.02905099903,
+          "cpu_ms": 69.45899999999993,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 67.43968299997505,
+          "cpu_ms": 68.83000000000003,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        }
+      ],
+      "process_peak_rss_mib": 39.98828125
+    },
+    {
+      "projects": 24,
+      "round": 2,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 160.6363649989362,
+          "cpu_ms": 164.79800000000003,
+          "subprocesses": {
+            "git": 48,
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 63.060067001060816,
+          "cpu_ms": 64.16699999999997,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 69.93369199699373,
+          "cpu_ms": 69.15700000000001,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 65.62134699925082,
+          "cpu_ms": 66.79299999999999,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 62.39728400032618,
+          "cpu_ms": 63.756000000000036,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 63.41038699974888,
+          "cpu_ms": 64.72900000000001,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        }
+      ],
+      "process_peak_rss_mib": 39.94921875
+    },
+    {
+      "projects": 24,
+      "round": 3,
+      "polls": [
+        {
+          "phase": "first",
+          "milliseconds": 151.43231200272567,
+          "cpu_ms": 152.351,
+          "subprocesses": {
+            "git": 48,
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 69.69030599793768,
+          "cpu_ms": 71.125,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 64.8716220021015,
+          "cpu_ms": 66.553,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 61.72588700064807,
+          "cpu_ms": 63.13199999999998,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 60.684010000841226,
+          "cpu_ms": 62.238,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        },
+        {
+          "phase": "warm",
+          "milliseconds": 63.529161001497414,
+          "cpu_ms": 65.036,
+          "subprocesses": {
+            "ps": 24
+          },
+          "projects": 24,
+          "tasks": 768,
+          "active": 24
+        }
+      ],
+      "process_peak_rss_mib": 39.90625
+    }
+  ]
+}

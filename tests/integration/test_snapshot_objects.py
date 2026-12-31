@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import subprocess
+
+import pytest
 
 from bridge import review
 from bridge.models import State
@@ -68,3 +71,80 @@ def test_cache_write_still_flagged(make_bridge, repo, monkeypatch):
     a = b.store.attempts(t)[-1]
     assert ".codex-tmp/gocache/ab/x-d" in a["changes"]["files"]
     assert any(".codex-tmp/gocache/ab/x-d" in v for v in a["verification"]["scope_violations"])
+
+
+def test_same_size_same_mtime_patch_uses_raw_worktree_bytes(repo):
+    """A copied Git index stat cache can hide a real edit from the advisory patch."""
+    path = repo / "src" / "app.py"
+    # A non-racy stat cache and trustctime=false permit Git to trust size/mtime.
+    git(repo, "config", "core.trustctime", "false")
+    path.write_text("x = 1\n")
+    os.utime(path, ns=(1_600_000_000_000_000_000, 1_600_000_000_000_000_000))
+    git(repo, "add", "src/app.py")
+    git(repo, "commit", "-qm", "pin file stat", "--allow-empty")
+    before = snapshot(repo, [])
+    mtime = path.stat().st_mtime_ns
+    atime = path.stat().st_atime_ns
+    index = (repo / ".git" / "index").read_bytes()
+    path.write_text("x = 2\n")
+    os.utime(path, ns=(atime, mtime))
+    assert not subprocess.check_output(["git", "-C", str(repo), "diff", "--name-only"]).strip()
+
+    result = diff(repo, before, [])
+
+    assert "src/app.py" in result["files"]
+    assert "-x = 1" in result["patch"] and "+x = 2" in result["patch"]
+    assert "src/app.py" not in result["patch_omitted_files"]
+    assert "src/app.py" in result["stat"]
+    assert not _stored(repo, _blob(repo, "src/app.py"))
+    assert (repo / ".git" / "index").read_bytes() == index
+
+
+def test_stage_seed_preserves_literal_paths_and_protected_exclusion(repo):
+    """Stage seed records are NUL-delimited, preserving spaces and tab/newline paths."""
+    rel = "src/with space\tand newline\n.py"
+    path = repo / rel
+    path.write_text("old\n")
+    git(repo, "add", "--", rel)
+    git(repo, "commit", "-qm", "literal path")
+    before = snapshot(repo, [".env"])
+    # The tracked odd path and the real protected fixture are both changed.
+    path.write_text("new\n")
+    (repo / ".env").write_text("SYNTHETIC-ONLY-PROTECTED-EXCLUSION")
+    protected_blob = _blob(repo, ".env")
+    result = diff(repo, before, [".env"])
+    assert rel in result["files"]
+    assert "+new" in result["patch"] and "-old" in result["patch"]
+    assert rel not in result["patch_omitted_files"]
+    assert ".env" in result["files"] and ".env" in result["patch_omitted_files"]
+    assert not _stored(repo, protected_blob)
+    assert "SYNTHETIC-ONLY-PROTECTED-EXCLUSION" not in result["patch"]
+
+
+def test_invalid_utf8_git_path_fails_closed(repo):
+    if os.name != "posix":
+        pytest.skip("raw byte filenames require a POSIX filesystem")
+    path = os.fsencode(repo / "src") + b"/invalid-\xff.py"
+    try:
+        with open(path, "wb") as stream:
+            stream.write(b"fixture\n")
+    except OSError as exc:
+        if exc.errno == errno.EILSEQ:
+            assert not os.path.lexists(path)
+            pytest.skip("filesystem refused an invalid byte path (EILSEQ); raw Git inventory not exercised")
+        raise
+    with pytest.raises(review.EvidenceError, match="non-roundtrippable"):
+        snapshot(repo, [])
+
+
+
+def test_invalid_utf8_inventory_output_fails_closed(repo, monkeypatch):
+    # Unlike the filesystem fixture, this exercises raw Git stdout decoding on
+    # platforms which reject non-UTF-8 filenames before Git can see them.
+    raw = b"? src/invalid-\xff.py\0"
+    def git_output(argv, **kwargs):
+        assert argv[3] == "ls-files"
+        return subprocess.CompletedProcess(argv, 0, raw, b"")
+    monkeypatch.setattr(review.subprocess, "run", git_output)
+    with pytest.raises(review.EvidenceError, match="non-roundtrippable"):
+        review._inventory(repo)

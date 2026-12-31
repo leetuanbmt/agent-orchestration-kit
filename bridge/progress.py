@@ -74,7 +74,7 @@ def _worktree_list(root):
 
 
 def project_id(root: str) -> str:
-    return hashlib.sha256(root.encode()).hexdigest()[:12]
+    return hashlib.sha256(str(Path(root).resolve()).encode()).hexdigest()[:12]
 
 
 def discover_roots(here: Path | None = None) -> list[str]:
@@ -147,7 +147,7 @@ def _read(root):
         cached = _CACHE.get(path)
         if cached is not None and cached[0] == signature:
             return cached[1]
-        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
         db.row_factory = sqlite3.Row
         try:
             tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -167,7 +167,7 @@ def _read(root):
 
 def _latest_attempt(root, tid):
     path = _store(root).resolve()
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     try:
         row = db.execute("SELECT * FROM attempts WHERE task_id=? ORDER BY n DESC LIMIT 1", (tid,)).fetchone()
@@ -472,7 +472,7 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
               "accounts": [], "switches": [], "orphaned": 0}
     request_ranks = {}
     merged_accounts = {}
-    for root in dict.fromkeys(discover_roots() if roots is None else roots):
+    for root in dict.fromkeys(str(Path(root).resolve()) for root in (discover_roots() if roots is None else roots)):
         pid = project_id(root)
         path = Path(root)
         home, shown = str(Path.home()), str(path)
@@ -509,12 +509,12 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
         trees = []
         if not project["root_missing"]:
             listing = _worktree_list(root)
-            trees = list(dict.fromkeys(line.removeprefix("worktree ") for line in listing.splitlines()
+            trees = list(dict.fromkeys(str(Path(line.removeprefix("worktree ")).resolve()) for line in listing.splitlines()
                                        if line.startswith("worktree ")))
             current_tree = None
             for line in listing.splitlines():
                 if line.startswith("worktree "):
-                    current_tree = line.removeprefix("worktree ")
+                    current_tree = str(Path(line.removeprefix("worktree ")).resolve())
                 elif not line:
                     current_tree = None
                 elif current_tree == root:

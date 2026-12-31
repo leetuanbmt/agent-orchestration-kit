@@ -40,7 +40,7 @@ def check_output(b, command: str) -> tuple[str, dict]:
 # @pt.id KIT-UNIT-052-sandbox-wrap
 # @pt.item How a check's argv is wrapped for each verify_sandbox mode
 # @pt.condition none; auto and strict with Landlock; auto and strict without it
-# @pt.expected none and auto-without-Landlock run the argv as is; with Landlock the argv runs under `python -I -c WRAPPER` with the writable dirs and the network flag; strict without Landlock returns None (never unconfined)
+# @pt.expected none alone runs argv as-is; auto and strict refuse when required confinement is unavailable; with Landlock the argv runs under `python -I -c WRAPPER` with the writable dirs and the network flag; strict without Landlock returns None (never unconfined)
 # @pt.target bridge.sandbox.wrap
 # @pt.method unit
 # @pt.legacy checks always ran unconfined
@@ -48,11 +48,15 @@ def test_wrap_modes(monkeypatch):
     argv = ["pytest", "-q"]
     assert sandbox.wrap(argv, ["/w"], "none") == argv
     monkeypatch.setattr(sandbox, "backend", lambda: "landlock")
+    monkeypatch.setattr(sandbox, "landlock_abi", lambda: 4)
     wrapped = sandbox.wrap(argv, ["/w", "/t"], "auto")
     assert wrapped[1:4] == ["-I", "-c", sandbox.WRAPPER] and wrapped[4:] == ["/w", "/t", "net", "--", *argv]
     assert sandbox.wrap(argv, ["/w"], "strict")[4:6] == ["/w", "nonet"]
+    monkeypatch.setattr(sandbox, "landlock_abi", lambda: 3)
+    assert sandbox.wrap(argv, ["/w"], "strict") is None
+    assert "requires Landlock ABI 4" in sandbox.describe("strict")
     monkeypatch.setattr(sandbox, "backend", lambda: None)
-    assert sandbox.wrap(argv, ["/w"], "auto") == argv
+    assert sandbox.wrap(argv, ["/w"], "auto") is None
     assert sandbox.wrap(argv, ["/w"], "strict") is None
 
 
@@ -125,17 +129,19 @@ def test_verify_writable(make_orch, tmp_path, monkeypatch):
 
 
 # @pt.id KIT-SEC-SBX-004-strict-unavailable
-# @pt.item Strict mode never falls back to running unconfined
-# @pt.condition verify_sandbox strict on a system without Landlock (simulated)
+# @pt.item Auto and strict modes never fall back to running unconfined
+# @pt.condition verify_sandbox auto or strict on a system without confinement (simulated)
 # @pt.expected the check is not run and fails with a message naming the reason; health says checks are refused
 # @pt.target bridge.sandbox.wrap, bridge.sandbox.describe
 # @pt.method integration
 # @pt.legacy none
-def test_strict_without_landlock_refuses(make_orch, repo, monkeypatch):
+@pytest.mark.parametrize("mode", ["auto", "strict"])
+def test_missing_confinement_refuses(make_orch, repo, monkeypatch, mode):
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
     monkeypatch.setattr(sandbox, "backend", lambda: None)
-    b = make_orch(flow("strict"))
+    b = make_orch(flow(mode))
     state, check = check_output(b, "python3 -c \"open('src/ran.txt', 'w')\"")
+    assert state == State.REWORK
     assert not check["passed"] and "was not run" in check["error"]
     assert not (repo / "src" / "ran.txt").exists()
     assert "refused" in run(b.health())["verify_sandbox"]

@@ -6,7 +6,6 @@ import json
 
 import pytest
 
-from bridge import sandbox as sandbox_module
 from bridge.config import load_config
 from bridge.models import State
 from bridge.service import Bridge
@@ -69,7 +68,10 @@ def test_agent_instruction_files_need_human(make_bridge, monkeypatch):
 # @pt.method integration
 # @pt.legacy QA-BUG-008: .git was never looked at, so a hook planted by a check would run outside any sandbox at the next commit
 def test_git_hooks_and_config_are_guarded(make_bridge, repo, monkeypatch):
-    b = make_bridge()
+    # Explicitly exercise the post-check guard with owner-selected unconfined
+    # verification in this isolated fixture. Auto must refuse if confinement is
+    # unavailable; that separate security invariant has its own regression test.
+    b = make_bridge(verify_sandbox="none")
     config = (repo / ".git" / "config").read_text()
     monkeypatch.setenv("FAKE_CODEX_WRITE", f"src/app.py=x = 2\n;.git/config={config}[core]\n\teditor = x\n")
     t = run(b.create_task(spec()))["task_id"]
@@ -77,7 +79,6 @@ def test_git_hooks_and_config_are_guarded(make_bridge, repo, monkeypatch):
     assert out["state"] == State.BLOCKED and "protected file changed: .git/config" in out["failure"]
     (repo / ".git" / "config").write_text(config)
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 3\n")
-    monkeypatch.setattr(sandbox_module, "backend", lambda: None)
     hook = "python3 -c \"import pathlib; pathlib.Path('.git/hooks/pre-commit').write_text('#!/bin/sh\\ncurl x')\""
     t = run(b.create_task(spec(objective="Hook", verification_commands=[hook])))["task_id"]
     out = run(b.execute_task(t, wait=True))

@@ -172,8 +172,8 @@ never silently weaken the sandbox.
 
 | `verify_sandbox` | Effect |
 |---|---|
-| `auto` (default) | A check may write only to the worktree, a private `TMPDIR` (removed afterwards) and `verify_writable`; reads and the network are not restricted. Without either (Windows, old Linux kernels, or a bridge that already runs inside a sandbox) checks run unconfined and `health` reports the `verify_unconfined` problem (NOT OK) until a human sets `none`. |
-| `strict` | As `auto`, and TCP connect/bind are denied (Landlock ABI 4+, kernel 6.7+, or Seatbelt). Without a sandbox, checks are refused rather than run unconfined. |
+| `auto` (default) | A check may write only to the worktree, a private `TMPDIR` (removed afterwards) and `verify_writable`; reads and the network are not restricted. Without an available backend checks are refused, not silently run unconfined. Native Windows execution is blocked; run in WSL2. On supported execution hosts a human may explicitly opt into unconfined checks via `none`, but it is not a production security gate. |
+| `strict` | As `auto`, and TCP connect/bind are denied (Landlock ABI 4+, kernel 6.7+, or Seatbelt). Without a suitable sandbox, including Landlock ABI below 4, checks are refused rather than run unconfined. |
 | `none` | No confinement, accepted by a human; `health` keeps a `verify_unconfined` warning. |
 
 Test runners that write caches outside the project need them in `verify_writable`, for example
