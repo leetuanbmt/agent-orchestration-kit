@@ -16,8 +16,16 @@ from http.client import HTTPConnection
 
 
 def run(argv, cwd, env, *, timeout=180, input_text=None):
-    return subprocess.run([str(a) for a in argv], cwd=cwd, env=env, text=True,
-                          input=input_text, capture_output=True, timeout=timeout, check=True).stdout
+    result = subprocess.run([str(a) for a in argv], cwd=cwd, env=env, text=True,
+                            encoding="utf-8", errors="replace", input=input_text,
+                            capture_output=True, timeout=timeout, check=False)
+    if result.returncode:
+        # These probes use synthetic data and a provider-credential-free environment.
+        # Preserve the child's actual failure, rather than a bare CalledProcessError.
+        print(f"Smoke command failed ({result.returncode}): {result.args}", file=sys.stderr)
+        print(f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}", file=sys.stderr)
+        result.check_returncode()
+    return result.stdout
 
 
 MCP_PROBE = r'''
@@ -62,9 +70,10 @@ def main() -> None:
     if not uv:
         raise SystemExit("uv is required")
     with tempfile.TemporaryDirectory(prefix="aok-smoke-") as tmp:
-        work = Path(tmp)
+        work = Path(tmp).resolve()
         home = work / "home"; home.mkdir()
-        env.update(HOME=str(home), USERPROFILE=str(home), AGENT_BRIDGE_HOME=str(work/"state"))
+        env.update(HOME=str(home), USERPROFILE=str(home), AGENT_BRIDGE_HOME=str(work/"state"),
+                   PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
         previous = work / "previous"; previous.mkdir()
         archive = subprocess.check_output(["git","-C",str(kit),"archive","--format=zip",args.previous_ref])
         with zipfile.ZipFile(io.BytesIO(archive)) as z:
@@ -93,23 +102,43 @@ def main() -> None:
             run([uv,"pip","install","--python",py,"--reinstall",
                  *(["--offline","--no-deps"] if args.offline else []),wheel],work,env)
         install_wheel(wheels[0])
-        project = work/"Project # percent%20"; (project/"src").mkdir(parents=True)
-        (project/"src/app.py").write_text("value = 1\n")
         user_rules = b"# Owner rules\nkeep this file unchanged\n"
-        (project/"AGENTS.md").write_bytes(user_rules)
-        run(["git","init","-q"],project,env)
-        run(["git","add","-A"],project,env)
-        run(["git","-c","user.name=Smoke","-c","user.email=smoke@example.invalid","commit","-qm","fixture"],project,env)
+
+        def fixture(name):
+            project = work/name
+            (project/"src").mkdir(parents=True)
+            (project/"src/app.py").write_text("value = 1\n", encoding="utf-8")
+            (project/"AGENTS.md").write_bytes(user_rules)
+            run(["git","init","-q"],project,env)
+            run(["git","config","core.autocrlf","false"],project,env)
+            run(["git","add","-A"],project,env)
+            run(["git","-c","user.name=Smoke","-c","user.email=smoke@example.invalid",
+                 "commit","-qm","fixture"],project,env)
+            return project
+
+        project = fixture("Project # percent%20")
         def cli(*parts):
             return run([py,"-m","bridge",*parts],project,env)
-        cli("--help"); cli("init")
-        evidence["checks"]["previous_wheel_install_init"] = "PASS"
+        cli("--help")
+        legacy_error = None
+        try:
+            cli("init")
+            evidence["checks"]["previous_wheel_install_init"] = "PASS"
+        except subprocess.CalledProcessError as exc:
+            # A pinned prior release cannot be repaired here. Test the current wheel
+            # on an untouched project, without claiming that an upgrade occurred.
+            legacy_error = exc
+            evidence["checks"]["previous_wheel_install_init"] = "FAIL"
+            evidence["checks"]["wheel_upgrade_idempotent_init"] = "BLOCKED: prior init failed"
+            project = fixture("Fresh project # percent%20")
         install_wheel(wheels[1])
         cli("init")
         assert "already up to date" in cli("init")
         assert (project/"AGENTS.md").read_bytes().startswith(user_rules)
         assert json.loads(cli("config-check"))["ok"]
-        evidence["checks"]["wheel_upgrade_idempotent_init"] = "PASS"
+        evidence["checks"]["candidate_wheel_idempotent_init"] = "PASS"
+        if legacy_error is None:
+            evidence["checks"]["wheel_upgrade_idempotent_init"] = "PASS"
         doctor = json.loads(cli("doctor"))
         exported = work / "adapter-pack"
         cli("integrations","export","generic",str(exported),"--project",str(project))
@@ -175,6 +204,8 @@ def main() -> None:
     evidence_path.parent.mkdir(parents=True,exist_ok=True)
     evidence_path.write_text(json.dumps(evidence,indent=2)+"\n")
     print(json.dumps(evidence,indent=2))
+    if legacy_error is not None:
+        raise SystemExit("Prior wheel init failed; candidate fresh install was exercised, upgrade remains BLOCKED")
 
 
 if __name__ == "__main__":

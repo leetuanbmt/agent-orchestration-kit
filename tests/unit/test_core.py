@@ -291,8 +291,9 @@ def test_build_prompt() -> None:
 # @pt.method unit
 # @pt.legacy kill_stale matched any command line containing claude/codex/opencode/agy
 def test_kill_stale_needs_matching_start_time() -> None:
+    import signal
     import subprocess
-    import time
+    from concurrent.futures import ThreadPoolExecutor
     from bridge.executor import kill_stale, process_started
     proc = subprocess.Popen(["sleep", "30"], start_new_session=True)
     try:
@@ -301,14 +302,16 @@ def test_kill_stale_needs_matching_start_time() -> None:
         assert not kill_stale(proc.pid, "Thu Jan  1 00:00:00 1970")
         assert not kill_stale(proc.pid, None)
         assert proc.poll() is None
-        assert kill_stale(proc.pid, started)
-        for _ in range(50):
-            if proc.poll() is not None:
-                break
-            time.sleep(0.1)
-        assert proc.poll() is not None
+        # Model an orphan reaped by its actual parent (e.g. launchd). Leaving
+        # our direct child as a zombie until kill_stale returns means kill(0)
+        # can report it alive while macOS libproc no longer returns identity.
+        with ThreadPoolExecutor(max_workers=1) as reaper:
+            exited = reaper.submit(proc.wait, 10)
+            assert kill_stale(proc.pid, started)
+            assert exited.result(timeout=10) == -signal.SIGTERM
     finally:
-        proc.kill()
+        if proc.poll() is None:
+            proc.kill()
         proc.wait()
 
 

@@ -103,7 +103,10 @@ def test_windows_alive(monkeypatch):
     monkeypatch.setattr(osutil.os, "kill", kill)
     kernel = SimpleNamespace(OpenProcess=Mock(return_value=123),
                              GetExitCodeProcess=Mock(), CloseHandle=Mock())
-    monkeypatch.setattr(osutil.ctypes, "windll", SimpleNamespace(kernel32=kernel), raising=False)
+    win_dll = Mock(return_value=kernel)
+    monkeypatch.setattr(osutil.ctypes, "WinDLL", win_dll, raising=False)
+    last_error = Mock(return_value=87)
+    monkeypatch.setattr(osutil.ctypes, "get_last_error", last_error, raising=False)
     for code in (259, 0):
         def query(handle, pointer):
             pointer._obj.value = code
@@ -112,12 +115,19 @@ def test_windows_alive(monkeypatch):
         assert osutil.alive(42) is (code == 259)
         kernel.OpenProcess.assert_called_with(0x1000, False, 42)
         kernel.CloseHandle.assert_called_with(123)
+    kernel.GetExitCodeProcess.side_effect = None
+    kernel.GetExitCodeProcess.return_value = 0
+    assert not osutil.alive(42)
     kernel.GetExitCodeProcess.side_effect = RuntimeError("query")
     with pytest.raises(RuntimeError):
         osutil.alive(42)
-    assert kernel.CloseHandle.call_count == 3
+    assert kernel.CloseHandle.call_count == 4
     kernel.OpenProcess.return_value = 0
     assert not osutil.alive(42)
+    last_error.return_value = 5
+    assert osutil.alive(42)  # access denied is not proof of an exited process
+    assert kernel.CloseHandle.call_count == 4
+    win_dll.assert_called_with("kernel32", use_last_error=True)
     assert not osutil.alive(None)
     kill.assert_not_called()
 

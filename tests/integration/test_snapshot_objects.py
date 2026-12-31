@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import subprocess
+
+import pytest
 
 from bridge import review
 from bridge.models import State
@@ -120,11 +123,28 @@ def test_stage_seed_preserves_literal_paths_and_protected_exclusion(repo):
 
 def test_invalid_utf8_git_path_fails_closed(repo):
     if os.name != "posix":
-        return
-    import pytest
-
+        pytest.skip("raw byte filenames require a POSIX filesystem")
     path = os.fsencode(repo / "src") + b"/invalid-\xff.py"
-    with open(path, "wb") as stream:
-        stream.write(b"fixture\n")
+    try:
+        with open(path, "wb") as stream:
+            stream.write(b"fixture\n")
+    except OSError as exc:
+        if exc.errno == errno.EILSEQ:
+            assert not os.path.lexists(path)
+            pytest.skip("filesystem refused an invalid byte path (EILSEQ); raw Git inventory not exercised")
+        raise
     with pytest.raises(review.EvidenceError, match="non-roundtrippable"):
         snapshot(repo, [])
+
+
+
+def test_invalid_utf8_inventory_output_fails_closed(repo, monkeypatch):
+    # Unlike the filesystem fixture, this exercises raw Git stdout decoding on
+    # platforms which reject non-UTF-8 filenames before Git can see them.
+    raw = b"? src/invalid-\xff.py\0"
+    def git_output(argv, **kwargs):
+        assert argv[3] == "ls-files"
+        return subprocess.CompletedProcess(argv, 0, raw, b"")
+    monkeypatch.setattr(review.subprocess, "run", git_output)
+    with pytest.raises(review.EvidenceError, match="non-roundtrippable"):
+        review._inventory(repo)

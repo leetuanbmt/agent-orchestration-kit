@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-from bridge import progress, webui
+from bridge import platforms, progress, webui
 from bridge.models import TaskSpec
 from bridge.state import Store
 
@@ -98,7 +98,9 @@ def test_overview_shape(server, repo, monkeypatch):
     assert headers["Content-Type"] == "application/json; charset=utf-8"
     overview = json.loads(body)
     assert set(overview) == {"generated_at", "projects", "attention", "running", "activity", "requests", "tasks",
-                             "accounts", "switches", "actions", "orphaned"}
+                             "accounts", "switches", "actions", "orphaned", "host", "observer"}
+    assert overview["host"] == platforms.host()
+    assert overview["observer"] is bool(platforms.execution_block_reason())
     assert isinstance(overview["accounts"], list) and isinstance(overview["switches"], list)
     pid = progress.project_id(str(repo))
     for kind in ("tasks", "requests"):

@@ -85,14 +85,15 @@ def test_unknown_identity_is_conservative(monkeypatch):
 
 # @pt.id KIT-PROC-004-escalation
 # @pt.item Force escalation checks whether the PID has been reused
-# @pt.condition Identity matches before TERM but differs before force
-# @pt.expected Never issue force kill for a mismatched owner
+# @pt.condition Identity matches before TERM but differs or becomes unreadable before force
+# @pt.expected Never issue force kill for a mismatched or unknown owner
 # @pt.target bridge.executor.kill_stale
 # @pt.method unit
 # @pt.legacy second signal did not recheck record identity
-def test_kill_stale_rechecks_before_escalation(monkeypatch):
+@pytest.mark.parametrize("after_term", ["linux:boot:2", None])
+def test_kill_stale_rechecks_before_escalation(monkeypatch, after_term):
     calls = []
-    identities = iter(["linux:boot:1", "linux:boot:2"])
+    identities = iter(["linux:boot:1", after_term])
     monkeypatch.setattr(executor, "process_started", lambda pid: next(identities))
     monkeypatch.setattr(osutil, "alive", lambda pid: True)
     monkeypatch.setattr(osutil, "group_alive", lambda pid: True)

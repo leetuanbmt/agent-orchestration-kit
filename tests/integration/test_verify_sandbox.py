@@ -129,17 +129,19 @@ def test_verify_writable(make_orch, tmp_path, monkeypatch):
 
 
 # @pt.id KIT-SEC-SBX-004-strict-unavailable
-# @pt.item Strict mode never falls back to running unconfined
-# @pt.condition verify_sandbox strict on a system without Landlock (simulated)
+# @pt.item Auto and strict modes never fall back to running unconfined
+# @pt.condition verify_sandbox auto or strict on a system without confinement (simulated)
 # @pt.expected the check is not run and fails with a message naming the reason; health says checks are refused
 # @pt.target bridge.sandbox.wrap, bridge.sandbox.describe
 # @pt.method integration
 # @pt.legacy none
-def test_strict_without_landlock_refuses(make_orch, repo, monkeypatch):
+@pytest.mark.parametrize("mode", ["auto", "strict"])
+def test_missing_confinement_refuses(make_orch, repo, monkeypatch, mode):
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
     monkeypatch.setattr(sandbox, "backend", lambda: None)
-    b = make_orch(flow("strict"))
+    b = make_orch(flow(mode))
     state, check = check_output(b, "python3 -c \"open('src/ran.txt', 'w')\"")
+    assert state == State.REWORK
     assert not check["passed"] and "was not run" in check["error"]
     assert not (repo / "src" / "ran.txt").exists()
     assert "refused" in run(b.health())["verify_sandbox"]
