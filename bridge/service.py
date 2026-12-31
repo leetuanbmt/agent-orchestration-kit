@@ -29,7 +29,7 @@ from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, Run
     build_plan_prompt, build_prompt, build_rework_prompt, kill_stale
 from .gate import LIMIT_REPORT_TTL_S as LIMIT_REPORT_TTL_S
 from .gate import AccountGate
-from .models import ACTIVE, TERMINAL, READ_ONLY_INTENTS, Actor, BusinessContract, ReviewDecision, State, TaskSpec, TransitionError, \
+from .models import ACTIVE, TERMINAL, READ_ONLY_INTENTS, Actor, BusinessContract, ExternalEffect, ReviewDecision, State, TaskSpec, TransitionError, \
     leftover_failure
 from .orchestrator import ADAPTER_PROVIDERS, MANAGED_FILE, ORCHESTRATOR_FILE, PROVIDERS, \
     AgentConfig, OrchestratorConfig, account_owner, deprecated
@@ -230,6 +230,9 @@ class Bridge:
             # A reviewer agent is still deciding: wait instead of reviewing over it.
             "review_pending": row["state"] == State.REVIEW and row["id"] in self._runs,
             "updated_at": row["updated_at"],
+            **({"external_effect": {"operation_key": spec["external_effect"]["operation_key"],
+                                    "status": row.get("external_effect_status") or "NOT_STARTED"}}
+               if spec.get("external_effect") else {}),
         }
 
     def _max_attempts(self, row: dict[str, Any]) -> int:
@@ -814,6 +817,9 @@ class Bridge:
         if row["state"] not in expect:
             raise TransitionError(f"{task_id} is {row['state']}; resume needs one of "
                                   f"{sorted(expect)}")
+        if row["spec"].get("external_effect") and row.get("external_effect_status") != "NOT_APPLIED":
+            raise TransitionError(f"{task_id}: external effect {row.get('external_effect_status') or 'UNKNOWN'}; "
+                                  "human reconcile-effect must establish NOT_APPLIED before resume")
         self._quota_fallback(task_id)
         routed = self._route(task_id)
         row = self.store.get(task_id)
@@ -835,14 +841,20 @@ class Bridge:
                                 e["ts"] >= (clean.get("ended_at") or clean["started_at"]))]
                 feedback = reviews[-1]["detail"].get("notes", "") if reviews else ""
         last_ver = attempts[-1].get("verification") if attempts else None
-        if row["session_id"]:
+        if row["spec"].get("external_effect"):
+            # Retry after reconciliation is a fresh provider session, not a replay of the
+            # interrupted provider transcript or its queued tools.
+            prompt = build_prompt(task_id, row["spec"], self.cfg.protected_paths)
+            if feedback:
+                prompt += f"\n\n## Reconciliation feedback\n{feedback}"
+        elif row["session_id"]:
             prompt = build_rework_prompt(task_id, feedback, last_ver)
         else:
             prompt = build_prompt(task_id, row["spec"], self.cfg.protected_paths)
             if feedback:
                 prompt += f"\n\n## Feedback from the previous attempt\n{feedback}"
         try:
-            return await self._start(task_id, "resume", prompt, row["session_id"], expect, wait,
+            return await self._start(task_id, "resume", prompt, None if row["spec"].get("external_effect") else row["session_id"], expect, wait,
                                      actor)
         except (ConflictError, LimitExceeded) as e:
             if routed:
@@ -1017,6 +1029,11 @@ class Bridge:
         return self._summary(self._close(task_id, Actor.HUMAN,
                                          ("human_approval", {"tty": True})))
 
+    def human_reconcile_effect(self, task_id: str, outcome: str, evidence: str) -> dict[str, Any]:
+        """Local human CLI only; never a server/UI/SDK mutation."""
+        platforms.require_execution_host()
+        return self._summary(self.store.reconcile_effect(task_id, outcome, evidence))
+
     # ---- task queries ----------------------------------------------------------------------
 
     async def cancel_task(self, task_id: str, reason: str) -> dict[str, Any]:
@@ -1084,6 +1101,8 @@ class Bridge:
             "reviews": [e["detail"] for e in self.store.events(task_id, 200)
                         if e["kind"] == "review"],
             "handoffs": self.store.handoffs(task_id),
+            **({"effect_reconciliations": self.store.effect_reconciliations(task_id)}
+               if row["spec"].get("external_effect") else {}),
         }
 
     async def count_tasks(self, state: str | None = None) -> int:
@@ -1098,28 +1117,34 @@ class Bridge:
 
     # ---- workflows -------------------------------------------------------------------------
 
-    async def plan(self, objective: str, context: str = "", wait: bool = False) -> dict[str, Any]:
+    async def plan(self, objective: str, context: str = "", wait: bool = False, *,
+                   external_effect: ExternalEffect | dict[str, Any] | None = None) -> dict[str, Any]:
         """Run the planner agent; its tasks become a workflow (state PLANNING -> READY)."""
         platforms.require_execution_host()
         if "plan" not in self.orch.workflow.stages:
             raise ValueError("the workflow has no plan stage; create tasks with "
                              "bridge_create_task")
+        declared = ExternalEffect.model_validate(external_effect) if external_effect is not None else None
+        if declared and (owner := self.store.effect_owner(declared.operation_key)):
+            raise TransitionError(f"external operation key already belongs to {owner}; reconcile that task")
         name = self._pick("planner", "read")
         if self.orch.agents[name].adapter == "client":
             raise ValueError("the planner is the MCP client: split the work yourself and call "
                              "bridge_create_task")
         wid = self.store.create_workflow(objective, name, "PLANNING")["id"]
-        coro = self._plan(wid, name, objective, context)
+        coro = self._plan(wid, name, objective, context, declared)
         if wait:
             await coro
         else:
             self._workflows[wid] = asyncio.create_task(coro)
         return self._workflow(wid)
 
-    async def _plan(self, wid: str, name: str, objective: str, context: str) -> None:
+    async def _plan(self, wid: str, name: str, objective: str, context: str,
+                    external_effect: ExternalEffect | None = None) -> None:
         try:
             prompt = build_plan_prompt(objective, context, self.cfg.protected_paths,
-                                       {path: value.model_dump() for path, value in self.cfg.business_sources.items()})
+                                       {path: value.model_dump() for path, value in self.cfg.business_sources.items()},
+                                       external_effect.model_dump() if external_effect else None)
             try:
                 res = await self._consult(
                     name, prompt, PLAN_SCHEMA, None, lambda: self._stopping,
@@ -1142,6 +1167,13 @@ class Bridge:
                 if any(not isinstance(d, int) or not 0 <= d < i for d in deps):
                     raise ValueError(f"task {i}: depends_on must list earlier task indices")
                 prepared.append((self._prepare({**task, "depends_on": []}), deps))
+            effects = [s.external_effect for (s, _, _), _ in prepared if s.external_effect is not None]
+            expected = [external_effect] if external_effect is not None else []
+            if effects != expected:
+                raise ValueError("planner external_effect must exactly match the single caller declaration; "
+                                 "missing, invented, altered or repeated operations are blocked")
+            if external_effect and (owner := self.store.effect_owner(external_effect.operation_key)):
+                raise TransitionError(f"external operation key already belongs to {owner}; reconcile that task")
             ids: list[str] = []
             for (s, agent, account), deps in prepared:
                 s.depends_on = [ids[d] for d in deps]
@@ -1183,6 +1215,8 @@ class Bridge:
         return self._workflow(wid)
 
     def _actionable(self, row: dict[str, Any]) -> bool:
+        if row["spec"].get("external_effect") and row["state"] != State.READY:
+            return False  # reconciliation allows an explicit resume, never an automatic replay
         if row["state"] in {State.READY, State.REWORK, State.FAILED}:
             return True  # _start blocks the task once its attempt budget is spent
         return (row["state"] == State.PAUSED and (row["failure"] or "").startswith("QUOTA")

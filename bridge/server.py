@@ -13,7 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import accounts, osutil, platforms
 from .executor import AGENT_ENV
-from .models import BusinessContract, TaskKind
+from .models import BusinessContract, ExternalEffect, TaskKind
 from .service import Bridge
 
 INSTRUCTIONS = (
@@ -104,6 +104,7 @@ async def bridge_create_task(
     risk_level: Literal["low", "medium", "high"] = "low",
     kind: TaskKind = "routine",
     business: BusinessContract | None = None,
+    external_effect: ExternalEffect | None = None,
     timeout_s: int | None = None,
     max_attempts: int | None = None,
     sandbox: Literal["read-only", "workspace-write"] | None = None,
@@ -115,12 +116,14 @@ async def bridge_create_task(
     agent pins an executor agent; account pins the first executor on that account; with
     neither, the first eligible executor is chosen at start. risk_level=high forces human
     approval before DONE. Business-impact kind requires a contract with owner-pinned source
-    snapshots and criterion-to-check mapping. Identical live specs are deduplicated."""
+    snapshots and criterion-to-check mapping. External effect declares retry risk, not permission;
+    an uncertain operation requires human CLI reconciliation. Identical live specs are deduplicated."""
     spec = {k: v for k, v in dict(
         objective=objective, allowed_paths=allowed_paths, acceptance_criteria=acceptance_criteria,
         context=context, scope=scope, excluded_paths=excluded_paths or [],
         depends_on=depends_on or [], verification_commands=verification_commands or [],
         risk_level=risk_level, kind=kind, business=business.model_dump() if business else None, timeout_s=timeout_s, max_attempts=max_attempts, sandbox=sandbox,
+        external_effect=external_effect.model_dump() if external_effect else None,
         agent=agent, account=account,
     ).items() if v is not None}
     return await _safe(bridge().create_task(spec))
@@ -181,11 +184,13 @@ async def bridge_list_tasks(state: str | None = None, limit: int = 50) -> list[d
 
 
 @mcp.tool()
-async def bridge_plan(objective: str, context: str = "") -> dict[str, Any]:
+async def bridge_plan(objective: str, context: str = "",
+                      external_effect: ExternalEffect | None = None) -> dict[str, Any]:
     """Ask the planner agent to split an objective into tasks (needs the plan stage and a
     planner that is not the client). Returns a workflow in PLANNING; poll
-    bridge_workflow_status, then bridge_run_workflow."""
-    return await _safe(bridge().plan(objective, context))
+    bridge_workflow_status, then bridge_run_workflow. The optional explicit external_effect
+    declaration must match exactly one planned task; this grants no execution permission."""
+    return await _safe(bridge().plan(objective, context, external_effect=external_effect))
 
 
 @mcp.tool()

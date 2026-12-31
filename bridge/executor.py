@@ -82,7 +82,7 @@ _PLAN_TASK = {
     "type": "object",
     "additionalProperties": False,
     "required": ["objective", "context", "scope", "allowed_paths", "excluded_paths",
-                 "acceptance_criteria", "verification_commands", "depends_on", "risk_level", "kind", "business"],
+                 "acceptance_criteria", "verification_commands", "depends_on", "risk_level", "kind", "business", "external_effect"],
     "properties": {
         "objective": {"type": "string"},
         "context": {"type": "string"},
@@ -95,6 +95,7 @@ _PLAN_TASK = {
         "risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
         "kind": {"type": "string", "enum": list(get_args(TaskKind))},
         "business": {"anyOf": [{"type": "null"}, _BUSINESS_CONTRACT]},
+        "external_effect": {"anyOf": [{"type": "null"}, _strict_object({"operation_key": _TEXT, "description": _TEXT})]},
     },
 }
 PLAN_SCHEMA: dict[str, Any] = {
@@ -894,13 +895,21 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
         "uncertainty. Do not edit any files or run deployment/production actions; a fix is a separate task.",
     ] if assessment else [
         "You are the EXECUTOR agent in a multi-agent workflow run by a bridge.",
-        f"Implement task {task_id} exactly as specified. A reviewer will inspect your diff, and the",
-        "bridge re-runs the verification commands itself, so report results honestly.",
+        *([f"Implement task {task_id} exactly as specified. Report results honestly.",
+            "External effects require independent human reconciliation and separate verification."]
+          if spec.get("external_effect") else
+          [f"Implement task {task_id} exactly as specified. A reviewer will inspect your diff, and the",
+           "bridge re-runs the verification commands itself, so report results honestly."]),
     ]) + ["", f"## Objective\n{spec['objective']}"]
     if spec.get("context"):
         lines.append(f"\n## Context\n{spec['context']}")
     if spec.get("scope"):
         lines.append(f"\n## Scope\n{spec['scope']}")
+    if spec.get("external_effect"):
+        lines.append("\n## External-effect risk (NOT authorization)\n" + json.dumps(spec["external_effect"], ensure_ascii=False)
+                     + "\nDo not repeat an ambiguous operation. Stop on uncertainty and report evidence; "
+                     "do not bypass existing network, sandbox, or approval rules. Do not run verification commands "
+                     "in this attempt; they belong to a separate independently scoped task.")
     if spec.get("business"):
         lines.append("\n## Business contract and verified decision sources\n" + json.dumps(spec["business"], ensure_ascii=False))
     lines.append("\n## Assessment scope (read only)" if assessment else "\n## Allowed paths (create/modify ONLY these)")
@@ -909,7 +918,7 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
     lines += [f"- {p}" for p in [*spec.get("excluded_paths", []), *protected]]
     lines.append("\n## Acceptance criteria")
     lines += [f"- {c}" for c in spec["acceptance_criteria"]]
-    if spec.get("verification_commands"):
+    if spec.get("verification_commands") and not spec.get("external_effect"):
         lines.append("\n## Bridge verification commands (run focused checks only when needed; the bridge runs these itself)")
         lines += [f"- `{c}`" for c in spec["verification_commands"]]
     lines += [
@@ -976,7 +985,8 @@ def build_review_prompt(task_id: str, spec: dict[str, Any], attempt: dict[str, A
     ])
 
 
-def build_plan_prompt(objective: str, context: str, protected: list[str], approved_sources: dict | None = None) -> str:
+def build_plan_prompt(objective: str, context: str, protected: list[str], approved_sources: dict | None = None,
+                      external_effect: dict | None = None) -> str:
     return "\n".join([
         "You are the PLANNER agent. Read-only: inspect the repository, never modify files.",
         "Split the objective into the smallest set of reviewable tasks for an executor agent.",
@@ -988,6 +998,11 @@ def build_plan_prompt(objective: str, context: str, protected: list[str], approv
         "Never plan changes to protected paths: " + ", ".join(protected),
         "Classify kind honestly. Business-impact work requires the typed business contract, including actor, invariants, transitions, source digests and criterion-to-command IDs. Only use owner-approved sources; no invented approvals.",
         "Review, incident and release readiness are read-only assessments; use separate testing/build/fix tasks. Never deploy.",
+        "Set external_effect=null for internal tasks. If execution could produce an external effect, "
+        "hold the risk unless the caller supplied a stable operation_key and description; never invent approval, "
+        "external operations, or keys. This declaration grants no network or execution permission.",
+        *([("Exactly one task must carry this exact caller-supplied external_effect declaration: "
+            + json.dumps(external_effect, ensure_ascii=False))] if external_effect else []),
         *(["Owner-approved local decision sources (verify exact content):", json.dumps(approved_sources, ensure_ascii=False)] if approved_sources else ["No owner-approved local decision sources are configured; do not invent them."]),
         "", f"## Objective\n{objective}",
         *([f"\n## Context\n{context}"] if context else []),

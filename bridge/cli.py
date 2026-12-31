@@ -935,7 +935,7 @@ async def _run(args: argparse.Namespace) -> Any:
         if args.integration_cmd == "list":
             return describe_integrations()
         return export_integration(args.host, args.output, project=args.project, mode=args.format)
-    if args.cmd in RUN_CMDS | {"create", "review", "approve", "cancel", "reassign", "assign-member",
+    if args.cmd in RUN_CMDS | {"create", "review", "approve", "cancel", "reassign", "assign-member", "reconcile-effect",
                                "account-clear", "account-login", "account-use", "account-set-token",
                                "account-add", "account-remove", "project-account-remove"}:
         platforms.require_execution_host()
@@ -944,6 +944,14 @@ async def _run(args: argparse.Namespace) -> Any:
         root = review_root(Path(os.environ.get("BRIDGE_PROJECT_ROOT") or os.getcwd()))
         return branch_review(root, args.base, args.head, review_protected_paths(root),
                              expected_digest=args.expect_digest)
+    if args.cmd == "reconcile-effect":
+        print(f"Reconcile {args.task_id}: {args.outcome}. This is a human evidence assertion, not task approval.",
+              file=sys.stderr)
+        if not _human_confirm(args.task_id):
+            raise SystemExit(2)
+        b = Bridge()
+        b.recover()
+        return b.human_reconcile_effect(args.task_id, args.outcome, args.evidence)
     if args.cmd == "assign-member":
         if not _human_confirm(args.task_id):
             raise SystemExit(2)
@@ -1161,7 +1169,8 @@ async def _run(args: argparse.Namespace) -> Any:
         case "usage":
             return b.usage_report(args.account)
         case "plan":
-            return await b.plan(args.objective, args.context, wait=True)
+            return await b.plan(args.objective, args.context, wait=True,
+                                external_effect=_read_spec(args.external_effect) if args.external_effect else None)
         case "run-workflow":
             return await b.run_workflow(args.workflow_id, wait=True)
         case "workflow-status":
@@ -1416,11 +1425,18 @@ def main(argv: list[str] | None = None) -> None:
     pl = sub.add_parser("plan", help="run the planner agent on an objective")
     pl.add_argument("objective")
     pl.add_argument("--context", default="")
+    pl.add_argument("--external-effect", metavar="DECLARATION.json",
+                    help="explicit stable operation_key and description; grants no execution permission")
     for name, text in (("run-workflow", "run the tasks of a planned workflow in dependency "
                                          "order"),
                        ("workflow-status", "status of a workflow and its tasks")):
         sub.add_parser(name, help=text).add_argument("workflow_id")
     sub.add_parser("approve", help="HUMAN ONLY: close an APPROVED task").add_argument("task_id")
+    effect = sub.add_parser("reconcile-effect", help="HUMAN ONLY: record independent external-effect evidence")
+    effect.add_argument("task_id")
+    effect.add_argument("--outcome", choices=["unknown", "not_applied", "committed"], required=True)
+    effect.add_argument("--evidence", required=True, help="Non-secret durable source/receipt/query evidence")
+
     reass = sub.add_parser("reassign", help="HUMAN ONLY: move a task to another agent or account")
     reass.add_argument("task_id")
     reass.add_argument("agent")
