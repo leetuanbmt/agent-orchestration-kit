@@ -33,7 +33,7 @@ def _cli_commands(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     for action in caught.value.parser._actions:
         if isinstance(action, argparse._SubParsersAction):
             return sorted(action.choices)
-    raise AssertionError("agent-bridge has no subcommands")
+    raise AssertionError("aok has no subcommands")
 
 
 def _example_names() -> list[str]:
@@ -43,7 +43,7 @@ def _example_names() -> list[str]:
 
 # @pt.id KIT-DOCS-001-cli-commands
 # @pt.item CLI commands are documented
-# @pt.condition every top-level agent-bridge subcommand is looked up in docs/cli-reference.md
+# @pt.condition every top-level aok subcommand is looked up in docs/cli-reference.md
 # @pt.expected each appears as a code span starting with its name; a failure lists every missing command and names docs/cli-reference.md
 # @pt.target bridge.cli.main, docs/cli-reference.md
 # @pt.method unit

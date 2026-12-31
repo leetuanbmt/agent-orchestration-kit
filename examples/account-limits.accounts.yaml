@@ -1,6 +1,6 @@
 # Accounts for the account-limits example; config-init writes it to .ai/accounts.yaml.
 # Each account stops taking work at its own thresholds.
-# Limits are human-owned: no agent or MCP tool can change them. Inspect with: agent-bridge usage
+# Limits are human-owned: no agent or MCP tool can change them. Inspect with: aok usage
 accounts:
   claude-main:
     provider: anthropic

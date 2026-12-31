@@ -3,11 +3,11 @@
 accounts:
   codex-work:
     provider: openai
-    home: ~/.codex-accounts/homes/work   # a human runs: agent-bridge account-login codex-work
+    home: ~/.codex-accounts/homes/work   # a human runs: aok account-login codex-work
   codex-personal:
     provider: openai
     home: ~/.codex-accounts/homes/personal
   claude-main:
     provider: anthropic
-    home: ~/.claude-accounts/main        # a human runs: agent-bridge account-login claude-main
+    home: ~/.claude-accounts/main        # a human runs: aok account-login claude-main
     max_concurrency: 1

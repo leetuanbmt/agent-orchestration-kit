@@ -199,7 +199,8 @@ def running_processes() -> list[dict]:
         excluded.add(pid)
         pid = processes.get(pid, (0, ""))[0]
     return [{"pid": pid, "command": cmd} for pid, (_, cmd) in processes.items()
-            if pid not in excluded and ("agent-bridge" in cmd or "-m bridge" in cmd)]
+            if pid not in excluded and ("agent-bridge" in cmd or "-m bridge" in cmd
+                                     or re.search(r"(?:^|[\s/\\])aok(?:\.exe)?(?:\s|$)", cmd))]
 
 
 def _readonly(path: Path):

@@ -31,7 +31,7 @@ def test_account_owner_texts():
         "accounts.own in .ai/orchestrator.yaml (move it to .ai/accounts.yaml)")
     assert account_owner(orch, "reg") == (
         "the machine registry; declare it for this project: `reg: {login: reg}` in "
-        ".ai/accounts.yaml (or run `agent-bridge config-migrate`)")
+        ".ai/accounts.yaml (or run `aok config-migrate`)")
     assert account_owner(orch, "man") == (
-        "accounts.man in .ai/accounts.yaml (`agent-bridge project-account-limits man`)")
+        "accounts.man in .ai/accounts.yaml (`aok project-account-limits man`)")
     assert account_owner(legacy(BridgeConfig()), "default") == ".ai/config.json"

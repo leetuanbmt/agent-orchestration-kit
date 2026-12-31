@@ -129,7 +129,7 @@ workflow: {stages: [execute, test]}
 
 # @pt.id QA-E2E-085-human-only-guard
 # @pt.item The kit `init` installs keeps human-only commands away from Claude Code
-# @pt.condition the .claude/settings.json written by `agent-bridge init`
+# @pt.condition the .claude/settings.json written by `aok init`
 # @pt.expected approve, reassign, account-add/login/remove and config-init are denied, Edit(/.ai/**) is in the deny list; no secret values in the installed files
 # @pt.target bridge.install
 # @pt.method e2e

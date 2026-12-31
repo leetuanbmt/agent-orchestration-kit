@@ -34,15 +34,15 @@ def test_pack(repo, tmp_path, host, mode, skill, config, agent):
     assert manifest["sha256"] == {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                                   for p in out.rglob("*") if p.is_file() and p.name != "integration-manifest.json"}
     if host == "codex" and mode == "workspace":
-        data = tomllib.loads((out / config).read_text())["mcp_servers"]["agent-bridge"]
+        data = tomllib.loads((out / config).read_text())["mcp_servers"]["aok"]
     elif host == "opencode":
-        data = json.loads((out / config).read_text())["mcp"]["servers"]["agent-bridge"]
-        assert data["command"] == ["agent-bridge", "serve"]
+        data = json.loads((out / config).read_text())["mcp"]["servers"]["aok"]
+        assert data["command"] == ["aok", "serve"]
         data = {"command": data["command"][0], "args": data["command"][1:], "env": data["environment"]}
     else:
-        data = json.loads((out / config).read_text())["mcpServers"]["agent-bridge"]
+        data = json.loads((out / config).read_text())["mcpServers"]["aok"]
     assert data["env"] == {"BRIDGE_PROJECT_ROOT": str(repo)}
-    assert data["command"] == "agent-bridge" and data["args"] == ["serve"]
+    assert data["command"] == "aok" and data["args"] == ["serve"]
     if agent:
         agents = list((out / agent).iterdir())
         assert len(agents) == 1 and "agent-orchestration skill" in agents[0].read_text()

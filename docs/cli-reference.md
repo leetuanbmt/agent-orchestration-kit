@@ -4,7 +4,7 @@
 
 ## MCP tools
 
-The `agent-bridge` MCP server (`agent-bridge serve`, local stdio in a compatible host)
+The `aok` MCP server (`aok serve`, local stdio in a compatible host)
 exposes these tools.
 
 | Tool | Parameters | Description |
@@ -27,7 +27,7 @@ exposes these tools.
 
 ## CLI
 
-`agent-bridge <command>`. Every command refuses to run inside an agent the bridge started
+`aok <command>`. Every command refuses to run inside an agent the bridge started
 (`AGENT_BRIDGE_AGENT=1`).
 
 ### Setup and configuration
@@ -111,7 +111,7 @@ See [State and storage](configuration.md#state-and-storage). Every command previ
 ### Human-only commands
 
 These need an interactive terminal and a typed confirmation (or the TUI). The
-`.claude/settings.json` that `agent-bridge init` installs denies them to Claude Code.
+`.claude/settings.json` that `aok init` installs denies them to Claude Code.
 
 | Command | Description |
 |---|---|
@@ -136,15 +136,15 @@ These need an interactive terminal and a typed confirmation (or the TUI). The
 `true`, `null`, `[a, b]`, `{five_hour_pct: 80}` and plain text all work. Examples:
 
 ```bash
-agent-bridge config-set roles.executor.default codex-b --apply
-agent-bridge config-set roles.executor.agents "[codex-a, codex-b]" --apply
-agent-bridge config-set agents.codex-a.model gpt-5 --apply
-agent-bridge config-set accounts.cx.limits.weekly_pct 90 --apply
-agent-bridge config-set accounts.cx.max_concurrency 2 --apply
-agent-bridge config-set routing.quota_fallback.enabled true --apply
-agent-bridge config-set workflow.max_rework 1 --apply
-agent-bridge config-set verify_sandbox strict --apply     # .ai/config.json: flagged as a security setting
-agent-bridge config-unset accounts.cx.limits --apply
+aok config-set roles.executor.default codex-b --apply
+aok config-set roles.executor.agents "[codex-a, codex-b]" --apply
+aok config-set agents.codex-a.model gpt-5 --apply
+aok config-set accounts.cx.limits.weekly_pct 90 --apply
+aok config-set accounts.cx.max_concurrency 2 --apply
+aok config-set routing.quota_fallback.enabled true --apply
+aok config-set workflow.max_rework 1 --apply
+aok config-set verify_sandbox strict --apply     # .ai/config.json: flagged as a security setting
+aok config-unset accounts.cx.limits --apply
 ```
 
 Refused, with nothing written: an invalid result (the message names the problem), a change that

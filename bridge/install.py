@@ -1,4 +1,4 @@
-"""Install the kit into a project (`agent-bridge init`) and remove it (`agent-bridge uninstall`).
+"""Install the kit into a project (`aok init`) and remove it (`aok uninstall`).
 
 Stdlib only: `scripts/setup.sh` runs it with the system python3, before any venv exists.
 Every change is recorded in an install manifest inside the git directory so uninstall can
@@ -31,8 +31,12 @@ if not CHECKOUT:
     KIT = Path(__file__).resolve().parent / "kit"
 # Separate from the repo's own .claude/settings.json so relaxing rules here does not change what projects get.
 SETTINGS_TEMPLATE = "templates/claude-settings.json"
-NAME = "agent-bridge"
+NAME = "aok"
+# Persistent names are not CLI/MCP aliases. Preserve existing task history, lock and
+# ownership-manifest locations across the public command rename.
+STATE_NAME = "agent-bridge"
 OLD_NAME = "codex-bridge"
+LEGACY_SERVER_NAMES = (STATE_NAME, OLD_NAME)
 START, END = b"<!-- agent-bridge:start -->", b"<!-- agent-bridge:end -->"
 OLD_START, OLD_END = b"<!-- codex-bridge:start -->", b"<!-- codex-bridge:end -->"
 BLOCK = START + (
@@ -54,7 +58,7 @@ def git_dir(root: Path) -> Path:
 
 def bridge_dir(gdir: Path) -> Path:
     """`<git dir>/agent-bridge`, taking over the directory an older kit named codex-bridge."""
-    new, old = gdir / NAME, gdir / OLD_NAME
+    new, old = gdir / STATE_NAME, gdir / OLD_NAME
     if not new.exists() and old.is_dir() and not old.is_symlink():
         os.replace(old, new)
     return new
@@ -66,7 +70,7 @@ def uv_server(kit: Path = KIT) -> dict:
 
 
 def tool_server() -> dict:
-    """The server entry for an `uv tool install`ed agent-bridge: no path to the kit checkout."""
+    """The server entry for an `uv tool install`ed aok: no path to the kit checkout."""
     return {"command": NAME, "args": ["serve"],
             "env": {"BRIDGE_PROJECT_ROOT": "${CLAUDE_PROJECT_DIR:-.}"}}
 
@@ -234,6 +238,26 @@ def install(target: Path, force: bool = False, server: dict | None = None,
         return _install(target, force, server, kit)
 
 
+def _managed_server_name(record: dict, servers: dict) -> str:
+    """Identify the server key owned by old manifests, which did not store its name."""
+    explicit = record.get("server_name")
+    if explicit in (NAME, *LEGACY_SERVER_NAMES):
+        return explicit
+    installed = record.get("server_installed")
+    if isinstance(installed, dict):
+        candidates = [installed.get("command"), *installed.get("args", [])]
+        for name in (NAME, *LEGACY_SERVER_NAMES):
+            if name in candidates:
+                return name
+    matching = [name for name in (NAME, *LEGACY_SERVER_NAMES)
+                if name in servers and servers[name] == installed]
+    if len(matching) == 1:
+        return matching[0]
+    # Previous agent-bridge manifests stored a single managed entry. Never
+    # claim ownership of an unrelated key merely by its name.
+    return STATE_NAME if installed is not None else NAME
+
+
 def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[str]:
     t = _Target(target)
     server = server or uv_server(kit)
@@ -258,13 +282,22 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
         before = json.loads(json.dumps(obj))
         if name == ".mcp.json":
             servers = obj.setdefault("mcpServers", {})
-            # An older install registered the server as codex-bridge: hand that entry back.
-            if OLD_NAME in servers and servers[OLD_NAME] == record.get("server_installed"):
-                previous = record.pop("server_previous")
-                if previous["present"]:
-                    servers[OLD_NAME] = previous["value"]
-                else:
-                    del servers[OLD_NAME]
+            # Migrate a previously managed legacy key, but never remove a
+            # user's independent server or overwrite a modified legacy entry.
+            if "server_previous" in record:
+                managed_name = _managed_server_name(record, servers)
+                if managed_name != NAME:
+                    if managed_name in servers:
+                        if servers[managed_name] != record.get("server_installed"):
+                            sys.exit(f"Conflicting managed {managed_name} server; inspect .mcp.json before aok init")
+                        previous = record["server_previous"]
+                        if previous["present"]:
+                            servers[managed_name] = previous["value"]
+                        else:
+                            del servers[managed_name]
+                    record.pop("server_previous")
+                    record.pop("server_installed")
+                    record.pop("server_name", None)
             existing = servers.get(NAME)
             if NAME in servers and existing != server and not force:
                 sys.exit(f"Conflicting {NAME} server; use --force")
@@ -272,6 +305,7 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
                 record.setdefault("server_previous", {"present": NAME in servers,
                                                       "value": existing})
                 record["server_installed"] = server
+                record["server_name"] = NAME
                 record.setdefault("container_created", "mcpServers" not in before)
                 servers[NAME] = server
         else:
@@ -353,7 +387,7 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
     raw_agents = t.read(name)
     content_agents = raw_agents or b""
     agents_block = START + (b"\nUse the project-owned requirements and safety rules. When coding with "
-        b"agent-bridge, read .claude/skills/agent-orchestration/SKILL.md and only the applicable "
+        b"aok, read .claude/skills/agent-orchestration/SKILL.md and only the applicable "
         b".claude/rules/{orchestration,delegation,security}.md. The Bridge owns state and verification; "
         b"do not start redundant agents, access credentials, approve your own work or bypass gates. "
         b"Hold unresolved business decisions and verify exact evidence.\n") + END
@@ -463,16 +497,17 @@ def _uninstall(target: Path, purge: bool) -> None:
         before = json.loads(json.dumps(obj))
         if name == ".mcp.json" and "server_previous" in record:
             servers = obj.get("mcpServers", {})
-            if servers.get(NAME) == record["server_installed"]:
+            managed_name = _managed_server_name(record, servers)
+            if servers.get(managed_name) == record["server_installed"]:
                 previous = record["server_previous"]
                 if previous["present"]:
-                    servers[NAME] = previous["value"]
+                    servers[managed_name] = previous["value"]
                 else:
-                    servers.pop(NAME, None)
+                    servers.pop(managed_name, None)
                 if not servers and record["container_created"]:
                     obj.pop("mcpServers", None)
             else:
-                print(f"Warning: keeping modified {NAME} server", file=sys.stderr)
+                print(f"Warning: keeping modified {managed_name} server", file=sys.stderr)
         elif name == ".claude/settings.json":
             for label, keys in [("enabledMcpjsonServers", ("enabledMcpjsonServers",)),
                                 ("permissions.deny", ("permissions", "deny"))]:

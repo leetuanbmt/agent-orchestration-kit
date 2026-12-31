@@ -72,7 +72,7 @@ def test_views(project, repo, capsys, monkeypatch):
     listing = _out(capsys, "list", monkeypatch=monkeypatch)
     assert "{" not in listing and project in listing and "REVIEW" in listing
     assert f"project {repo.name}" in listing
-    assert "● needs you:" in listing and f"agent-bridge result {project}" in listing
+    assert "● needs you:" in listing and f"aok result {project}" in listing
     agents = _out(capsys, "agents", monkeypatch=monkeypatch)
     assert "executor" in agents and "available" in agents and "{" not in agents
     health = _out(capsys, "health", monkeypatch=monkeypatch)
@@ -112,7 +112,7 @@ LISTING = {
                                 "configured": False}], "profiles": [{"name": "old"}]},
     "claude_switch": {"profiles": [{"name": "me"}]},
     "unconfigured": [{"provider": "google", "binary": "/bin/agy",
-                      "hint": "agent-bridge account-add <name> --provider google"}],
+                      "hint": "aok account-add <name> --provider google"}],
 }
 
 
@@ -210,7 +210,7 @@ def test_ago():
 
 
 # @pt.id KIT-CLI-VIEW-005-tasks-across-projects
-# @pt.item agent-bridge tasks lists the tasks of every project the bridge has run in
+# @pt.item aok tasks lists the tasks of every project the bridge has run in
 # @pt.condition two git repos, one with a linked worktree; each opens a Bridge and creates tasks; `tasks` runs from one of them, then with --state and --limit
 # @pt.expected every project and worktree with tasks appears with its own counts and newest tasks first; the worktree keeps its tasks apart from its main checkout; --state filters the rows but keeps the counts; a terminal gets a table, a pipe gets JSON
 # @pt.target bridge.cli.main, bridge.service.project_tasks, bridge.state.overview, bridge.accounts.remember_project, bridge.render.projects_view

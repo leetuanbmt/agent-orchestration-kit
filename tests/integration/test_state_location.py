@@ -64,8 +64,8 @@ def test_existing_state(make_bridge, repo):
     assert fresh.store.get(tid)["spec"]["objective"] == spec()["objective"]
     assert run(fresh.health())["storage"] == "legacy"
     assert run(fresh.health())["storage_notice"] == (
-        "legacy storage: run `agent-bridge storage status`, then "
-        "`agent-bridge storage migrate --apply` after closing Claude sessions")
+        "legacy storage: run `aok storage status`, then "
+        "`aok storage migrate --apply` after closing Claude sessions")
 
 
 # @pt.id KIT-STATE-002-migration
@@ -176,4 +176,4 @@ def test_split_brain_notice(make_bridge, repo, monkeypatch):
     assert after["ok"] == before["ok"]
     assert after["storage_notice"] == (
         f"legacy database {source} has 1 events written after migration "
-        "(an old agent-bridge process is still running?)")
+        "(an old aok process is still running?)")

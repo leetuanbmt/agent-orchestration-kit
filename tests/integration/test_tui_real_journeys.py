@@ -194,7 +194,7 @@ def test_retry_auth_quota_journey_shows_recovery_command(make_bridge, monkeypatc
             await p.pause()
             menu=app.screen.query_one(OptionList)
             offered=[str(menu.get_option_at_index(i).prompt) for i in range(menu.option_count)]
-            assert any("resume" in s.lower() or "retry" in s.lower() for s in offered) or f"agent-bridge resume {task}" in detail
+            assert any("resume" in s.lower() or "retry" in s.lower() for s in offered) or f"aok resume {task}" in detail
     run(drive())
 
 def test_move_option_only_when_service_accepts_state(make_bridge, monkeypatch):

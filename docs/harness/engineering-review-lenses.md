@@ -1,6 +1,6 @@
 # Engineering roles (this repository)
 
-This file is not shipped by `agent-bridge init`. Keep the shipped rules
+This file is not shipped by `aok init`. Keep the shipped rules
 (`orchestration.md`, `delegation.md` and `security.md`) generic.
 
 Decisions, task specs and reviews in this kit are judged from the roles below. They are review

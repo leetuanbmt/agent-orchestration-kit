@@ -28,14 +28,14 @@ writable, network, cmd = args[:cut - 1], args[cut - 1] == "net", args[cut + 1:]
 libc = ctypes.CDLL(None, use_errno=True)
 abi = libc.syscall(444, None, 0, 1)
 if abi < 1:
-    sys.exit("agent-bridge sandbox: Landlock is not available on this kernel")
+    sys.exit("aok sandbox: Landlock is not available on this kernel")
 fs = sum(1 << b for b in (1, 4, 5, 6, 7, 8, 9, 10, 11, 12))  # every way to write or create
 fs |= (1 << 13 if abi >= 2 else 0) | (1 << 14 if abi >= 3 else 0)
 net = 0 if network or abi < 4 else 3  # TCP bind and connect
 attr = struct.pack("QQ", fs, net) if abi >= 4 else struct.pack("Q", fs)
 ruleset = libc.syscall(444, ctypes.create_string_buffer(attr, len(attr)), len(attr), 0)
 if ruleset < 0:
-    sys.exit(f"agent-bridge sandbox: landlock_create_ruleset failed ({ctypes.get_errno()})")
+    sys.exit(f"aok sandbox: landlock_create_ruleset failed ({ctypes.get_errno()})")
 for path, rights in [*((p, fs) for p in writable), ("/dev", 1 << 1)]:
     try:
         fd = os.open(path, os.O_PATH | os.O_CLOEXEC)
@@ -43,10 +43,10 @@ for path, rights in [*((p, fs) for p in writable), ("/dev", 1 << 1)]:
         continue
     rule = ctypes.create_string_buffer(struct.pack("=Qi", rights, fd), 12)
     if libc.syscall(445, ruleset, 1, rule, 0) < 0:
-        sys.exit(f"agent-bridge sandbox: cannot allow {path} ({ctypes.get_errno()})")
+        sys.exit(f"aok sandbox: cannot allow {path} ({ctypes.get_errno()})")
     os.close(fd)
 if libc.prctl(38, 1, 0, 0, 0) or libc.syscall(446, ruleset, 0):
-    sys.exit(f"agent-bridge sandbox: landlock_restrict_self failed ({ctypes.get_errno()})")
+    sys.exit(f"aok sandbox: landlock_restrict_self failed ({ctypes.get_errno()})")
 os.close(ruleset)
 os.execvp(cmd[0], cmd)
 '''

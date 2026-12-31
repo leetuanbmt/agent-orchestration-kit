@@ -31,7 +31,7 @@ from .state import ConflictError
 # agy 1.4.5). opencode has none at all: its only account is the global login.
 HOME_ENV = {"openai": "CODEX_HOME", "anthropic": "CLAUDE_CONFIG_DIR", "google": "HOME"}
 GLOBAL_HOME = {"openai": ".codex", "anthropic": ".claude", "google": ".gemini"}
-# Machine-wide accounts created by `agent-bridge account-add`, usable from every project.
+# Machine-wide accounts created by `aok account-add`, usable from every project.
 _NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
 
 
@@ -466,7 +466,7 @@ def _register(name: str, provider: str, home: str | None) -> Account:
         except FileExistsError:
             raise ValueError(
                 f"{path} already exists but no registry account owns it; rerun "
-                f"`agent-bridge account-add --provider {provider} --home {path} {name}` "
+                f"`aok account-add --provider {provider} --home {path} {name}` "
                 "to keep the login in it, or remove the directory for a fresh one") from None
         if provider == "openai":
             # Interactive `codex` started with this CODEX_HOME must find the file-stored login.
@@ -616,7 +616,7 @@ def discover(cfg: BridgeConfig, root: Path, profiles: list[Account] | None = Non
             **({"homes_error": homes_error} if homes_error else {}),
             "profiles": [{"name": name, "usable": False, "hint":
                           "not isolated; add it as an account with its own home, then a "
-                          "human runs: agent-bridge account-login <name>"}
+                          "human runs: aok account-login <name>"}
                          for name in switch["profiles"]],
         },
     }

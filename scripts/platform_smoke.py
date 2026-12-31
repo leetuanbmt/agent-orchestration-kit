@@ -117,8 +117,9 @@ def main() -> None:
             return project
 
         project = fixture("Project # percent%20")
+        entry = [py, "-m", "bridge"]
         def cli(*parts):
-            return run([py,"-m","bridge",*parts],project,env)
+            return run([*entry,*parts],project,env)
         cli("--help")
         legacy_error = None
         try:
@@ -132,7 +133,20 @@ def main() -> None:
             evidence["checks"]["wheel_upgrade_idempotent_init"] = "BLOCKED: prior init failed"
             project = fixture("Fresh project # percent%20")
         install_wheel(wheels[1])
+        executable = py.parent / ("aok.exe" if os.name == "nt" else "aok")
+        legacy_executable = py.parent / ("agent-bridge.exe" if os.name == "nt" else "agent-bridge")
+        assert executable.is_file() and not legacy_executable.exists()
+        run([py,"-c","from importlib.metadata import distribution; "
+                    "assert {ep.name for ep in distribution('agent-orchestration-kit').entry_points "
+                    "if ep.group == 'console_scripts'} == {'aok'}"], project, env)
+        entry = [executable]
+        assert "usage: aok" in cli("--help")
         cli("init")
+        servers = json.loads((project/".mcp.json").read_text())["mcpServers"]
+        assert set(servers) == {"aok"} and servers["aok"]["command"] == "aok"
+        settings = json.loads((project/".claude/settings.json").read_text())
+        assert settings["enabledMcpjsonServers"] == ["aok"]
+        evidence["checks"]["aok_only_entrypoint_mcp_migration"] = "PASS"
         assert "already up to date" in cli("init")
         assert (project/"AGENTS.md").read_bytes().startswith(user_rules)
         assert json.loads(cli("config-check"))["ok"]
@@ -154,7 +168,7 @@ def main() -> None:
         if observer:
             run([py,"-c","from bridge.service import Bridge; from bridge.models import TaskSpec; import json,sys;"
                         "b=Bridge(); b.store.create(TaskSpec.model_validate(json.load(open(sys.argv[1]))),'fixture')",spec], project,env)
-            refused = subprocess.run([str(py),"-m","bridge","execute","T0001"],cwd=project,env=env,
+            refused = subprocess.run([str(executable),"execute","T0001"],cwd=project,env=env,
                                      capture_output=True,text=True,timeout=15)
             assert refused.returncode != 0 and "observer host" in refused.stderr
             evidence["checks"]["native_execution_refusal"] = "PASS"
@@ -168,11 +182,11 @@ def main() -> None:
         run([py,"-c",MCP_PROBE],project,env)
         evidence["checks"]["cli_mcp_sdk_surface"] = "PASS"
         # Actual loopback browser API with one-time cookie, no provider credentials.
-        web = subprocess.Popen([str(py),"-m","bridge","web","--port","0","--read-only"],
+        web = subprocess.Popen([str(executable),"web","--port","0","--read-only"],
                                cwd=project,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
             line = web.stdout.readline().strip()
-            assert line.startswith("agent-bridge web: http://127.0.0.1:"),line
+            assert line.startswith("aok web: http://127.0.0.1:"),line
             base, code = line.split("web: ",1)[1].split("/?code=",1)
             port = int(base.rsplit(":",1)[1])
             conn = HTTPConnection("127.0.0.1",port,timeout=10)

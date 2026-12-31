@@ -5,7 +5,7 @@
 New to the settings? Start with the [configuration guide](configuration-guide.md); this page
 lists every key and default.
 
-agent-bridge reads three optional files from the project's `.ai/` directory. Each setting has
+aok reads three optional files from the project's `.ai/` directory. Each setting has
 one owner:
 
 | File | Owns | Tracked by git |
@@ -14,7 +14,7 @@ one owner:
 | `.ai/orchestrator.yaml` | Agents, roles, routing and workflow stages | No |
 | `.ai/config.json` | Safety and runtime: timeouts, Codex sandbox, verification sandbox, path rules, env rules, verification allowlist | Yes (an agent changing it is a scope violation) |
 
-`agent-bridge init` writes `.ai/.gitignore`, which ignores everything in `.ai/` except
+`aok init` writes `.ai/.gitignore`, which ignores everything in `.ai/` except
 `config.json` and `.gitignore` itself.
 
 Because `.ai/config.json` is shared through git, a commit that loosens it (for example
@@ -24,7 +24,7 @@ every change to that file as a security change.
 **Older layouts still load unchanged.** Accounts in `orchestrator.yaml`, agents or executor
 entries in `accounts.yaml`, `workflow.verify_*` in `orchestrator.yaml`, and registry logins used
 without a project declaration all keep working. `config-check` lists them under `deprecated`,
-and `health` reports a `config_deprecated` warning. `agent-bridge config-migrate` (human only)
+and `health` reports a `config_deprecated` warning. `aok config-migrate` (human only)
 previews the move of accounts and agents. `--apply` backs up both files to
 `.ai/backup-<UTC stamp>/` and writes them; the effective configuration must stay identical, or
 nothing is written. Comments in `orchestrator.yaml` are not kept. `config-migrate` does not move
@@ -40,13 +40,13 @@ the 0.1 behaviour.
 Start from a shipped example and validate it:
 
 ```bash
-agent-bridge config-init                # list the examples
-agent-bridge config-init orchestrator   # write .ai/orchestrator.yaml and .ai/accounts.yaml; refuses if either exists
-agent-bridge config-check               # schema and account-home isolation; errors name the field (exit 1)
-agent-bridge agents                     # resolved roles, agents and availability
+aok config-init                # list the examples
+aok config-init orchestrator   # write .ai/orchestrator.yaml and .ai/accounts.yaml; refuses if either exists
+aok config-check               # schema and account-home isolation; errors name the field (exit 1)
+aok agents                     # resolved roles, agents and availability
 ```
 
-To change one setting without editing a file, use `agent-bridge config-set <key> <value>` and
+To change one setting without editing a file, use `aok config-set <key> <value>` and
 `config-unset <key>` (human only). The first segment of the dotted key picks the file, the value is
 parsed as YAML, the whole configuration is validated first, and nothing is written without
 `--apply`; the changed file is backed up to `.ai/backup-<UTC stamp>/`. See the
@@ -54,7 +54,7 @@ parsed as YAML, the whole configuration is validated first, and nothing is writt
 
 `config-init`, `config-migrate`, `config-set`, `config-unset`, `project-account-add`,
 `project-account-limits` and `project-account-remove` are meant to be run by a human: they refuse to run without a terminal,
-and the `.claude/settings.json` that `agent-bridge init` installs also denies `config-init` to Claude Code.
+and the `.claude/settings.json` that `aok init` installs also denies `config-init` to Claude Code.
 
 `.ai/accounts.yaml`:
 
@@ -160,7 +160,7 @@ are listed in the result).
 ### Verification sandbox
 
 Verification commands run code the executor wrote. The bridge confines them with Landlock on
-Linux (kernel 5.13+) and with Seatbelt (`sandbox-exec`) on macOS; `agent-bridge health` shows
+Linux (kernel 5.13+) and with Seatbelt (`sandbox-exec`) on macOS; `aok health` shows
 what applies here (`verify_sandbox`). The macOS profile allows everything except writes outside
 the writable paths, AppleEvents, LaunchServices and running `open`, `launchctl` or `osascript`.
 It is best-effort confinement, not a full sandbox.
@@ -188,7 +188,7 @@ worktree is diffed again after verification and judged like the agent's changes.
 
 Optional. Copy only the keys you change; a list you set replaces the default list, and unknown
 keys are rejected. The full file with every default is `config.example.json`;
-`agent-bridge config-init` (without an argument) prints its path. In a checkout it is
+`aok config-init` (without an argument) prints its path. In a checkout it is
 [`.ai/config.example.json`](../.ai/config.example.json).
 
 | Key | Default | Meaning |
@@ -217,7 +217,7 @@ keys are rejected. The full file with every default is `config.example.json`;
 ## Accounts
 
 An account is one login with its own auth home. A project declares the accounts it uses in
-`.ai/accounts.yaml`. Machine-wide logins are created with `agent-bridge account-add`, and a
+`.ai/accounts.yaml`. Machine-wide logins are created with `aok account-add`, and a
 project uses one only by declaring it with `login:`.
 
 | Provider | Adapter | What `home` sets |
@@ -231,9 +231,9 @@ project uses one only by declaring it with `login:`.
   never writes to it.
 - **With `home`.** A separate login. Homes must be absolute, outside the project and outside
   the global homes, and never shared by two accounts.
-- **Logging in.** A human runs `agent-bridge account-login <name>` for a fresh session in that
+- **Logging in.** A human runs `aok account-login <name>` for a fresh session in that
   home. For Codex it fails if the global `~/.codex/auth.json` changes during the login.
-  - **Codex with an OpenAI API key.** `agent-bridge account-login <name> --with-api-key` asks
+  - **Codex with an OpenAI API key.** `aok account-login <name> --with-api-key` asks
     for the key at a hidden prompt and pipes it to `codex login --with-api-key` on stdin
     (codex 0.166 reads it from there), with that account's `CODEX_HOME`. Codex stores it in
     that home's `auth.json`, as it does its own logins; the bridge keeps no copy. A value not
@@ -255,7 +255,7 @@ project uses one only by declaring it with `login:`.
 
 ### Machine-wide accounts
 
-`agent-bridge account-add work --provider openai` (human only) creates
+`aok account-add work --provider openai` (human only) creates
 `~/.agent-bridge/homes/work` (mode 0700), records it in `~/.agent-bridge/accounts.json` and runs
 the provider's own login inside it. `--home DIR` registers an existing home instead. The
 registry is a catalog of logins: a project uses one by declaring it in `.ai/accounts.yaml`
@@ -275,8 +275,8 @@ One name can serve several providers: after `account-add work --provider openai`
 To use an account in your own terminal:
 
 ```bash
-eval "$(agent-bridge account-use work)"   # exports CODEX_HOME / CLAUDE_CONFIG_DIR
-agent-bridge account-use work --shell     # or open a subshell; exit to return
+eval "$(aok account-use work)"   # exports CODEX_HOME / CLAUDE_CONFIG_DIR
+aok account-use work --shell     # or open a subshell; exit to return
 ```
 
 For agy, `account-use` defines an `agy` shell function instead of changing `HOME`. For opencode,
@@ -292,13 +292,13 @@ For agy, `account-use` defines an `agy` shell function instead of changing `HOME
 - **Unavailable marks.** A QUOTA or AUTH failure marks the account unavailable for every project
   on the machine (`$AGENT_BRIDGE_HOME/accounts.db`). A QUOTA mark clears itself when a snapshot
   shows positive remaining quota after a window that was open at mark time has reset. AUTH
-  marks, and accounts without a snapshot, need `agent-bridge account-clear <name>` after the
+  marks, and accounts without a snapshot, need `aok account-clear <name>` after the
   user confirms the issue is resolved.
 - **Concurrency.** At most `max_concurrency` agent processes per account (cross-process `flock`
   slots in `lock_dir`), and one `workspace-write` task per worktree. Read-only runs (planning,
   reviewing, `read-only` tasks) may run alongside.
 - **Affinity.** A task stays on its agent and account. A human can move it with
-  `agent-bridge reassign <id> <agent>`, which starts a new session.
+  `aok reassign <id> <agent>`, which starts a new session.
 
 ### Quota fallback (opt-in)
 
@@ -346,7 +346,7 @@ accounts:
 
 | Key | Meaning |
 |---|---|
-| `enabled` | Default `true`. `false` keeps the checks visible in `agent-bridge usage` but enforces none of them. |
+| `enabled` | Default `true`. `false` keeps the checks visible in `aok usage` but enforces none of them. |
 | `unknown_quota_policy` | `report` (default, reports UNKNOWN without claiming healthy quota) or `block` (refuses work if a configured window is unavailable). |
 | `five_hour_pct`, `weekly_pct` | Used percent (0–100] of the provider window whose `window_minutes` is 300 or 10080. |
 | `any_window_pct` | Used percent applied to every window the provider reports. |
@@ -401,9 +401,9 @@ eligible candidate logs `auto_switch_skipped` ("no eligible fallback"), and its 
 refused with its own account's limit and reset time. Nothing retries in the background; run
 the task again after a reset or after a human changes the limits.
 
-**Inspecting usage.** `agent-bridge usage [account]` (or the `bridge_account_usage` MCP tool)
+**Inspecting usage.** `aok usage [account]` (or the `bridge_account_usage` MCP tool)
 shows each check with used, threshold, remaining, reset time, source and status. Accounts over
-a limit show `over limit` in `agent-bridge account-list`, and `health` reports the status of
+a limit show `over limit` in `aok account-list`, and `health` reports the status of
 every account with limits.
 
 **Limitations.**
@@ -425,7 +425,7 @@ every account with limits.
 | Symptom | Cause and fix |
 |---|---|
 | `account X over its configured limit: budget_usd.day: ... N run(s) with unknown cost` | A run's cost could not be determined. Add `pricing` or `reserve_usd`, or wait for the period to reset. |
-| A task waits with `auto_switch_skipped: switch limit reached` | The task moved `max_switches` times. Check `agent-bridge usage`, then resume it after a reset. |
+| A task waits with `auto_switch_skipped: switch limit reached` | The task moved `max_switches` times. Check `aok usage`, then resume it after a reset. |
 | `usage` shows a check as `unavailable` | The provider has not reported that window yet. Run one task on the account, or use `any_window_pct`. |
 
 ## State and storage
@@ -452,12 +452,12 @@ until it is migrated. Older databases gain new columns and tables on first start
 ### Migrating and maintaining state
 
 All `storage` commands preview by default and change nothing without `--apply` (or `--yes` for
-`rollback`). The `.claude/settings.json` that `agent-bridge init` installs denies the applying
+`rollback`). The `.claude/settings.json` that `aok init` installs denies the applying
 forms to Claude.
 
-1. Close Claude Code sessions, the TUI and `agent-bridge web`.
-2. `agent-bridge storage status` shows the plan.
-3. `agent-bridge storage migrate --apply` copies the state with an SQLite backup (WAL
+1. Close Claude Code sessions, the TUI and `aok web`.
+2. `aok storage status` shows the plan.
+3. `aok storage migrate --apply` copies the state with an SQLite backup (WAL
    included), checks integrity, table counts and row hashes, copies logs with SHA-256
    verification, and confirms the source did not change before publishing the central store.
    Legacy files are left in place.

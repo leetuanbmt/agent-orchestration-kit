@@ -14,11 +14,11 @@ from .registry import find_root
 Host = Literal["claude", "codex", "antigravity", "opencode", "generic"]
 Mode = Literal["workspace", "plugin"]
 NAME = "agent-orchestration"
-SERVER = "agent-bridge"
+SERVER = "aok"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0"
-DESCRIPTION = "Coordinate and verify project tasks through the local agent-bridge runtime."
+DESCRIPTION = "Coordinate and verify project tasks through the local aok runtime."
 # Thin host-facing persona: the canonical SKILL.md owns workflow and evidence policy.
-AGENT = ("Use the agent-orchestration skill for project tasks and call the configured agent-bridge "
+AGENT = ("Use the agent-orchestration skill for project tasks and call the configured aok "
          "MCP server. If that server is unavailable, report the blocker. Do not bypass the bridge "
          "or human-only actions.")
 HOSTS = ("claude", "codex", "antigravity", "opencode", "generic")
@@ -156,10 +156,10 @@ def export_integration(host: str, output: str | Path, *, project: str | Path,
         raise ValueError("export into a staging directory outside the selected project")
     instructions = (
         "This is a local, project-bound staging pack, not an installed or verified host plugin.\n"
-        "It starts only agent-bridge serve via the host's local stdio transport. Review every file; "
+        "It starts only aok serve via the host's local stdio transport. Review every file; "
         "manually merge workspace settings, or install from the host's supported local plugin workflow. "
         "Never replace existing user configuration. Do not install both forms simultaneously. "
-        "Run agent-bridge health in the intended repository and verify the MCP tools on the actual host.\n"
+        "Run aok health in the intended repository and verify the MCP tools on the actual host.\n"
         "The bridge runtime must already be installed on this machine and support execution. "
         "The pack includes no credentials, shell hooks, provider installation, or remote endpoint. "
         "Regenerate if the project moves; do not publish this pack containing a local project path.\n"

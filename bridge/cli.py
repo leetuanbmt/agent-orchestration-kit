@@ -1,4 +1,4 @@
-"""Command-line front for the same bridge service (`agent-bridge ...`).
+"""Command-line front for the same bridge service (`aok ...`).
 
 Without a subcommand it opens the TUI for the project in the current directory. `approve` is
 the human gate: it requires an interactive terminal and a typed confirmation.
@@ -164,7 +164,7 @@ def _set_token(args: argparse.Namespace) -> dict[str, Any]:
     # -w last: `security` prompts on the terminal itself, so the token never passes through
     # argv or this process.
     done = subprocess.run(["security", "add-generic-password", "-U", *item,
-                           "-l", f"agent-bridge {name}", "-w"], check=False)
+                           "-l", f"aok {name}", "-w"], check=False)
     if done.returncode != 0:
         raise SystemExit(done.returncode)
     return {"account": name, "stored": True, "logged_in": login_status(cfg, acc) is True}
@@ -195,7 +195,7 @@ def _managed_paths() -> tuple[Path, Path, Path]:
     ai = root / AI_DIR
     if not (ai / orchestrator.ORCHESTRATOR_FILE).exists():
         raise ValueError(f"{ai / orchestrator.ORCHESTRATOR_FILE} is missing: start one with "
-                         "`agent-bridge config-init` first")
+                         "`aok config-init` first")
     return root, ai / orchestrator.ORCHESTRATOR_FILE, ai / orchestrator.MANAGED_FILE
 
 
@@ -204,13 +204,13 @@ def _write_managed(yaml_path: Path, path: Path, data: dict) -> None:
     import yaml
     orchestrator.parse(yaml_path.read_text(), str(yaml_path), load_registry(), data, str(path))
     tmp = path.with_suffix(".yaml.tmp")
-    tmp.write_text("# Project accounts. Managed by `agent-bridge project-account-*`; agents and "
+    tmp.write_text("# Project accounts. Managed by `aok project-account-*`; agents and "
                    "roles live in orchestrator.yaml.\n"
                    + yaml.safe_dump(data, sort_keys=True))
     os.replace(tmp, path)
 
 
-_MANAGED_HEADER = ("# Project accounts. Managed by `agent-bridge project-account-*`; agents and "
+_MANAGED_HEADER = ("# Project accounts. Managed by `aok project-account-*`; agents and "
                    "roles live in orchestrator.yaml.\n")
 
 
@@ -318,7 +318,7 @@ def _file_of(first: str, legacy: bool) -> str:
         if first in config_keys:
             return "config.json"
         raise ValueError(f"{first!r} is not a .ai/config.json setting and this project has no "
-                         f".ai/orchestrator.yaml (legacy mode); start one with `agent-bridge "
+                         f".ai/orchestrator.yaml (legacy mode); start one with `aok "
                          f"config-init`. config.json keys: {', '.join(config_keys)}")
     if first == "accounts":
         return orchestrator.MANAGED_FILE
@@ -414,7 +414,7 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
             owner = (f"accounts.{account} in .ai/orchestrator.yaml" if declared_here else
                      "the machine registry")
             raise ValueError(f"account {account} is declared outside .ai/accounts.yaml (owner: "
-                             f"{owner}); run `agent-bridge config-migrate` to move it there")
+                             f"{owner}); run `aok config-migrate` to move it there")
     old = _dig(data, parts)
     if unset:
         if old is _MISSING:
@@ -512,7 +512,7 @@ def _project_account_add(args: argparse.Namespace) -> dict[str, Any]:
     # Only the account goes into accounts.yaml; agents and roles are the human's to paste.
     data = {**data, "accounts": {**(data.get("accounts") or {}), args.name: account}}
     paste = {"agents": f"{agent}: {json.dumps(spec)}"}
-    command = f"agent-bridge project-agent-add {agent} --account {args.name} --role executor --apply"
+    command = f"aok project-agent-add {agent} --account {args.name} --role executor --apply"
     if args.executor:
         paste["roles.executor"] = f"put {agent} first in the agents list of roles.executor"
     # The isolation check routing applies, before anything is written.
@@ -524,12 +524,12 @@ def _project_account_add(args: argparse.Namespace) -> dict[str, Any]:
         if provider == "openai":
             (home / "config.toml").write_text('cli_auth_credentials_store = "file"\n')
     if args.credential in ("keychain", "file"):
-        step = f"agent-bridge account-set-token {args.name}"
+        step = f"aok account-set-token {args.name}"
     elif args.token_env:
         step = (f"set {args.token_env} only in the environment of the process that starts the "
                 "bridge, never in a shell profile (or use --credential file)")
     else:
-        step = f"agent-bridge account-login {args.name}"
+        step = f"aok account-login {args.name}"
     return {"account": args.name, "agent": agent, "home": resolve_home,
             "executor": args.executor, "file": str(path), "paste": paste, "next": step,
             "agent_command": command}
@@ -583,7 +583,7 @@ def _project_agent_add(args: argparse.Namespace) -> dict[str, Any]:
             profile = orch.accounts.get(args.account)
             if profile is None:
                 raise ValueError(f"unknown account {args.account!r}; known: "
-                                 f"{sorted(orch.accounts)} (declare it with `agent-bridge "
+                                 f"{sorted(orch.accounts)} (declare it with `aok "
                                  "project-account-add`)")
             adapter = _PROVIDER_ADAPTER[profile.provider]
             spec: dict[str, Any] = {"adapter": adapter, "account": args.account}
@@ -722,7 +722,7 @@ def _project_account_remove(args: argparse.Namespace) -> dict[str, Any]:
     if users:
         raise ValueError(f"account {args.name} is still used by agent(s) {', '.join(users)}; "
                          "remove them first: "
-                         + "; ".join(f"agent-bridge project-agent-remove {u} --apply"
+                         + "; ".join(f"aok project-agent-remove {u} --apply"
                                      for u in users))
     typed = input(f"Type the account name to remove {args.name}: ").strip()
     if typed != args.name:
@@ -803,10 +803,10 @@ async def _run(args: argparse.Namespace) -> Any:
         changed = install.install(Path(args.dir), args.force, _server_entry())
         print("\n".join(f"updated {c}" for c in changed) or "already up to date")
         print("next steps:\n"
-              "  1. agent-bridge doctor       check platform capabilities\n"
-              "  2. agent-bridge health       check project configuration and agent CLIs\n"
-              "  3. agent-bridge integrations list   inspect AI tool adapter exports\n"
-              "  4. agent-bridge              terminal dashboard (or: agent-bridge web)")
+              "  1. aok doctor       check platform capabilities\n"
+              "  2. aok health       check project configuration and agent CLIs\n"
+              "  3. aok integrations list   inspect AI tool adapter exports\n"
+              "  4. aok              terminal dashboard (or: aok web)")
         if reason := platforms.execution_block_reason():
             print(reason)
         return None
@@ -848,7 +848,7 @@ async def _run(args: argparse.Namespace) -> Any:
         warnings = _limit_warnings(orch) + [
             f"accounts.{name}: token_env {p.token_env} keeps the token in the environment of "
             "whatever starts the bridge; move it to the file store: set `credential: file`, run "
-            f"`agent-bridge account-set-token {name}`, then unset the variable"
+            f"`aok account-set-token {name}`, then unset the variable"
             for name, p in sorted(orch.accounts.items()) if p.token_env]
         if warnings:
             out["warnings"] = warnings
@@ -896,7 +896,7 @@ async def _run(args: argparse.Namespace) -> Any:
             written.append(accounts_target)
         print("wrote " + "\nwrote ".join(map(str, written)) +
               f"\nEdit accounts in {accounts_target} and agents in {target}, "
-              "then run: agent-bridge config-check")
+              "then run: aok config-check")
         return None
     if args.cmd == "config-migrate":
         return _config_migrate(args)
@@ -951,9 +951,9 @@ async def _run(args: argparse.Namespace) -> Any:
             if args.shell:
                 if acc.provider == "google":
                     # agy's account home is a whole HOME; a shell inside it would lose yours.
-                    raise ValueError(f'use: eval "$(agent-bridge account-use {acc.name})"')
+                    raise ValueError(f'use: eval "$(aok account-use {acc.name})"')
                 shell = os.environ.get("SHELL", "/bin/sh")
-                print(f"agent-bridge: {shell} using account {acc.name}; exit to return",
+                print(f"aok: {shell} using account {acc.name}; exit to return",
                       file=sys.stderr)
                 subprocess.run([shell], env=account_env(acc, os.environ), check=False)
                 return None
@@ -1025,12 +1025,12 @@ async def _run(args: argparse.Namespace) -> Any:
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
-        prog="agent-bridge", formatter_class=argparse.RawDescriptionHelpFormatter,
+        prog="aok", formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="getting started:\n"
-               "  agent-bridge doctor        check host capabilities\n"
-               "  agent-bridge init          set up the kit in this git repository\n"
-               "  agent-bridge health        check agent CLIs, logins and quota\n"
-               "  agent-bridge integrations list   inspect supported host exports\n"
+               "  aok doctor        check host capabilities\n"
+               "  aok init          set up the kit in this git repository\n"
+               "  aok health        check agent CLIs, logins and quota\n"
+               "  aok integrations list   inspect supported host exports\n"
                "\n"
                "docs: https://github.com/leetuanbmt/agent-orchestration-kit#quick-start")
     sub = p.add_subparsers(dest="cmd", metavar="<command>")
@@ -1169,7 +1169,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("account-remove", help="HUMAN ONLY: forget a machine-wide account and "
                                           "delete the home it created").add_argument("name")
     use = sub.add_parser("account-use", help="point your interactive CLI at an account: "
-                                             'eval "$(agent-bridge account-use <name>)"')
+                                             'eval "$(aok account-use <name>)"')
     use.add_argument("name")
     use.add_argument("--shell", action="store_true", help="open a subshell using the account")
     for cmd in (clear, login, use, token, sub.choices["account-remove"]):
@@ -1197,7 +1197,7 @@ def main(argv: list[str] | None = None) -> None:
     sl.add_argument("old_root")
     sl.add_argument("new_root")
     sl.add_argument("--apply", action="store_true")
-    sm = st.add_parser("migrate", help="A human runs this after closing every Claude session, TUI and agent-bridge web")
+    sm = st.add_parser("migrate", help="A human runs this after closing every Claude session, TUI and aok web")
     sm.add_argument("--apply", action="store_true")
     sr = st.add_parser("rollback", help="A human runs this to move a migrated central store aside")
     sr.add_argument("root")
@@ -1209,7 +1209,7 @@ def main(argv: list[str] | None = None) -> None:
     sg = st.add_parser("gc", help="Preview deletion of old logs of finished tasks")
     sg.add_argument("--logs-older-than", type=float, required=True)
     sg.add_argument("--apply", action="store_true")
-    tk = sub.add_parser("tasks", help="tasks of every project and worktree agent-bridge has "
+    tk = sub.add_parser("tasks", help="tasks of every project and worktree aok has "
                                       "run in, grouped by project")
     tk.add_argument("--state")
     tk.add_argument("--limit", type=int, default=10, help="tasks shown per project")

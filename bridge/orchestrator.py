@@ -123,7 +123,7 @@ class AccountProfile(BaseModel):
     # under the built-in *_TOKEN scrub, so no agent or verification command inherits it.
     token_env: str | None = Field(None, pattern=r"^AGENT_BRIDGE_CLAUDE_[A-Z0-9_]{1,40}_TOKEN$")
     # "keychain": the token lives in the macOS Keychain; "file": in a 0600 file under
-    # ~/.agent-bridge/credentials (Linux). Both are written by `agent-bridge account-set-token`.
+    # ~/.agent-bridge/credentials (Linux). Both are written by `aok account-set-token`.
     credential: Literal["keychain", "file"] | None = None
     # What that secret is: a `claude setup-token` token or an Anthropic Console API key.
     credential_kind: Literal["oauth_token", "api_key"] = "oauth_token"
@@ -424,10 +424,10 @@ def account_owner(orch: OrchestratorConfig, name: str) -> str:
         return f"accounts.{name} in .ai/orchestrator.yaml (move it to .ai/accounts.yaml)"
     if name in orch.accounts_from_registry:
         return (f"the machine registry; declare it for this project: `{name}: {{login: {name}}}` "
-                "in .ai/accounts.yaml (or run `agent-bridge config-migrate`)")
+                "in .ai/accounts.yaml (or run `aok config-migrate`)")
     if orch.source.startswith("legacy"):
         return ".ai/config.json"
-    return f"accounts.{name} in .ai/accounts.yaml (`agent-bridge project-account-limits {name}`)"
+    return f"accounts.{name} in .ai/accounts.yaml (`aok project-account-limits {name}`)"
 
 
 def deprecated(orch: OrchestratorConfig, cfg: BridgeConfig) -> list[str]:

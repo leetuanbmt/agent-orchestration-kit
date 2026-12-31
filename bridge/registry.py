@@ -1,4 +1,4 @@
-"""Machine-wide project registry: the project roots agent-bridge has run in, and their worktrees."""
+"""Machine-wide project registry: the project roots aok has run in, and their worktrees."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def find_root(start: str | os.PathLike[str] | None = None) -> Path:
 
 
 def known_projects() -> list[str]:
-    """Project roots (worktrees included) where agent-bridge has run on this machine."""
+    """Project roots (worktrees included) where aok has run on this machine."""
     with contextlib.suppress(OSError, ValueError):
         adopt_legacy()
         data = json.loads((registry_dir() / "projects.json").read_text())
@@ -124,7 +124,7 @@ def save_projects(roots: Iterable[str]) -> None:
 
 
 def remember_project(root: Path) -> None:
-    """Add a project to the machine-wide list `agent-bridge tasks` reads; best effort."""
+    """Add a project to the machine-wide list `aok tasks` reads; best effort."""
     projects = known_projects()
     if str(root) in projects:
         return

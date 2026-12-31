@@ -125,7 +125,7 @@ def accounts_view(listing: dict[str, Any], width: int = NARROW,
         table = Table("Account", "Provider", "Source", "Logged in", "State", "Quota", "Home")
         for _, c in shown:
             table.add_row(*c)
-    hints = [f"agent-bridge account-add {h['name']} --provider openai --home {h['codex_home']}"
+    hints = [f"aok account-add {h['name']} --provider openai --home {h['codex_home']}"
              for h in listing["codex_switch"]["homes"] if not h["configured"]]
     hints += [cli["hint"] for cli in listing.get("unconfigured", [])]
     hidden = len(rows) - len(shown)
@@ -238,7 +238,7 @@ def agents_view(a: dict[str, Any], width: int = NARROW) -> Group:
         table.add_row(ag["agent"], *(() if compact else (ag["adapter"],)), ag["account"] or "-",
                       *(() if compact else (ag["model"] or "-", ", ".join(ag["roles"]) or "-",
                                             can or "-")), status)
-    hints = [f"`agent-bridge account-list` to see why {ag['agent']} is unavailable"
+    hints = [f"`aok account-list` to see why {ag['agent']} is unavailable"
              for ag in a["agents"] if not ag["available"] and ag["account"]][:1]
     return Group(head, table, *_steps(hints))
 
@@ -269,7 +269,7 @@ def config_view(c: dict[str, Any]) -> Group:
         move = Text("\nMove\n", style="bold yellow")
         for d in c["deprecated"]:
             move.append(f"  {d}\n", style="yellow")
-        move.append("Run `agent-bridge config-migrate` to move accounts, agents and roles; "
+        move.append("Run `aok config-migrate` to move accounts, agents and roles; "
                     "move workflow.verify_* to .ai/config.json by hand.\n", style="dim")
         parts.append(move)
     if c.get("warnings"):
@@ -289,7 +289,7 @@ def migrate_view(m: dict[str, Any]) -> Group:
     if m["applied"]:
         done = Text(f"\nWrote .ai/accounts.yaml and .ai/orchestrator.yaml\n"
                     f"Backup  {m['backup']}\n", style="green")
-        return Group(moves, done, *_steps(["agent-bridge config-check"]))
+        return Group(moves, done, *_steps(["aok config-check"]))
     from rich.syntax import Syntax
     parts: list[RenderableType] = [moves]
     for name in (".ai/accounts.yaml", ".ai/orchestrator.yaml"):
@@ -297,7 +297,7 @@ def migrate_view(m: dict[str, Any]) -> Group:
         parts.append(Syntax(m[name], "yaml", background_color="default", word_wrap=True))
     parts.append(Text("\nNothing written. Comments in orchestrator.yaml are not kept.",
                       style="yellow"))
-    parts += _steps(["agent-bridge config-migrate --apply  "
+    parts += _steps(["aok config-migrate --apply  "
                      "(backs up the originals to .ai/backup-<stamp>/)"])
     return Group(*parts)
 
@@ -320,7 +320,7 @@ def config_change_view(c: dict[str, Any]) -> Group:
         parts.append(Text(c["comments_note"] + "\n", style="dim"))
     if c["applied"]:
         parts.append(Text(f"Written. Backup  {c['backup'] or '(file was new)'}\n", style="green"))
-        return Group(*parts, *_steps(["agent-bridge config-check"]))
+        return Group(*parts, *_steps(["aok config-check"]))
     parts.append(Text("Nothing was written.", style="yellow"))
     return Group(*parts, *_steps(["repeat the command with --apply  "
                                   "(backs up the file to .ai/backup-<stamp>/)"]))
@@ -368,7 +368,7 @@ def agent_change_view(c: dict[str, Any]) -> Group:
     parts.append(Text(c["comments_note"] + "\n", style="dim"))
     if c["applied"]:
         parts.append(Text(f"Written. Backup  {c['backup'] or '(file was new)'}\n", style="green"))
-        return Group(*parts, *_steps(["agent-bridge config-check"]))
+        return Group(*parts, *_steps(["aok config-check"]))
     parts.append(Text("Nothing was written.", style="yellow"))
     return Group(*parts, *_steps(["repeat the command with --apply  "
                                   "(backs up the file to .ai/backup-<stamp>/)"]))
@@ -378,21 +378,21 @@ def _next_for(task: dict[str, Any]) -> str | None:
     tid = task["task_id"]
     match task["state"]:
         case "APPROVED" if task["needs_human_approval"]:
-            return f"agent-bridge approve {tid}"
+            return f"aok approve {tid}"
         case "REVIEW" if not task["review_pending"]:
-            return f"agent-bridge result {tid}   then: agent-bridge review {tid} --decision …"
+            return f"aok result {tid}   then: aok review {tid} --decision …"
         case "PAUSED":
-            return f"agent-bridge resume {tid}   (after fixing: {task['failure'] or 'see result'})"
+            return f"aok resume {tid}   (after fixing: {task['failure'] or 'see result'})"
         case "FAILED" | "BLOCKED":
-            return f"agent-bridge result {tid}   (resume or cancel)"
+            return f"aok result {tid}   (resume or cancel)"
     return None
 
 
 def projects_view(data: dict[str, Any], now: float | None = None,
                   width: int = NARROW) -> Group | Text:
-    """`agent-bridge tasks`: one block per project or worktree, newest activity first."""
+    """`aok tasks`: one block per project or worktree, newest activity first."""
     if not data["projects"]:
-        return Text("No project has tasks yet. Projects appear here once agent-bridge has run "
+        return Text("No project has tasks yet. Projects appear here once aok has run "
                     "in them (the MCP server, the dashboard or any command).", style="dim")
     compact = width < NARROW
     blocks: list[RenderableType] = []
@@ -412,7 +412,7 @@ def projects_view(data: dict[str, Any], now: float | None = None,
             table.add_row(mark, t["task_id"], Text(t["state"], style=STYLE.get(t["state"], "")),
                           *cells, (t["objective"].splitlines() or [""])[0])
         blocks += [head, table] if p["tasks"] else [head]
-    blocks.append(Text("Details of one: run agent-bridge list or result in that project.",
+    blocks.append(Text("Details of one: run aok list or result in that project.",
                        style="dim"))
     return Group(*blocks)
 

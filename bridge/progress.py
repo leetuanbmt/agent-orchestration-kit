@@ -183,11 +183,11 @@ def _rank(kind, reason=None):
 
 def _command(tid: str, state: str, needs_human: bool) -> str | None:
     if state == "APPROVED" and needs_human:
-        return f"agent-bridge approve {tid}"
+        return f"aok approve {tid}"
     if state in {"REVIEW", "FAILED", "BLOCKED"}:
-        return f"agent-bridge result {tid}"
+        return f"aok result {tid}"
     if state in {"PAUSED", "REWORK"}:
-        return f"agent-bridge resume {tid}"
+        return f"aok resume {tid}"
     return None
 
 
@@ -219,7 +219,7 @@ def _tasks(data):
                 and row.get("runner_pid") != os.getpid()
                 and not runner_alive(row.get("runner_pid"), row.get("runner_started"))):
             task["exception"] = "runner_dead"
-            task["command"] = f"agent-bridge resume {tid}"
+            task["command"] = f"aok resume {tid}"
         result.append(task)
     return result
 

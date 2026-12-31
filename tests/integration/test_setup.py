@@ -57,8 +57,8 @@ def manifest_path(root):
 # @pt.legacy none (new kit)
 def test_fresh_install(repo):
     result = run('setup.sh', repo)
-    server = json.loads((repo / '.mcp.json').read_text())['mcpServers']['agent-bridge']
-    assert server['args'] == ['run', '--project', str(KIT), 'agent-bridge', 'serve']
+    server = json.loads((repo / '.mcp.json').read_text())['mcpServers']['aok']
+    assert server['args'] == ['run', '--project', str(KIT), 'aok', 'serve']
     assert server['env'] == {'BRIDGE_PROJECT_ROOT': '${CLAUDE_PROJECT_DIR:-.}'}
     settings = json.loads((repo / '.claude/settings.json').read_text())
     assert settings == json.loads((KIT / 'templates/claude-settings.json').read_text())
@@ -110,13 +110,13 @@ def test_preserve_existing(repo):
     run('setup.sh', repo)
     assert (repo / 'CLAUDE.md').read_bytes().startswith(originals['CLAUDE.md'].encode())
     mcp = json.loads((repo / '.mcp.json').read_text())
-    del mcp['mcpServers']['agent-bridge']
+    del mcp['mcpServers']['aok']
     assert mcp == json.loads(originals['.mcp.json'])
     settings = json.loads((repo / '.claude/settings.json').read_text())
     assert settings['extra'] == 42
     assert settings['permissions']['allow'] == ['Read']
     assert settings['permissions']['deny'][0] == 'existing'
-    assert settings['enabledMcpjsonServers'] == ['other', 'agent-bridge']
+    assert settings['enabledMcpjsonServers'] == ['other', 'aok']
     for name, data in originals.items():
         assert any(p.read_bytes() == data.encode() for p in (repo / '.ai').glob('backup-*/' + name))
     before = snapshot(repo)
@@ -135,7 +135,7 @@ def test_preserve_existing(repo):
 # @pt.target scripts/setup.sh scripts/uninstall.sh
 # @pt.method integration
 # @pt.legacy none (new kit)
-@pytest.mark.parametrize('name,data', [('.mcp.json', '{"mcpServers":{"agent-bridge":{"command":"custom"}}}'), ('.claude/rules/delegation.md', 'custom rule\n')])
+@pytest.mark.parametrize('name,data', [('.mcp.json', '{"mcpServers":{"aok":{"command":"custom"}}}'), ('.claude/rules/delegation.md', 'custom rule\n')])
 def test_conflicts(repo, name, data):
     write(repo, name, data)
     before = snapshot(repo)
@@ -270,7 +270,7 @@ def test_retired_names(repo):
 # @pt.id KIT-SETUP-010-old-name
 # @pt.item Upgrading an install made when the server was called codex-bridge
 # @pt.condition .mcp.json, settings, CLAUDE.md block and the git-dir manifest use the old name
-# @pt.expected Setup replaces every old entry with agent-bridge, moves the state directory, and uninstall still restores the original project
+# @pt.expected Setup replaces every old entry with aok, moves the state directory, and uninstall still restores the original project
 # @pt.target bridge.install.install
 # @pt.method integration
 # @pt.legacy codex-bridge server name (0.1.x)
@@ -280,18 +280,18 @@ def test_old_server_name(repo):
     old_dir = manifest_path(repo).parent.with_name('codex-bridge')
     manifest_path(repo).parent.rename(old_dir)
     for name in ['.mcp.json', '.claude/settings.json', 'CLAUDE.md']:
-        write(repo, name, (repo / name).read_text().replace('agent-bridge', 'codex-bridge'))
-    m = json.loads((old_dir / 'install-manifest.json').read_text().replace('agent-bridge', 'codex-bridge'))
+        write(repo, name, (repo / name).read_text().replace('aok', 'codex-bridge'))
+    m = json.loads((old_dir / 'install-manifest.json').read_text().replace('aok', 'codex-bridge'))
     m['claude']['installed'] = base64.b64encode((repo / 'CLAUDE.md').read_bytes()).decode()
     (old_dir / 'install-manifest.json').write_text(json.dumps(m))
     run('setup.sh', repo)
     assert not old_dir.exists() and manifest_path(repo).is_file()
     for name in ['.mcp.json', '.claude/settings.json', 'CLAUDE.md']:
         assert 'codex-bridge' not in (repo / name).read_text(), name
-    assert json.loads((repo / '.mcp.json').read_text())['mcpServers']['agent-bridge']['args'][-2:] == ['agent-bridge', 'serve']
+    assert json.loads((repo / '.mcp.json').read_text())['mcpServers']['aok']['args'][-2:] == ['aok', 'serve']
     settings = json.loads((repo / '.claude/settings.json').read_text())
     kit_settings = json.loads((KIT / 'templates/claude-settings.json').read_text())
-    assert settings['enabledMcpjsonServers'] == ['agent-bridge']
+    assert settings['enabledMcpjsonServers'] == ['aok']
     assert sorted(settings['permissions']['deny']) == sorted(kit_settings['permissions']['deny'])
     run('uninstall.sh', repo)
     assert not (repo / '.mcp.json').exists()
@@ -301,35 +301,35 @@ def test_old_server_name(repo):
 
 
 # @pt.id KIT-SETUP-011-cli-init
-# @pt.item `agent-bridge init` installs into the given folder and picks the server command
-# @pt.condition init run through the installed agent-bridge executable on PATH, then through python -m bridge; bare agent-bridge without a terminal
-# @pt.expected the tool install registers `agent-bridge serve` with no kit path; other launches use `uv run --project <kit>`; the bare command prints help instead of opening the TUI
+# @pt.item `aok init` installs into the given folder and picks the server command
+# @pt.condition init run through the installed aok executable on PATH, then through python -m bridge; bare aok without a terminal
+# @pt.expected the tool install registers `aok serve` with no kit path; other launches use `uv run --project <kit>`; the bare command prints help instead of opening the TUI
 # @pt.target bridge.cli._server_entry
 # @pt.method integration
 # @pt.legacy none (new kit)
 def test_cli_init(repo, tmp_path_factory):
     import sys
-    exe = str(Path(sys.executable).parent / 'agent-bridge')
+    exe = str(Path(sys.executable).parent / 'aok')
     env = {**os.environ, 'GIT_CEILING_DIRECTORIES': str(repo.parent),
            'PATH': str(Path(exe).parent) + os.pathsep + os.environ['PATH']}
     out = subprocess.run([exe, 'init', str(repo)], capture_output=True, text=True, env=env)
     assert out.returncode == 0, out.stderr
-    server = json.loads((repo / '.mcp.json').read_text())['mcpServers']['agent-bridge']
-    assert server['command'] == 'agent-bridge' and server['args'] == ['serve']
+    server = json.loads((repo / '.mcp.json').read_text())['mcpServers']['aok']
+    assert server['command'] == 'aok' and server['args'] == ['serve']
     other = tmp_path_factory.mktemp('other')
     subprocess.run(['git', 'init', str(other)], check=True, capture_output=True)
     out = subprocess.run([sys.executable, '-m', 'bridge', 'init', str(other)], cwd=KIT,
                          capture_output=True, text=True, env=env)
     assert out.returncode == 0, out.stderr
-    server = json.loads((other / '.mcp.json').read_text())['mcpServers']['agent-bridge']
-    assert server['args'] == ['run', '--project', str(KIT), 'agent-bridge', 'serve']
+    server = json.loads((other / '.mcp.json').read_text())['mcpServers']['aok']
+    assert server['args'] == ['run', '--project', str(KIT), 'aok', 'serve']
     bare = subprocess.run([exe], cwd=repo, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, env=env)
     assert bare.returncode == 0 and 'init' in bare.stdout and 'serve' in bare.stdout
 
 
 # @pt.id KIT-SETUP-012-config-init
-# @pt.item `agent-bridge config-init` starts .ai/orchestrator.yaml from a shipped example
+# @pt.item `aok config-init` starts .ai/orchestrator.yaml from a shipped example
 # @pt.condition the installed executable lists examples without a terminal, then writes one from a pseudo-terminal, then runs again
 # @pt.expected the listing names every example; without a terminal writing is refused; with one the file is written, git-ignored and passes config-check; an existing file is never overwritten
 # @pt.target bridge.cli._run
@@ -338,7 +338,7 @@ def test_cli_init(repo, tmp_path_factory):
 def test_config_init(repo, tmp_path):
     import pty
     import sys
-    exe = str(Path(sys.executable).parent / 'agent-bridge')
+    exe = str(Path(sys.executable).parent / 'aok')
     home = tmp_path.parent / f'{tmp_path.name}-home'  # outside the project: config-check checks it
     home.mkdir()
     env = {**os.environ, 'GIT_CEILING_DIRECTORIES': str(repo.parent), 'HOME': str(home)}

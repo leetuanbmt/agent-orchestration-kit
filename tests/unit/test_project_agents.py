@@ -163,7 +163,7 @@ def test_account_remove_flow(project, monkeypatch):
             "token_env": None, "credential_kind": "oauth_token", "agent": None, "model": None,
             "executor": False, "five_hour_pct": None, "weekly_pct": None, "login": None}
     out = cli._project_account_add(argparse.Namespace(**args))
-    assert out["agent_command"] == ("agent-bridge project-agent-add agent-extra --account extra "
+    assert out["agent_command"] == ("aok project-agent-add agent-extra --account extra "
                                     "--role executor --apply")
     assert "agent-extra: {" in out["paste"]["agents"]
     assert "project-agent-add agent-extra" in text(render.account_added_view(out))
@@ -221,7 +221,7 @@ def test_views(project):
 # @pt.method integration
 # @pt.legacy none
 def test_human_only_and_legacy(repo, monkeypatch, tmp_path):
-    exe = os.path.join(os.path.dirname(sys.executable), "agent-bridge")
+    exe = os.path.join(os.path.dirname(sys.executable), "aok")
     for argv in (["project-agent-add", "x", "--account", "a"], ["project-agent-remove", "x"]):
         out = subprocess.run([exe, *argv], cwd=tmp_path, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL)

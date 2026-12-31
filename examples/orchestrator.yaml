@@ -1,5 +1,5 @@
 # Claude headless plans and reviews; Codex on two accounts implements, in fallback order.
-# Start from it with: agent-bridge config-init orchestrator. Validate with: agent-bridge config-check
+# Start from it with: aok config-init orchestrator. Validate with: aok config-check
 #
 # Role != agent != provider != account != model. Accounts (isolated logins) live in
 # .ai/accounts.yaml; this file holds the rest:

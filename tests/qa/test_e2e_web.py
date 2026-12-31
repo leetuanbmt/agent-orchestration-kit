@@ -92,7 +92,7 @@ class Dashboard:
         shots = self.box.base / "shots"
         shots.mkdir(exist_ok=True)
         config = {"url": self.url, "base": self.base, "cookie": self.cookie, "scenario": scenario, "root": str(self.box.root),
-                  "cli": str(BIN / "agent-bridge"), "env": self.box.env, "shots": str(shots),
+                  "cli": str(BIN / "aok"), "env": self.box.env, "shots": str(shots),
                   "tasks": self.tasks, "pid": self.pid, "total": len(self.tasks),
                   "serverPid": self.proc.pid, "newSpec": str(self.box.spec("Created while watching")),
                   **extra}
@@ -109,7 +109,7 @@ class Dashboard:
 def start_web(box: Sandbox, port: str = "0", *, read_only: bool = False) -> tuple[subprocess.Popen, str]:
     proc = box.spawn("web", "--port", port, *(["--read-only"] if read_only else []))
     line = proc.stdout.readline()
-    assert "agent-bridge web: http://127.0.0.1:" in line, (line, proc.stderr.read() if proc.poll() else "")
+    assert "aok web: http://127.0.0.1:" in line, (line, proc.stderr.read() if proc.poll() else "")
     return proc, line.split("web: ", 1)[1].strip()
 
 
@@ -164,7 +164,7 @@ def test_web_http_guards(dashboard: Dashboard) -> None:
 
 # @pt.id QA-E2E-071-web-port-busy
 # @pt.item Starting a second dashboard on a port in use
-# @pt.condition `agent-bridge web --port <port of the running one>`
+# @pt.condition `aok web --port <port of the running one>`
 # @pt.expected exit 1 with a hint to use --port 0, no traceback
 # @pt.target bridge.webui.serve
 # @pt.method e2e

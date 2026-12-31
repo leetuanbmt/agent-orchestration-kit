@@ -14,7 +14,7 @@ CHECK = "python3 -c \"assert 'x = 2' in open('src/app.py').read()\""
 
 # @pt.id QA-E2E-001-happy-path
 # @pt.item Create, execute, verify, review and close a task from the CLI
-# @pt.condition fresh project after `agent-bridge init`; the executor writes x = 2; one verification command
+# @pt.condition fresh project after `aok init`; the executor writes x = 2; one verification command
 # @pt.expected READY -> REVIEW -> DONE; the file changed, the patch and the bridge's own check are in the result, the review is recorded
 # @pt.target bridge.cli create/execute/result/review/list
 # @pt.method e2e
@@ -131,7 +131,7 @@ def test_attempt_budget(sandbox: Sandbox) -> None:
 # @pt.id QA-E2E-007-high-risk
 # @pt.item A high-risk task waits for a human after approval
 # @pt.condition risk_level high; the client approves the review
-# @pt.expected APPROVED (not DONE), needs_human_approval true, and the next step names `agent-bridge approve <id>`; the human approval itself is not run (human-only)
+# @pt.expected APPROVED (not DONE), needs_human_approval true, and the next step names `aok approve <id>`; the human approval itself is not run (human-only)
 # @pt.target bridge.cli review
 # @pt.method e2e
 # @pt.legacy none
@@ -140,7 +140,7 @@ def test_high_risk_waits_for_human(sandbox: Sandbox) -> None:
     sandbox.ok("execute", task)
     out = sandbox.ok("review", task, "--decision", "approve", "--notes", "ok")
     assert out["state"] == "APPROVED" and out["needs_human_approval"] is True
-    assert f"agent-bridge approve {task}" in out["next"]
+    assert f"aok approve {task}" in out["next"]
 
 
 # @pt.id QA-E2E-008-sensitive-path

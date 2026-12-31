@@ -147,7 +147,7 @@ def storage_processes() -> list[dict]:
 # @pt.id QA-E2E-094-storage-commands
 # @pt.item Storage housekeeping a user can run
 # @pt.condition storage status, prune (preview, then apply after a project folder was deleted), gc preview
-# @pt.expected status names the central store; prune lists the deleted folder and removes it only with --apply, which refuses with the pids while any agent-bridge process runs; gc previews without deleting
+# @pt.expected status names the central store; prune lists the deleted folder and removes it only with --apply, which refuses with the pids while any aok process runs; gc previews without deleting
 # @pt.target bridge.cli storage
 # @pt.method e2e
 # @pt.legacy none
@@ -168,7 +168,7 @@ def test_storage_commands(sandbox: Sandbox) -> None:
     assert preview["applied"] is False and str(gone) in preview["removed"], preview
     applied = sandbox.cli("storage", "prune", "--apply")
     others = storage_processes()
-    if others:  # any agent-bridge process on the machine (e.g. an open Claude Code session)
+    if others:  # any aok process on the machine (e.g. an open Claude Code session)
         assert applied.code == 1 and "bridge processes are running" in applied.err, applied.err
         assert str(gone) in sandbox.ok("storage", "prune")["removed"]  # nothing was changed
     else:
@@ -180,7 +180,7 @@ def test_storage_commands(sandbox: Sandbox) -> None:
 
 # @pt.id QA-E2E-095-tui-without-terminal
 # @pt.item Running the dashboard command without a terminal
-# @pt.condition `agent-bridge` with no subcommand and stdout piped
+# @pt.condition `aok` with no subcommand and stdout piped
 # @pt.expected a short usage text instead of a broken screen, no traceback
 # @pt.target bridge.cli main
 # @pt.method e2e

@@ -67,8 +67,8 @@ user the exact command they must run. Ask; never infer consent from silence or f
 Accounts:
 - Each account is a named auth home (`CODEX_HOME` for openai, `CLAUDE_CONFIG_DIR` for
   anthropic, a whole `HOME` for google/agy; opencode has only its global login), created by a
-  human with `agent-bridge account-add <name>` (machine-wide, under `~/.agent-bridge/homes/`)
-  or `agent-bridge account-login <name>` (or `codex-switch home add <name>` for Codex): a fresh
+  human with `aok account-add <name>` (machine-wide, under `~/.agent-bridge/homes/`)
+  or `aok account-login <name>` (or `codex-switch home add <name>` for Codex): a fresh
   login, never a copy of another profile's tokens. An account without `home` uses the inherited
   global login read-only. Homes must lie outside the project and outside `~/.codex` /
   `~/.claude`; two accounts never share a home. `account-add` and `account-remove` are
@@ -80,17 +80,17 @@ Accounts:
   account, name the file the bridge's error or `config-check` names; `config-migrate` and
   `project-account-*` are human-only.
 - A task stays on its agent and account; retries and resumes stay on it. Two things can move
-  it, both starting a new session: a human (`agent-bridge reassign <id> <agent>`), or the bridge
+  it, both starting a new session: a human (`aok reassign <id> <agent>`), or the bridge
   itself when the user enabled quota fallback (only to the configured candidates, logged as an
   `account_auto_switched` event). Claude never moves a task or edits that config.
 - Quota comes from the latest `rate_limits` event in a Codex account's session rollouts, or the
   limits a CLI reported on its last run through the bridge; `UNKNOWN` without either. A QUOTA
   or AUTH pause marks the account unavailable: report it to the user. AUTH never triggers a
   switch.
-- A `credential: keychain` token lives in the macOS login Keychain (service `agent-bridge`); a
+- A `credential: keychain` token lives in the macOS login Keychain (service `aok`); a
   `credential: file` token (Linux) in `~/.agent-bridge/credentials/<account>`, which the bridge
   reads only when it is a regular `0600` file the user owns in a `0700` directory. Claude never
-  runs `agent-bridge account-set-token` and never runs `security find-generic-password` for it;
+  runs `aok account-set-token` and never runs `security find-generic-password` for it;
   the bridge reads it only to build that account's run env or check it. Tokens never go in a
   shell profile; `token_env` is legacy and `config-check` warns about it. The bridge drops
   `AGENT_BRIDGE_CLAUDE_*_TOKEN` variables from its own environment at start, redacts every

@@ -1,4 +1,4 @@
-"""The wheel must carry every file `agent-bridge init` copies, or a non-editable install breaks."""
+"""The wheel must carry every file `aok init` copies, or a non-editable install breaks."""
 
 import tomllib
 from pathlib import Path
@@ -145,8 +145,8 @@ def test_web_launch_code(monkeypatch, capsys):
         webui.serve(0, open_browser=True)
         lines = capsys.readouterr().out.splitlines()
         assert re.fullmatch(r"[A-Za-z0-9_-]{32,}", launch_codes[-1])
-        assert lines[0] == f"agent-bridge web: http://127.0.0.1:1234/?code={launch_codes[-1]}"
-        assert opened[-1] == lines[0].removeprefix("agent-bridge web: ")
+        assert lines[0] == f"aok web: http://127.0.0.1:1234/?code={launch_codes[-1]}"
+        assert opened[-1] == lines[0].removeprefix("aok web: ")
         assert "works once" in lines[1] and "do not share" in lines[1]
         assert servers[-1].closed
     assert launch_codes[0] != launch_codes[1]

@@ -208,7 +208,7 @@ def serve(port: int = 8765, open_browser: bool = False, read_only: bool = False)
         raise SystemExit(1) from None
     try:
         url = f"http://127.0.0.1:{server.server_address[1]}/?code={launch_code}"
-        print(f"agent-bridge web: {url}", flush=True)
+        print(f"aok web: {url}", flush=True)
         print("This link works once; do not share it.", flush=True)
         if open_browser:
             webbrowser.open(url)

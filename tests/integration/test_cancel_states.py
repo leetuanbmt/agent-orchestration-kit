@@ -13,7 +13,7 @@ CLOSED = {State.DONE, State.CANCELLED}
 
 # @pt.id T0100-cancel-every-state
 # @pt.item CLI cancel from each state
-# @pt.condition A task forced into each State, then `agent-bridge cancel <id> --reason r`
+# @pt.condition A task forced into each State, then `aok cancel <id> --reason r`
 # @pt.expected BLOCKED and every non-terminal state end CANCELLED with the reason in the
 #   failure and the transition event; DONE and CANCELLED are refused as illegal
 # @pt.target bridge.cli.main, bridge.service.Bridge.cancel_task, bridge.models.TRANSITIONS
@@ -47,7 +47,7 @@ def test_cli_cancel_from_every_state(repo, make_bridge, monkeypatch, capsys, sta
 
 # @pt.id T0100-review-blocked
 # @pt.item Review cannot close a BLOCKED task
-# @pt.condition `agent-bridge review <id> --decision approve` on a BLOCKED task
+# @pt.condition `aok review <id> --decision approve` on a BLOCKED task
 # @pt.expected Refused; the task stays BLOCKED (cancel is the way to close it)
 # @pt.target bridge.cli.main, bridge.service.Bridge.review_task
 # @pt.method integration

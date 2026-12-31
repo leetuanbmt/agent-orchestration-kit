@@ -776,7 +776,7 @@ def test_config_check_rejects_shared_homes(tmp_path, monkeypatch):
         out = asyncio.run(cli._run(argparse.Namespace(cmd="config-check")))
         assert out["ok"] is False and len(out["errors"]) == 1, home
         assert out["errors"][0].startswith("account c1: home must be"), out["errors"]
-    monkeypatch.setattr(sys, "argv", ["agent-bridge", "config-check"])
+    monkeypatch.setattr(sys, "argv", ["aok", "config-check"])
     with pytest.raises(SystemExit) as exit_:
         cli.main()
     assert exit_.value.code == 1

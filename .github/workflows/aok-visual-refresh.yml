@@ -1,0 +1,34 @@
+name: aok-visual-refresh
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.head_ref == 'refactor/aok-command'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: uv sync --locked
+      - run: npm install --global playwright@1.63.0
+      - if: runner.os == 'Linux'
+        run: npx --yes playwright@1.63.0 install --with-deps chromium
+      - if: runner.os == 'macOS'
+        run: npx --yes playwright@1.63.0 install chromium
+      - name: Capture exact native screenshots for renamed UI
+        run: |
+          export NODE_PATH="$(npm root --global)"
+          QA_E2E=1 QA_VISUAL_UPDATE=1 uv run --frozen pytest -q tests/qa/test_e2e_web.py::test_web_visual
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aok-visual-${{ runner.os }}
+          path: tests/qa/web/visual/${{ runner.os == 'macOS' && 'darwin' || 'linux' }}/*.png

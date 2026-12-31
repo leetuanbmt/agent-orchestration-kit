@@ -26,9 +26,9 @@ SPEC = {"objective": "Set x to 2 in src/app.py", "allowed_paths": ["src/**"],
 
 @asynccontextmanager
 async def session(box: Sandbox, extra: dict[str, str] | None = None):
-    server = json.loads((box.root / ".mcp.json").read_text())["mcpServers"]["agent-bridge"]
-    assert server["command"] == "agent-bridge" and server["args"] == ["serve"]
-    params = StdioServerParameters(command=str(BIN / "agent-bridge"), args=server["args"],
+    server = json.loads((box.root / ".mcp.json").read_text())["mcpServers"]["aok"]
+    assert server["command"] == "aok" and server["args"] == ["serve"]
+    params = StdioServerParameters(command=str(BIN / "aok"), args=server["args"],
                                    cwd=box.root,
                                    env={**box.env, "BRIDGE_PROJECT_ROOT": str(box.root),
                                         **(extra or {})})
@@ -152,7 +152,7 @@ def test_mcp_sees_cli_work(sandbox: Sandbox) -> None:
 # @pt.method e2e
 # @pt.legacy none
 def test_refuses_inside_agent(sandbox: Sandbox) -> None:
-    proc = subprocess.run([str(BIN / "agent-bridge"), "serve"], cwd=sandbox.root,
+    proc = subprocess.run([str(BIN / "aok"), "serve"], cwd=sandbox.root,
                           env={**sandbox.env, "AGENT_BRIDGE_AGENT": "1"}, input="",
                           capture_output=True, text=True, timeout=30)
     assert proc.returncode != 0

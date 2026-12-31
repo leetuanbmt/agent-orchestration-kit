@@ -144,7 +144,7 @@ def test_account_marks_are_warnings(make_orch):
     assert "cl1" in quota["message"] and "usage limit reached" in quota["message"]
     assert "routing.quota_fallback" in quota["fix"]
     assert "cl2" in auth["message"] and "token expired" in auth["message"]
-    assert "agent-bridge account-login cl2" in auth["fix"]
+    assert "aok account-login cl2" in auth["fix"]
 
 
 # @pt.id KIT-HEALTH-DIAG-5
@@ -230,7 +230,7 @@ def test_cli_prints_fixes(make_bridge, repo, capsys, monkeypatch):
     assert "NOT OK" in out and "To fix:" in out
     fixes = out.split("To fix:", 1)[1]
     assert "install the codex CLI" in fixes
-    assert "agent-bridge account-login default" in fixes
+    assert "aok account-login default" in fixes
 
 
 # @pt.id KIT-CFG-LEGACY-001

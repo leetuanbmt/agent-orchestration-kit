@@ -23,8 +23,8 @@ depends on the machine:
 
 | Machine | Where the secret lives | Flag on `project-account-add` | Store it with |
 |---|---|---|---|
-| Mac | The login Keychain | `--credential keychain` | `agent-bridge account-set-token <name>` |
-| Linux VM | A `0600` file, `~/.agent-bridge/credentials/<name>` | `--credential file` | `agent-bridge account-set-token <name>` (see [Part 2](#part-2-a-linux-vm-over-ssh)) |
+| Mac | The login Keychain | `--credential keychain` | `aok account-set-token <name>` |
+| Linux VM | A `0600` file, `~/.agent-bridge/credentials/<name>` | `--credential file` | `aok account-set-token <name>` (see [Part 2](#part-2-a-linux-vm-over-ssh)) |
 
 Add `--credential-kind api_key` for a Console API key; the default is `oauth_token`.
 `account-set-token` refuses an account that uses neither `credential: keychain` nor
@@ -39,7 +39,7 @@ Add `--credential-kind api_key` for a Console API key; the default is `oauth_tok
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git ~/tools/agent-orchestration-kit
 uv tool install --editable ~/tools/agent-orchestration-kit
 uv tool update-shell        # once, if ~/.local/bin is not on PATH
-agent-bridge --help         # in a new shell
+aok --help         # in a new shell
 ```
 
 Install Claude Code and make sure `claude auth status` works for the account you will use.
@@ -48,10 +48,10 @@ Install Claude Code and make sure `claude auth status` works for the account you
 
 ```bash
 cd <PROJECT>                 # a git repository
-agent-bridge init
-agent-bridge config-init     # list the shipped examples
-agent-bridge config-init claude-executor
-agent-bridge config-check
+aok init
+aok config-init     # list the shipped examples
+aok config-init claude-executor
+aok config-check
 ```
 
 `init` installs the MCP server, rules and skill but does **not** create `.ai/orchestrator.yaml`.
@@ -65,23 +65,23 @@ Pick one of the three, per account.
 **A subscription login (a new home for this project):**
 
 ```bash
-agent-bridge project-account-add <name> --provider anthropic
-agent-bridge account-login <name>        # opens the browser for a fresh login
+aok project-account-add <name> --provider anthropic
+aok account-login <name>        # opens the browser for a fresh login
 ```
 
 **A `claude setup-token` token in the Keychain.** Run `claude setup-token` first, in a session
 signed in to the right account, and keep the printed `sk-ant-oat...` token for the prompt:
 
 ```bash
-agent-bridge project-account-add <name> --provider anthropic --credential keychain
-agent-bridge account-set-token <name>    # prompts for the token; it never reaches argv
+aok project-account-add <name> --provider anthropic --credential keychain
+aok account-set-token <name>    # prompts for the token; it never reaches argv
 ```
 
 **A Console API key in the Keychain:**
 
 ```bash
-agent-bridge project-account-add <name> --provider anthropic --credential keychain --credential-kind api_key
-agent-bridge account-set-token <name>    # prompts for the sk-ant-api... key
+aok project-account-add <name> --provider anthropic --credential keychain --credential-kind api_key
+aok account-set-token <name>    # prompts for the sk-ant-api... key
 ```
 
 `project-account-add` writes the account to `.ai/accounts.yaml` and prints an agent line under
@@ -94,8 +94,8 @@ The command previews until you pass `--apply`, which backs `orchestrator.yaml` u
 `project-account-add` prints.
 
 ```bash
-agent-bridge project-agent-add agent-<name> --account <name> --role executor          # preview
-agent-bridge project-agent-add agent-<name> --account <name> --role executor --apply
+aok project-agent-add agent-<name> --account <name> --role executor          # preview
+aok project-agent-add agent-<name> --account <name> --role executor --apply
 ```
 
 Add `--default` to make it the first executor.
@@ -103,9 +103,9 @@ Add `--default` to make it the first executor.
 ### 5. Check it
 
 ```bash
-agent-bridge account-verify <name>
-agent-bridge agents
-agent-bridge health
+aok account-verify <name>
+aok agents
+aok health
 ```
 
 `account-verify` prints `ok: true` when the login or secret is present and well formed. It does
@@ -115,7 +115,7 @@ prove the account works.
 ## Part 2: a Linux VM over SSH
 
 Linux has no Keychain, so every Claude account on the VM uses `--credential file`. An SSH command
-(`ssh host 'agent-bridge agents'`) and Claude Code started from a remote session are **not
+(`ssh host 'aok agents'`) and Claude Code started from a remote session are **not
 interactive**, and non-interactive shells skip most startup files: only `PATH` has to reach them.
 The secrets do not, because the bridge reads them from its file store at run time.
 
@@ -126,7 +126,7 @@ Install as in Part 1, then ask an interactive shell where it landed (`uv tool in
 
 ```bash
 ssh <host>
-which agent-bridge
+which aok
 ```
 
 ### 2. Make `PATH` visible to non-interactive shells
@@ -154,15 +154,15 @@ including the shells of agent sessions, and anything that prints its environment
 
 ```bash
 cd <PROJECT>
-agent-bridge init
-agent-bridge config-init claude-executor
-agent-bridge config-check
+aok init
+aok config-init claude-executor
+aok config-check
 ```
 
 ### 4. Declare each account
 
 ```bash
-agent-bridge project-account-add <name> --provider anthropic --credential file
+aok project-account-add <name> --provider anthropic --credential file
 ```
 
 For a Console API key add `--credential-kind api_key`.
@@ -173,12 +173,12 @@ Get each token on a machine where you can sign in (`claude setup-token` for a su
 Console for an API key). On the VM, in a terminal (`ssh -t <host>`), run once per account:
 
 ```bash
-agent-bridge account-set-token <name>
+aok account-set-token <name>
 ```
 
 It prompts without echo (or reads one line from a pipe), refuses a value without the account's
 prefix, and writes `~/.agent-bridge/credentials/<name>` atomically with mode `0600` in a `0700`
-directory. `agent-bridge account-set-token <name> --delete` removes it.
+directory. `aok account-set-token <name> --delete` removes it.
 
 ### 6. Check from the machine you will actually use
 
@@ -186,8 +186,8 @@ Run the checks through SSH, the same way the bridge will be started, not from an
 shell:
 
 ```bash
-ssh <host> 'cd <PROJECT> && for a in <name1> <name2>; do agent-bridge account-verify "$a"; done'
-ssh <host> 'cd <PROJECT> && agent-bridge agents | grep -E "\"agent\"|\"available\"|unavailable_reason"'
+ssh <host> 'cd <PROJECT> && for a in <name1> <name2>; do aok account-verify "$a"; done'
+ssh <host> 'cd <PROJECT> && aok agents | grep -E "\"agent\"|\"available\"|unavailable_reason"'
 ```
 
 `account-verify` shows `reference: file ~/.agent-bridge/credentials/<name>`, `present` and
@@ -237,10 +237,10 @@ For each account that has `token_env`, in a terminal on the VM. Keep the old env
 `account-verify` passes: you paste the same token again at the prompt.
 
 ```bash
-agent-bridge config-unset accounts.<name>.token_env --apply
-agent-bridge config-set accounts.<name>.credential file --apply
-agent-bridge account-set-token <name>
-agent-bridge account-verify <name>
+aok config-unset accounts.<name>.token_env --apply
+aok config-set accounts.<name>.credential file --apply
+aok account-set-token <name>
+aok account-verify <name>
 ```
 
 For an account with `credential_kind: api_key`, take the kind off first and put it back last
@@ -248,12 +248,12 @@ For an account with `credential_kind: api_key`, take the kind off first and put 
 together):
 
 ```bash
-agent-bridge config-unset accounts.<name>.credential_kind --apply
-agent-bridge config-unset accounts.<name>.token_env --apply
-agent-bridge config-set accounts.<name>.credential file --apply
-agent-bridge config-set accounts.<name>.credential_kind api_key --apply
-agent-bridge account-set-token <name>
-agent-bridge account-verify <name>
+aok config-unset accounts.<name>.credential_kind --apply
+aok config-unset accounts.<name>.token_env --apply
+aok config-set accounts.<name>.credential file --apply
+aok config-set accounts.<name>.credential_kind api_key --apply
+aok account-set-token <name>
+aok account-verify <name>
 ```
 
 These sequences were run against a scratch project through the same code as `config-set` and
@@ -262,7 +262,7 @@ the env file (`~/.config/agent-bridge/env` in earlier versions of this guide) an
 sources it from `~/.zshenv` or `~/.bashrc`, then open new shells and restart Claude Code so no
 process keeps the old variables.
 
-`agent-bridge config-check` warns about each account that still uses `token_env`.
+`aok config-check` warns about each account that still uses `token_env`.
 
 ## Roles, quota and limits (both machines)
 
@@ -270,21 +270,21 @@ Roles decide who plans, executes and reviews. Put a different account on the rev
 planner so one account's quota does not stall both:
 
 ```bash
-agent-bridge config-set roles.planner.agents "[agent-<name1>]" --apply
-agent-bridge config-set roles.reviewer.agents "[agent-<name2>]" --apply
+aok config-set roles.planner.agents "[agent-<name1>]" --apply
+aok config-set roles.reviewer.agents "[agent-<name2>]" --apply
 ```
 
 Stop an account at a share of its provider window (subscription accounts only):
 
 ```bash
-agent-bridge project-account-limits <name> --five-hour-pct 80 --weekly-pct 80
+aok project-account-limits <name> --five-hour-pct 80 --weekly-pct 80
 ```
 
 Move a task that hits QUOTA to the next eligible agent on its own, up to the configured number
 of switches. Without it the task waits for you:
 
 ```bash
-agent-bridge config-set routing.quota_fallback.enabled true --apply
+aok config-set routing.quota_fallback.enabled true --apply
 ```
 
 Window percentages come from the limits the Claude CLI reported on its last run through the
@@ -296,8 +296,8 @@ Order matters, because each command refuses to leave the configuration invalid. 
 before the account, and a role must not be left empty:
 
 1. Point every role that uses the agent at another agent (`config-set roles.<role>.agents ...`).
-2. `agent-bridge project-agent-remove <agent> --apply` (it lists unfinished tasks pinned to it).
-3. `agent-bridge project-account-remove <name>` (you type the name to confirm). The auth home is
+2. `aok project-agent-remove <agent> --apply` (it lists unfinished tasks pinned to it).
+3. `aok project-account-remove <name>` (you type the name to confirm). The auth home is
    kept; delete it yourself if it should go.
 4. A `credential: file` or `credential: keychain` secret is deleted with the account.
 
@@ -305,9 +305,9 @@ before the account, and a role must not be left empty:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `orchestrator.yaml is missing: start one with config-init first` | `init` does not write it | `agent-bridge config-init <example>` |
+| `orchestrator.yaml is missing: start one with config-init first` | `init` does not write it | `aok config-init <example>` |
 | `refused: ... orchestrator.yaml exists` | `config-init` never overwrites | It is already there: run `config-check`, do not delete it |
-| `agent-bridge: command not found` over SSH, but fine when logged in | `~/.local/bin` is not on `PATH` for non-interactive shells | Part 2, step 2 |
+| `aok: command not found` over SSH, but fine when logged in | `~/.local/bin` is not on `PATH` for non-interactive shells | Part 2, step 2 |
 | `needs credential: file` from `account-set-token` | The account uses `--token-env` | [Move it to the file store](#move-from-token_env-to-the-file-store) |
 | `problem: ... group- or world-readable` | The file's mode lets others read it | `chmod 600 ~/.agent-bridge/credentials/<name>` |
 | `problem: ... must be a 0700 directory` | The store directory is shared or a symlink | `chmod 700 ~/.agent-bridge/credentials` (replace a symlink with a directory) |

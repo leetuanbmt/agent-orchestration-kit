@@ -34,7 +34,7 @@ def test_snapshot_dead_runner(repo, store, state, stage):
     attention = {task["task_id"]: task for task in snap["attention"]}
     for tid in (dead, missing):
         assert attention[tid]["kind"] == "runner_dead"
-        assert attention[tid]["command"] == f"agent-bridge resume {tid}"
+        assert attention[tid]["command"] == f"aok resume {tid}"
         detail = progress.task_detail(progress.project_id(str(repo)), tid, [str(repo)])
         assert (detail["state"], detail["stage"]) == (state, stage)
     assert owned not in attention
@@ -235,7 +235,7 @@ def test_snapshot_attention_order(repo, store):
                      "VALUES (50,?,'bridge','transition','VERIFYING','BLOCKED')", (blocked,))
     snap = progress.snapshot([str(repo)], now=1000)
     assert [a["task_id"] for a in snap["attention"]] == [needs, blocked, older, failed, auth, quota, other, review]
-    assert snap["attention"][0]["command"] == f"agent-bridge approve {needs}"
+    assert snap["attention"][0]["command"] == f"aok approve {needs}"
     assert snap["projects"][0]["badge"]["ref"] == needs
     detail = progress.task_detail(progress.project_id(str(repo)), blocked, [str(repo)])
     assert detail["stage"] == "check"
@@ -253,9 +253,9 @@ def test_command_never_contains_free_text(repo, store):
     review = add(store, "REVIEW")
     failed = add(store, "FAILED")
     assert paused == "T0001"
-    expected = {paused: "agent-bridge resume T0001",
-                review: f"agent-bridge result {review}",
-                failed: f"agent-bridge result {failed}"}
+    expected = {paused: "aok resume T0001",
+                review: f"aok result {review}",
+                failed: f"aok result {failed}"}
     roots = [str(repo)]
     snap = progress.snapshot(roots, now=1000)
     assert {a["task_id"]: a["command"] for a in snap["attention"]} == expected
@@ -742,9 +742,9 @@ def test_task_account_reason_and_rework_command(repo, store):
     assert tasks[paused]["reason"] == "QUOTA"
     assert tasks[rework]["exception"] == "rework_wait"
     attention = progress.snapshot([str(repo)])["attention"]
-    assert next(t for t in attention if t["task_id"] == rework)["command"] == f"agent-bridge resume {rework}"
+    assert next(t for t in attention if t["task_id"] == rework)["command"] == f"aok resume {rework}"
     assert tasks[rework]["reason"] is None
-    assert tasks[rework]["command"] == f"agent-bridge resume {rework}"
+    assert tasks[rework]["command"] == f"aok resume {rework}"
 
 
 # @pt.id T0045-task-limit

@@ -1,4 +1,4 @@
-// Browser scenarios for the agent-bridge web dashboard, run by tests/qa/test_e2e_web.py.
+// Browser scenarios for the aok web dashboard, run by tests/qa/test_e2e_web.py.
 // Usage: node dashboard.cjs <config.json>; prints one JSON line {ok, checks, error}.
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -379,7 +379,7 @@ const scenarios = {
     });
     check('close remains reachable after scrolling the inspector', closeVisible);
     const command = await page.locator('#drawer-body .callout textarea.command').inputValue().catch(() => '');
-    check('drawer shows the suggested command', command.includes(`agent-bridge result ${cfg.tasks.review}`), command);
+    check('drawer shows the suggested command', command.includes(`aok result ${cfg.tasks.review}`), command);
     const hash = decodeURIComponent(new URL(page.url()).hash);
     check('selection is in the address (deep link)', hash.includes(`t=${cfg.pid}:${cfg.tasks.review}`), hash);
     await page.reload();
@@ -572,7 +572,7 @@ const scenarios = {
     check('Next step comes before the verification checks', next >= 0 && next < checks, `${next} / ${checks}`);
     check('review actions come after the check and scope evidence', body.indexOf('Actions') > checks && body.indexOf('Actions') > body.indexOf('Scope violations'));
     const command = await page.locator('#drawer-body .callout textarea.command').inputValue().catch(() => '');
-    check('the callout holds the command', command.includes(`agent-bridge result ${cfg.tasks.review}`), command);
+    check('the callout holds the command', command.includes(`aok result ${cfg.tasks.review}`), command);
     const technical = await page.evaluate(() => {
       const found = [...document.querySelectorAll('#drawer-body details')]
         .find(d => /Technical details/.test(d.querySelector('summary')?.textContent || ''));
@@ -724,7 +724,7 @@ const scenarios = {
     const item = page.locator('#attention-list [role="listitem"]', { hasText: cfg.tasks.review });
     check('the REVIEW task is in the queue', await item.count() === 1, await item.count());
     const itemText = await item.innerText().catch(() => '');
-    check('the queue item shows its command', itemText.includes(`agent-bridge result ${cfg.tasks.review}`), itemText);
+    check('the queue item shows its command', itemText.includes(`aok result ${cfg.tasks.review}`), itemText);
     check('the queue badge starts with an aria-hidden glyph',
           await item.locator('.badge > .glyph[aria-hidden="true"]').count() === 1);
     const order = await page.evaluate(async () => {
@@ -1069,7 +1069,7 @@ const scenarios = {
     const row = await switches.first().innerText().catch(() => '');
     check('the switch names the task, claude1 and claude2',
           row.includes(cfg.tasks.failover) && row.includes('claude1') && row.includes('claude2'), row);
-    check('the account-list hint is shown', (await page.locator('#accounts-hint').innerText()).includes('agent-bridge account-list'));
+    check('the account-list hint is shown', (await page.locator('#accounts-hint').innerText()).includes('aok account-list'));
     await page.screenshot({ path: cfg.shots + '/capacity.png', fullPage: true });
     await switches.first().locator('button').click();
     await page.waitForFunction(() => !document.getElementById('drawer').hidden, null, { timeout: 8000 })
@@ -1150,7 +1150,7 @@ const scenarios = {
     // Settings view: theme and language.
     await page.locator('#nav [data-key="settings"] button').click();
     check('the Settings view is shown', await page.locator('#settings-view').isVisible() &&
-          /agent-bridge/.test(await page.locator('#settings-view').innerText()));
+          /\baok\b/.test(await page.locator('#settings-view').innerText()));
     await page.selectOption('#theme', 'dark');
     check('the theme chosen in Settings sets data-theme',
           await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'dark');

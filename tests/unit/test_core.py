@@ -463,7 +463,7 @@ def test_effective_account_state() -> None:
 # @pt.expected --disallowedTools denies reading ~/.claude/.credentials.json, .env and key files, the home under $HOME as ~/…/** and the other as //…/**; the comma home raises PathError instead of running
 # @pt.target bridge.executor.ClaudeAdapter.build
 # @pt.method unit
-# @pt.legacy the denies covered Codex, agent-bridge and agy credentials only
+# @pt.legacy the denies covered Codex, aok and agy credentials only
 def test_claude_secret_read_denies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from bridge.accounts import Account
     from bridge.executor import ClaudeAdapter, RunRequest
