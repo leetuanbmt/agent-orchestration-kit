@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from . import install, orchestrator, osutil
+from . import platforms
 from .accounts import (CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env, capture_env_secrets,
                        delete_credential_file, global_auth_fingerprint, keychain_available,
                        global_claude_identity, global_login_marker, keychain, keychain_account,
@@ -781,6 +782,17 @@ def _read_spec(path: str) -> dict[str, Any]:
 
 
 async def _run(args: argparse.Namespace) -> Any:
+    if args.cmd == "doctor":
+        return platforms.capabilities()
+    if args.cmd == "integrations":
+        from .integrations import describe_integrations, export_integration
+        if args.integration_cmd == "list":
+            return describe_integrations()
+        return export_integration(args.host, args.output, project=args.project, mode=args.format)
+    if args.cmd in RUN_CMDS | {"create", "review", "approve", "cancel", "reassign",
+                               "account-clear", "account-login", "account-use", "account-set-token",
+                               "account-add", "account-remove", "project-account-remove"}:
+        platforms.require_execution_host()
     if args.cmd == "serve":
         from .server import _serve
         # Cancelling the server runs its shutdown, which stops and parks every run it owns.
@@ -791,9 +803,12 @@ async def _run(args: argparse.Namespace) -> Any:
         changed = install.install(Path(args.dir), args.force, _server_entry())
         print("\n".join(f"updated {c}" for c in changed) or "already up to date")
         print("next steps:\n"
-              "  1. agent-bridge health       check agent CLIs and logins\n"
-              "  2. claude                    open Claude Code here once and trust the folder\n"
-              "  3. agent-bridge              terminal dashboard (or: agent-bridge web)")
+              "  1. agent-bridge doctor       check platform capabilities\n"
+              "  2. agent-bridge health       check project configuration and agent CLIs\n"
+              "  3. agent-bridge integrations list   inspect AI tool adapter exports\n"
+              "  4. agent-bridge              terminal dashboard (or: agent-bridge web)")
+        if reason := platforms.execution_block_reason():
+            print(reason)
         return None
     if args.cmd == "uninstall":
         install.uninstall(Path(args.dir), args.purge)
@@ -950,7 +965,7 @@ async def _run(args: argparse.Namespace) -> Any:
         return _login(cfg, acc, args.device_auth, getattr(args, "with_api_key", False))
     readonly = args.cmd in {"health", "status", "result", "list", "agents", "workflow-status",
                             "usage", "account-show", "account-verify"}
-    if args.cmd == "status" and args.wait > 0:
+    if args.cmd == "status" and args.wait > 0 and not platforms.execution_block_reason():
         readonly = False
     b = Bridge(create=False) if readonly else Bridge()
     if args.cmd in {"execute", "resume", "run-workflow"}:
@@ -1012,11 +1027,10 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
         prog="agent-bridge", formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="getting started:\n"
+               "  agent-bridge doctor        check host capabilities\n"
                "  agent-bridge init          set up the kit in this git repository\n"
                "  agent-bridge health        check agent CLIs, logins and quota\n"
-               "  agent-bridge config-init   list example role setups (optional)\n"
-               "  claude                     open Claude Code in the project and ask for a "
-               "change\n"
+               "  agent-bridge integrations list   inspect supported host exports\n"
                "\n"
                "docs: https://github.com/leetuanbmt/agent-orchestration-kit#quick-start")
     sub = p.add_subparsers(dest="cmd", metavar="<command>")
@@ -1033,6 +1047,16 @@ def main(argv: list[str] | None = None) -> None:
     web.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     web.add_argument("--read-only", action="store_true", help="view only: no actions from the page")
     sub.add_parser("serve", help="run the MCP stdio server")
+    sub.add_parser("doctor", help="report host capabilities and execution prerequisites (no project or login required)")
+    integrations = sub.add_parser("integrations", help="describe or export AI tool adapters without modifying global settings")
+    integration_sub = integrations.add_subparsers(dest="integration_cmd", required=True)
+    integration_sub.add_parser("list", help="list supported host configuration formats and verification boundaries")
+    export = integration_sub.add_parser("export", help="export canonical skills, agent and MCP configuration to a new directory")
+    from .integrations import HOSTS
+    export.add_argument("host", choices=HOSTS)
+    export.add_argument("output")
+    export.add_argument("--project", required=True, help="absolute or relative path of the target Git project")
+    export.add_argument("--format", choices=["workspace", "plugin"], default="workspace")
     sub.add_parser("health", help="adapters, logins, quota and task counts; exit 1 when "
                               "not OK")
     sub.add_parser("config-check", help="validate .ai/orchestrator.yaml (or the legacy config)")

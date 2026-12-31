@@ -136,15 +136,17 @@ def _seatbelt_profile(writable: list[str], mode: Mode, deny_write: list[str] | N
 def wrap(argv: list[str], writable: list[str], mode: Mode,
          deny_write: list[str] | None = None,
          deny_read: list[str] | None = None) -> list[str] | None:
-    """argv run under the sandbox, the argv itself for `none` (or `auto` without a sandbox), and
-    None when `strict` cannot be honoured: the check must then fail rather than run unconfined."""
+    """argv run under the sandbox, the argv itself for `none` (), and
+    None when the requested confinement cannot be honoured: the check must fail rather than run unconfined."""
     if mode == "none":
         return argv
     selected = backend()
     if selected is None:
-        return None if mode == "strict" else argv
+        return None
     if selected == "seatbelt":
         return ["/usr/bin/sandbox-exec", "-p", _seatbelt_profile(writable, mode, deny_write, deny_read), *argv]
+    if mode == "strict" and landlock_abi() < 4:
+        return None  # an older ABI cannot deny TCP connect/bind
     return [sys.executable, "-I", "-c", WRAPPER, *writable,
             "net" if mode == "auto" else "nonet", "--", *argv]
 
@@ -155,10 +157,11 @@ def describe(mode: Mode) -> str:
         return "none (verify_sandbox: none)"
     selected = backend()
     if selected is None:
-        return ("unavailable: checks are refused (strict)" if mode == "strict" else
-                "unavailable on this system: checks run unconfined (auto)")
+        return f"unavailable: checks are refused ({mode})"
     if selected == "seatbelt":
         return "seatbelt (sandbox-exec): writes confined, best effort" + (", TCP denied" if mode == "strict" else "")
     abi = landlock_abi()
+    if mode == "strict" and abi < 4:
+        return f"unavailable: strict TCP confinement requires Landlock ABI 4 (found {abi})"
     return f"landlock ABI {abi}: writes confined" + (", TCP denied" if mode == "strict" and abi >= 4
                                                      else "")

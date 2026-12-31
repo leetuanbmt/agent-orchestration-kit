@@ -14,7 +14,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
-from . import progress, webactions
+from . import platforms, progress, webactions
 
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 16384
@@ -24,7 +24,7 @@ ACTION_PATH = re.compile(r"/api/projects/([0-9a-f]{12})/tasks/(T[0-9]{4,})/actio
 
 def make_server(port: int = 8765, roots: list[str] | None = None,
                 launch_code: str | None = None, read_only: bool = True) -> ThreadingHTTPServer:
-    actions_enabled = not read_only and launch_code is not None
+    actions_enabled = not read_only and launch_code is not None and not platforms.execution_block_reason()
     started = time.monotonic()
     code_used = False
     sessions: dict[str, float] = {}
@@ -156,7 +156,9 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
                 return
             try:
                 if path == "/api/overview":
-                    self.respond(200, {**progress.snapshot(roots), "actions": actions_enabled})
+                    self.respond(200, {**progress.snapshot(roots), "actions": actions_enabled,
+                                       "host": platforms.host(),
+                                       "observer": bool(platforms.execution_block_reason())})
                     return
                 log_match = re.fullmatch(r"/api/projects/([0-9a-f]{12})/tasks/(T[0-9]{4,})/log", path)
                 if log_match:

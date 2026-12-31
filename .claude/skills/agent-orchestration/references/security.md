@@ -38,7 +38,7 @@
 - Verification commands run under Landlock where available (`verify_sandbox` in the tracked
   `.ai/config.json`, `auto` by default; `workflow.verify_sandbox` in orchestrator.yaml is the
   deprecated location, and setting both is an error): writes only to the worktree, a private
-  TMPDIR and `verify_writable`; the worktree is fingerprinted before and after checks; mutating tested inputs invalidates evidence. Never weaken this
+  TMPDIR and `verify_writable`; the worktree is fingerprinted before and after checks; mutating tested inputs invalidates evidence. Both auto and strict refuse unavailable confinement; strict TCP requires Landlock ABI 4+. Native Windows is observer-only; use verified WSL2 for execution. Never weaken this
   setting yourself, and treat any `.ai/config.json` change in a diff as a security change.
   On macOS (Seatbelt) a check also cannot write the repository's git config, `config.worktree`,
   `hooks/` or `info/`, and cannot read any configured account home, the registry's `homes/` and

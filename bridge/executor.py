@@ -31,7 +31,7 @@ from .accounts import Account, account_env, claude_token, codex_overrides, crede
 from .config import BridgeConfig, state_dir
 from .models import TaskKind
 from typing import get_args
-from .security import (PathError, clean_env, hook_settings_error, process_started, redact,
+from .security import (PathError, clean_env, hook_settings_error, process_identity_for_record, process_started, redact,
                        root_rule_unsafe, rule_unsafe)
 
 # Set in every agent process; the bridge entry points refuse to start under it, so an agent
@@ -765,14 +765,21 @@ async def kill_group(proc: asyncio.subprocess.Process) -> None:
 def kill_stale(pid: int | None, started: str | None, grace: float = 5.0) -> bool:
     """Kill a leftover agent process group from a dead runner. The start time recorded at launch
     must match, so a pid the OS has since reused for another process is never touched."""
-    if not pid or not started or process_started(pid) != started:
+    if not pid or not started or process_identity_for_record(pid, started, lookup=process_started) != started:
         return False
-    with contextlib.suppress(ProcessLookupError, PermissionError):
+    try:
         osutil.kill_group(pid, force=False)
+    except (ProcessLookupError, PermissionError):
+        return False
+    alive = osutil.alive if osutil.WINDOWS else osutil.group_alive
     deadline = time.monotonic() + grace
-    while osutil.group_alive(pid) and time.monotonic() < deadline:
+    while alive(pid) and time.monotonic() < deadline:
         time.sleep(0.05)
-    if osutil.group_alive(pid):
+    if alive(pid):
+        # The leader may have died while its descendants still own the POSIX
+        # group. If a process now owns the PID, recheck before escalation.
+        if osutil.alive(pid) and process_identity_for_record(pid, started, lookup=process_started) != started:
+            return False
         with contextlib.suppress(ProcessLookupError, PermissionError):
             osutil.kill_group(pid, force=True)
     return True

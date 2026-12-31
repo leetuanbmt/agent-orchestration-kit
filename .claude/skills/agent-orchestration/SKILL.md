@@ -12,3 +12,7 @@ description: Execute or review project work through the local agent-bridge MCP r
 5. **Review/close.** Reviewer independently derives acceptance from approved requirements and real source. Approve only with complete, current evidence; use rework for a repairable gap, block when objective/authority/capability is unresolved. Preserve human hold and do not run approval yourself. On completion report task, state, exact evidence, remaining gaps. No false PASS.
 
 Read just the applicable detailed reference: [routing/recovery](references/orchestration.md), [task/review](references/delegation.md), [security/provider boundaries](references/security.md). The rules kernel and runtime gates take precedence over obsolete examples; do not copy an entire reference into agent prompts.
+
+## Host setup and integration
+
+For initial setup or a host change, run `agent-bridge doctor`. Native Windows is observer-only; run the execution engine and native provider CLIs inside WSL2. Use `agent-bridge integrations list` and `integrations export` for portable adapter packs. Inspect the host's real capability and authentication before claiming execution readiness.

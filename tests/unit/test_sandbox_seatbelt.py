@@ -262,7 +262,7 @@ def test_seatbelt_probe_cached(monkeypatch, returncode):
         ]]
         if returncode:
             assert sandbox.wrap(["true"], [], "strict") is None
-            assert sandbox.describe("auto") == "unavailable on this system: checks run unconfined (auto)"
+            assert sandbox.describe("auto") == "unavailable: checks are refused (auto)"
     finally:
         sandbox._seatbelt_available.cache_clear()
 

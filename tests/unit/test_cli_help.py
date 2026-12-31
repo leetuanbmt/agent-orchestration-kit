@@ -10,10 +10,10 @@ from bridge import cli
 from tests.conftest import git
 
 EPILOG = ("getting started:\n"
+          "  agent-bridge doctor        check host capabilities\n"
           "  agent-bridge init          set up the kit in this git repository\n"
           "  agent-bridge health        check agent CLIs, logins and quota\n"
-          "  agent-bridge config-init   list example role setups (optional)\n"
-          "  claude                     open Claude Code in the project and ask for a change\n"
+          "  agent-bridge integrations list   inspect supported host exports\n"
           "\n"
           "docs: https://github.com/leetuanbmt/agent-orchestration-kit#quick-start\n")
 
@@ -125,10 +125,10 @@ def test_init_prints_next_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     assert out.startswith("updated ")
     head, steps = out.split("next steps:\n", 1)
     assert all(line.startswith("updated ") for line in head.splitlines())
-    assert steps == ("  1. agent-bridge health       check agent CLIs and logins\n"
-                     "  2. claude                    open Claude Code here once and trust the "
-                     "folder\n"
-                     "  3. agent-bridge              terminal dashboard (or: agent-bridge web)\n")
+    assert steps.startswith("  1. agent-bridge doctor       check platform capabilities\n"
+                            "  2. agent-bridge health       check project configuration and agent CLIs\n"
+                            "  3. agent-bridge integrations list   inspect AI tool adapter exports\n"
+                            "  4. agent-bridge              terminal dashboard (or: agent-bridge web)\n")
     assert "Open claude in the project once" not in out
 
 

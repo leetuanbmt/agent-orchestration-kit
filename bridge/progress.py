@@ -147,7 +147,7 @@ def _read(root):
         cached = _CACHE.get(path)
         if cached is not None and cached[0] == signature:
             return cached[1]
-        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
         db.row_factory = sqlite3.Row
         try:
             tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -167,7 +167,7 @@ def _read(root):
 
 def _latest_attempt(root, tid):
     path = _store(root).resolve()
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     try:
         row = db.execute("SELECT * FROM attempts WHERE task_id=? ORDER BY n DESC LIMIT 1", (tid,)).fetchone()

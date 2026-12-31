@@ -22,6 +22,7 @@ import yaml
 from pydantic import ValidationError
 
 from . import accounts, osutil, progress, storage
+from . import platforms
 from .accounts import Account, AccountLock, account_key, binary, credential_check, discover, \
     load_registry, login_status, resolve, resolve_profile
 from .config import AI_DIR, CONFIG_FILE, BridgeConfig, ensure_ai_dir, find_root, load_config, state_dir
@@ -41,7 +42,7 @@ from .review import EvidenceError, manifest, manifest_delta, current_head, diff,
 from .runner import _write_attempt_log_line as _write_attempt_log_line
 from .sandbox import describe as describe_sandbox
 from .runner import TaskRunner
-from .security import hook_settings_error, matches, PathError, process_started, redact, runner_alive, validate_pattern
+from .security import guard_matches, hook_settings_error, matches, PathError, process_started, redact, runner_alive, validate_pattern
 from .state import ConflictError, LimitExceeded, Store, overview
 
 REBINDABLE = {State.READY, State.REWORK, State.FAILED, State.PAUSED}
@@ -300,7 +301,7 @@ class Bridge:
         return self.gate._record_account(name, res, usage_id, task_id)
 
     def _unavailable(self, name: str, need: str) -> str | None:
-        return self.gate._unavailable(name, need)
+        return platforms.execution_block_reason() or self.gate._unavailable(name, need)
 
     def _pick(self, role: str, need: str, spec: dict[str, Any] | None = None) -> str:
         return self.gate._pick(role, need, spec)
@@ -439,6 +440,7 @@ class Bridge:
                 "agents": agents}
 
     def clear_account(self, name: str) -> dict[str, Any]:
+        platforms.require_execution_host()
         account = self._account(name)
         self.store.set_account_state(account.name, "available", actor=Actor.CLIENT,
                                      key=account_key(account))
@@ -446,6 +448,7 @@ class Bridge:
 
     def reassign_account(self, task_id: str, target: str) -> dict[str, Any]:
         """Human move of a task to another agent (or to the first executor on an account)."""
+        platforms.require_execution_host()
         if target not in self.orch.agents:
             matches = self._executors_on(target)
             if not matches:
@@ -486,8 +489,9 @@ class Bridge:
         return bool(found and probed and tuple(map(int, found.groups())) > probed)
 
     async def health(self) -> dict[str, Any]:
+        host_reason = platforms.execution_block_reason()
         codex: dict[str, Any] = {"path": self._adapter("codex-cli").available()}
-        if codex["path"]:
+        if codex["path"] and not host_reason:
             for key, args in (("version", ["--version"]), ("auth", ["login", "status"])):
                 try:
                     out = subprocess.run([self.cfg.codex_bin, *args], capture_output=True,
@@ -504,7 +508,7 @@ class Bridge:
         for name in used:
             path = self._adapter(name).available()
             adapters[name] = {"path": path,
-                              "version": self._adapter(name).version() if path else None}
+                              "version": self._adapter(name).version() if path and not host_reason else None}
         counts = self.store.task_counts()
         active = [r["id"] for r in self.store.list(limit=10_000) if r["state"] in ACTIVE]
         quota = {}
@@ -552,7 +556,7 @@ class Bridge:
                          f"install the {name.removesuffix('-cli')} CLI (or set its *_bin in "
                          ".ai/config.json)")
                     for name, info in adapters.items() if not info["path"]]
-        if "codex-cli" in used and adapters["codex-cli"]["path"] \
+        if not host_reason and "codex-cli" in used and adapters["codex-cli"]["path"] \
                 and not codex.get("logged_in", False):
             problems.append(item("codex_logged_out", "codex is not logged in",
                                  "run `codex login` yourself, or "
@@ -564,6 +568,8 @@ class Bridge:
                                  "inspect them (git diff) and restore what you did not change "
                                  "yourself; a file a stopped task changed (see `agent-bridge "
                                  "result <id>`) stays listed until it is restored or edited"))
+        if host_reason:
+            problems.append(item("execution_host_blocked", host_reason, "use an execution host shown by agent-bridge doctor"))
         # Worth knowing, but never a reason for `ok` to be false.
         warnings = []
         if storage_notice:
@@ -640,6 +646,7 @@ class Bridge:
                                  "a human moves the listed entries (see `agent-bridge "
                                  "config-check`)"))
         return {
+            "platform": platforms.capabilities(),
             "project_root": str(self.root),
             "database": str(self.store.path),
             "state_dir": str(self.state_dir),
@@ -696,7 +703,7 @@ class Bridge:
             if approved is None or approved.sha256 != decision.content_sha256 or approved.authority != decision.authority:
                 raise ValueError(f"business source is not owner-approved: {decision.source}")
             relative = Path(decision.source)
-            if relative.is_absolute() or ".." in relative.parts or matches(decision.source, self.cfg.protected_paths):
+            if relative.is_absolute() or ".." in relative.parts or guard_matches(decision.source, self.cfg.protected_paths):
                 raise ValueError("business source must be an approved non-protected project file")
             path = self.root / relative
             if path.is_symlink() or not path.resolve().is_relative_to(self.root.resolve()) or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
@@ -734,6 +741,7 @@ class Bridge:
         return self.store.create(s, h, agent=agent, workflow_id=workflow_id, account=account)
 
     async def create_task(self, spec: dict[str, Any]) -> dict[str, Any]:
+        platforms.require_execution_host()
         row, dup = self._insert(*self._prepare(spec))
         return {**self._summary(row), "duplicate": dup}
 
@@ -746,6 +754,7 @@ class Bridge:
 
     async def execute_task(self, task_id: str, wait: bool = False,
                            actor: Actor = Actor.CLIENT) -> dict[str, Any]:
+        platforms.require_execution_host()
         self._refuse_tampered_git()
         row = self.store.get(task_id)
         self._validate_business_sources(row["spec"])
@@ -768,6 +777,7 @@ class Bridge:
 
     async def resume_task(self, task_id: str, feedback: str = "", wait: bool = False,
                           actor: Actor = Actor.CLIENT) -> dict[str, Any]:
+        platforms.require_execution_host()
         self._refuse_tampered_git()
         row = self.store.get(task_id)
         self._validate_business_sources(row["spec"])
@@ -900,6 +910,7 @@ class Bridge:
         return out
 
     async def review_task(self, task_id: str, decision: str, notes: str) -> dict[str, Any]:
+        platforms.require_execution_host()
         return self._apply_review(task_id, decision, notes, Actor.CLIENT, None)
 
     def _assert_gates(self, task_id: str, need_review: bool = True) -> None:
@@ -970,6 +981,7 @@ class Bridge:
 
     def human_approve(self, task_id: str) -> dict[str, Any]:
         """Only reachable from the interactive CLI (`agent-bridge approve`), never from MCP."""
+        platforms.require_execution_host()
         row = self.store.get(task_id)
         if row["state"] != State.APPROVED:
             raise TransitionError(f"{task_id} is {row['state']}; human approval needs APPROVED")
@@ -979,6 +991,7 @@ class Bridge:
     # ---- task queries ----------------------------------------------------------------------
 
     async def cancel_task(self, task_id: str, reason: str) -> dict[str, Any]:
+        platforms.require_execution_host()
         running = self.store.get(task_id)["state"] in ACTIVE
         row = self.store.transition(task_id, State.CANCELLED, Actor.CLIENT, {"reason": reason},
                                     failure=f"CANCELLED: {reason}"[:500])
@@ -1057,6 +1070,7 @@ class Bridge:
 
     async def plan(self, objective: str, context: str = "", wait: bool = False) -> dict[str, Any]:
         """Run the planner agent; its tasks become a workflow (state PLANNING -> READY)."""
+        platforms.require_execution_host()
         if "plan" not in self.orch.workflow.stages:
             raise ValueError("the workflow has no plan stage; create tasks with "
                              "bridge_create_task")
@@ -1126,6 +1140,7 @@ class Bridge:
 
     async def run_workflow(self, wid: str, wait: bool = False) -> dict[str, Any]:
         """Drive a workflow's tasks through execute, test and review until it needs a decision."""
+        platforms.require_execution_host()
         wf = self.store.workflow(wid)
         if wf["state"] in {"PLANNING", "FAILED"}:
             raise TransitionError(f"workflow {wid} is {wf['state']}")
@@ -1284,8 +1299,9 @@ class Bridge:
 
     def recover(self) -> list[str]:
         """Park tasks and workflows whose process died mid-run (crash, kill, closed session)."""
+        platforms.require_execution_host()
         recovered = []
-        for row in self.store.list(limit=10_000):
+        for row in self.store.recovery_candidates():
             if (row["state"] == State.REVIEW and row["codex_pid"]
                     and row["runner_pid"] != os.getpid() and not self._runner_alive(row)):
                 killed = kill_stale(row["codex_pid"], row["codex_started"])
@@ -1325,8 +1341,7 @@ class Bridge:
             recovered.append(row["id"])
         for wf in self.store.workflows_in("PLANNING", "RUNNING"):
             owner = wf["runner_pid"]
-            if (owner != os.getpid() and _alive(owner)
-                    and wf["runner_started"] in (None, process_started(owner))):
+            if owner != os.getpid() and runner_alive(owner, wf["runner_started"]):
                 continue  # its owner is alive (a reused pid has another start time)
             planning = wf["state"] == "PLANNING"
             if planning and wf.get("agent_pid"):

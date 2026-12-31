@@ -30,7 +30,7 @@ from textual.widgets import (Button, DataTable, Footer, Input, Label, OptionList
                              Select, Static)
 from textual.widgets.option_list import Option
 
-from . import accounts, install
+from . import accounts, install, platforms
 from .accounts import display_name
 from .config import AI_DIR, find_root
 from .render import ATTENTION, STYLE, account_rows, quota_text, remaining_pct
@@ -310,6 +310,7 @@ class BridgeApp(App[None]):
     def __init__(self, bridge: Bridge):
         super().__init__()
         self.bridge = bridge
+        self.observer = platforms.execution_block_reason()
         self.selected: str | None = None
         self.query_text = ""
         self.opened = False
@@ -419,6 +420,7 @@ class BridgeApp(App[None]):
         self.title = f"{name} · {len(needs)} need you" if needs else f"{name} · agent-bridge"
         self.query_one("#summary-bar", Static).update(
             f"{name} · {total} tasks · {len(needs)} need you"
+            + (" · observer (WSL2 to execute)" if self.observer else "")
             + (" (filtered)" if self.query_text else "")
             + (" · F1 Tasks / F2 Detail / F3 Accounts" if self.compact_layout else ""))
         # Start on Needs you (or Tasks), not on the first focusable widget: the search box,
@@ -523,6 +525,8 @@ class BridgeApp(App[None]):
         return self.focused.id if self.focused else None
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if self.observer and action in self.TASK_ACTIONS | self.ACCOUNT_ACTIONS | {"add_account"}:
+            return False
         if action in self.TASK_ACTIONS:
             if self._focus_id() not in ("needs", "tasks") or not self.selected:
                 return False
@@ -538,6 +542,9 @@ class BridgeApp(App[None]):
     async def row_selected(self, event: DataTable.RowSelected) -> None:
         key = event.row_key.value
         if not key:
+            return
+        if self.observer:
+            self.notify(self.observer, severity="warning")
             return
         if event.data_table.id == "accounts":
             title, actions = key.partition(":")[-1] or key, account_actions(key)
@@ -782,6 +789,8 @@ def run_tui() -> None:
         from .cli import _server_entry
         for name in install.install(root, server=_server_entry()):
             print("updated", name)
-    bridge = Bridge(root)
-    bridge.recover()
+    observer = platforms.execution_block_reason() is not None
+    bridge = Bridge(root, create=not observer)
+    if not observer:
+        bridge.recover()
     BridgeApp(bridge).run()

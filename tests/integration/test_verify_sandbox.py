@@ -40,7 +40,7 @@ def check_output(b, command: str) -> tuple[str, dict]:
 # @pt.id KIT-UNIT-052-sandbox-wrap
 # @pt.item How a check's argv is wrapped for each verify_sandbox mode
 # @pt.condition none; auto and strict with Landlock; auto and strict without it
-# @pt.expected none and auto-without-Landlock run the argv as is; with Landlock the argv runs under `python -I -c WRAPPER` with the writable dirs and the network flag; strict without Landlock returns None (never unconfined)
+# @pt.expected none alone runs argv as-is; auto and strict refuse when required confinement is unavailable; with Landlock the argv runs under `python -I -c WRAPPER` with the writable dirs and the network flag; strict without Landlock returns None (never unconfined)
 # @pt.target bridge.sandbox.wrap
 # @pt.method unit
 # @pt.legacy checks always ran unconfined
@@ -48,11 +48,15 @@ def test_wrap_modes(monkeypatch):
     argv = ["pytest", "-q"]
     assert sandbox.wrap(argv, ["/w"], "none") == argv
     monkeypatch.setattr(sandbox, "backend", lambda: "landlock")
+    monkeypatch.setattr(sandbox, "landlock_abi", lambda: 4)
     wrapped = sandbox.wrap(argv, ["/w", "/t"], "auto")
     assert wrapped[1:4] == ["-I", "-c", sandbox.WRAPPER] and wrapped[4:] == ["/w", "/t", "net", "--", *argv]
     assert sandbox.wrap(argv, ["/w"], "strict")[4:6] == ["/w", "nonet"]
+    monkeypatch.setattr(sandbox, "landlock_abi", lambda: 3)
+    assert sandbox.wrap(argv, ["/w"], "strict") is None
+    assert "requires Landlock ABI 4" in sandbox.describe("strict")
     monkeypatch.setattr(sandbox, "backend", lambda: None)
-    assert sandbox.wrap(argv, ["/w"], "auto") == argv
+    assert sandbox.wrap(argv, ["/w"], "auto") is None
     assert sandbox.wrap(argv, ["/w"], "strict") is None
 
 

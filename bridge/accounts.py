@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from . import osutil, registry, security, storage
+from . import platforms
 from .config import BridgeConfig
 from .registry import known_projects as known_projects
 from .registry import registry_dir
@@ -198,6 +199,8 @@ def _tilde(path: Path) -> str:
 
 
 def _store_problem(directory: Path) -> str | None:
+    if os.name == "nt":
+        return "File credential storage requires POSIX permissions; use WSL2 or another supported host"
     try:
         st = directory.lstat()
     except FileNotFoundError:
@@ -241,6 +244,7 @@ def _file_secret(acc: Account) -> tuple[bool, str, str | None]:
 
 def store_credential_file(acc: Account, value: str) -> Path:
     """Write the account's secret atomically: 0600 file in a 0700 directory."""
+    platforms.require_execution_host()
     path = credential_file(acc)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not path.parent.is_symlink() and path.parent.stat().st_uid == os.geteuid():
@@ -261,6 +265,7 @@ def store_credential_file(acc: Account, value: str) -> Path:
 
 
 def delete_credential_file(acc: Account) -> bool:
+    platforms.require_execution_host()
     try:
         credential_file(acc).unlink()
     except FileNotFoundError:
@@ -341,6 +346,8 @@ AGY_TOKEN = Path(".gemini") / "antigravity-cli" / "antigravity-oauth-token"
 
 
 def login_status(cfg: BridgeConfig, acc: Account) -> bool | None:
+    if platforms.execution_block_reason():
+        return None
     if acc.provider == "google":
         # Starting agy under an account's HOME makes macOS ask for a keychain that HOME lacks
         # ("Keychain Not Found"), so the check looks at the token file's size, never its content.
@@ -505,6 +512,8 @@ def shell_use(acc: Account) -> str:
 
 def claude_switch_profiles() -> dict:
     """claude-switch profiles hold copied tokens: listed so the user knows they exist, never used."""
+    if platforms.execution_block_reason():
+        return {"installed": shutil.which("claude-switch") is not None, "profiles": []}
     if shutil.which("claude-switch") is None:
         return {"installed": False, "profiles": []}
     try:
@@ -566,7 +575,7 @@ def discover(cfg: BridgeConfig, root: Path, profiles: list[Account] | None = Non
     switch = codex_switch_profiles()
     homes = []
     homes_error = None
-    if switch["installed"]:
+    if switch["installed"] and not platforms.execution_block_reason():
         try:
             result = subprocess.run(
                 ["codex-switch", "home", "list", "--json"], timeout=20,

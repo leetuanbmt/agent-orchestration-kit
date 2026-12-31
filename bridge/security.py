@@ -5,13 +5,14 @@ from __future__ import annotations
 import ctypes
 import sys
 import time
+import unicodedata
 import fnmatch
 import functools
 import json
 import os
 import re
 import subprocess
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -85,6 +86,15 @@ def matches(path: str, patterns: Iterable[str]) -> bool:
     return any(_pattern_regex(p).fullmatch(path) for p in patterns)
 
 
+def guard_matches(path: str, patterns: Iterable[str]) -> bool:
+    """Restrictive matches also cover case/Unicode aliases on case-insensitive filesystems.
+    Do not use this for allowed paths: widening permission would invert the safety policy.
+    """
+    def canonical(value: str) -> str:
+        return unicodedata.normalize("NFC", value).casefold()
+    return matches(canonical(path), (canonical(pattern) for pattern in patterns))
+
+
 def literal_prefix(pattern: str) -> str:
     """The leading path segments before the first glob segment, or an empty string."""
     literal = []
@@ -102,7 +112,7 @@ def validate_pattern(pattern: str, root: Path, protected: Iterable[str]) -> str:
     if not p or "\\" in p or any(ord(c) < 32 or ord(c) == 127 for c in p):
         raise PathError(f"invalid path: {pattern!r}")
     pure = PurePosixPath(p)
-    if pure.is_absolute() or p.startswith("~"):
+    if pure.is_absolute() or p.startswith("~") or re.match(r"^[A-Za-z]:", p):
         raise PathError(f"path must be project-relative: {pattern!r}")
     if ".." in pure.parts:
         raise PathError(f"path traversal rejected: {pattern!r}")
@@ -114,8 +124,8 @@ def validate_pattern(pattern: str, root: Path, protected: Iterable[str]) -> str:
     # A pattern that takes both a top-level file and a deeply nested one (e.g. **/*) is the
     # whole project in disguise.
     everything = matches("zz_any", [norm]) and matches("zz_any/b/c.x", [norm])
-    if (norm in (".", "**", "*") or everything or matches(norm, protected)
-            or matches(norm + "/x", protected)):
+    if (norm in (".", "**", "*") or everything or guard_matches(norm, protected)
+            or guard_matches(norm + "/x", protected)):
         raise PathError(f"protected or over-broad path: {pattern!r}")
     return norm
 
@@ -209,9 +219,66 @@ def clean_env(env: Mapping[str, str], deny: Iterable[str], allow: Iterable[str])
     }
 
 
-def process_started(pid: int) -> str | None:
-    """The process's start time as ps prints it; with the pid it identifies one process.
-    Fixed locale and zone, so the CLI, the TUI and the MCP server print the same string."""
+@functools.lru_cache(maxsize=1)
+def _linux_boot_id() -> str | None:
+    """Stable for this running kernel; never cache individual process identities."""
+    try:
+        value = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        return value if re.fullmatch(r"[0-9a-f-]{36}", value) else None
+    except OSError:
+        return None
+
+
+def _linux_process_started(pid: int) -> str | None:
+    """Read /proc stat field 22 (starttime ticks) without a subprocess.
+
+    comm (field 2) can itself contain whitespace and closing parentheses. The
+    final closing parenthesis precedes state (field 3); index 19 is field 22.
+    Boot identity prevents matching an old record after a machine reboot.
+    """
+    try:
+        _, sep, fields = Path(f"/proc/{pid}/stat").read_bytes().rpartition(b")")
+        if not sep:
+            return None
+        ticks = int(fields.split()[19])
+        boot = _linux_boot_id()
+        if boot is not None and ticks >= 0:
+            return f"linux:{boot}:{ticks}"
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def _windows_process_started(pid: int) -> str | None:
+    """Creation FILETIME (100 ns units since 1601), obtained from a process handle."""
+    from ctypes import wintypes
+
+    try:
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.GetProcessTimes.argtypes = [wintypes.HANDLE, *([ctypes.POINTER(wintypes.FILETIME)] * 4)]
+        kernel.GetProcessTimes.restype = wintypes.BOOL
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel.CloseHandle.restype = wintypes.BOOL
+        handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return None
+        try:
+            creation, exit_time, kernel_time, user_time = (wintypes.FILETIME() for _ in range(4))
+            if not kernel.GetProcessTimes(handle, ctypes.byref(creation), ctypes.byref(exit_time),
+                                          ctypes.byref(kernel_time), ctypes.byref(user_time)):
+                return None
+            value = (int(creation.dwHighDateTime) << 32) | int(creation.dwLowDateTime)
+            return f"windows:{value}" if value else None
+        finally:
+            kernel.CloseHandle(handle)
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def _legacy_process_started(pid: int) -> str | None:
+    """Legacy POSIX start time, in the exact original locale and format."""
     if osutil.WINDOWS:
         return None
     if sys.platform == "darwin":
@@ -229,10 +296,45 @@ def process_started(pid: int) -> str | None:
                             capture_output=True, text=True, check=False,
                             env={**os.environ, "LC_ALL": "C", "TZ": "UTC"})
     except OSError:
-        return None  # no ps: orphans are left alone rather than guessed at
+        return None
     return ps.stdout.strip() or None
 
 
+def process_started(pid: int) -> str | None:
+    """Prefer native stable process identity; fall back on legacy POSIX time."""
+    if not isinstance(pid, int) or not 0 < pid <= 0xFFFFFFFF:
+        return None
+    if osutil.WINDOWS:
+        return _windows_process_started(pid)
+    if sys.platform.startswith("linux"):
+        return _linux_process_started(pid) or _legacy_process_started(pid)
+    return _legacy_process_started(pid)
+
+
+def process_identity_for_record(pid: int, recorded: str, *,
+                                lookup: Callable[[int], str | None] | None = None) -> str | None:
+    """Read the identity in a format comparable to the stored record.
+
+    Prior Linux records contain UTC ps timestamps. New records use kernel
+    identity; compare old timestamps using the original ps format on demand.
+    Incomparable or unreadable identities return None, not a false mismatch.
+    The optional lookup keeps caller-owned probes/test seams intact.
+    """
+    current = (lookup or process_started)(pid)
+    if current is None or current == recorded:
+        return current
+    prefixes = ("linux:", "windows:")
+    expected_prefix = next((prefix for prefix in prefixes if recorded.startswith(prefix)), None)
+    current_prefix = next((prefix for prefix in prefixes if current.startswith(prefix)), None)
+    if expected_prefix == current_prefix:
+        return current
+    if expected_prefix is None and current_prefix == "linux:":
+        return _legacy_process_started(pid)
+    return None
+
+
 def runner_alive(pid: int | None, started: str | None) -> bool:
-    """Check that the runner is alive and its PID has not been reused."""
-    return osutil.alive(pid) and started in (None, process_started(pid))
+    """A dead/reused PID is not the runner; unknown identity never proves death."""
+    if not pid or not osutil.alive(pid):
+        return False
+    return started is None or process_identity_for_record(pid, started) in (None, started)

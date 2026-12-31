@@ -1,0 +1,132 @@
+"""Real filesystem installer integrity tests on the host platform."""
+
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+
+import pytest
+
+from bridge import install
+
+
+def setup_project(repo):
+    original = b'{"mcpServers":{"fixture":{"command":"echo","env":{"MARKER":"dummy-example"}}}}\r\n'
+    (repo / ".mcp.json").write_bytes(original)
+    (repo / ".mcp.json").chmod(0o640)
+    return original
+
+
+def assert_no_journal(repo):
+    assert not install._journal_path(install._manifest_path(repo)).exists()
+
+
+def test_private_backup_and_portable_paths(repo):
+    original = setup_project(repo)
+    changed = install.install(repo)
+    manifest = install._manifest_path(repo)
+    backup, = (repo / ".ai").glob("backup-*")
+    assert (backup / ".mcp.json").read_bytes() == original
+    assert all("\\" not in path for path in changed)
+    assert all("\\" not in path for path in json.loads(manifest.read_text())["files"])
+    if os.name != "nt":
+        assert stat.S_IMODE(backup.stat().st_mode) == 0o700
+        assert stat.S_IMODE((backup / ".mcp.json").stat().st_mode) == 0o600
+        assert stat.S_IMODE(manifest.stat().st_mode) == 0o600
+        assert stat.S_IMODE((repo / ".mcp.json").stat().st_mode) == 0o640
+    assert install.install(repo) == []
+    install.uninstall(repo)
+    assert (repo / ".mcp.json").read_bytes() == original
+    assert_no_journal(repo)
+
+
+def test_interrupted_file_replace_restores_originals(repo, monkeypatch):
+    original = setup_project(repo)
+    replace = os.replace
+
+    def fail_second(src, dest):
+        if Path(dest) == repo / ".claude/settings.json":
+            raise OSError("injected write failure")
+        return replace(src, dest)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail_second)
+        with pytest.raises(OSError, match="injected write failure"):
+            install.install(repo)
+    assert (repo / ".mcp.json").read_bytes() == original
+    assert not (repo / ".claude/settings.json").exists()
+    assert not install._manifest_path(repo).exists()
+    assert_no_journal(repo)
+    assert not list(repo.rglob(".bridge-install-*.tmp"))
+    install.install(repo)
+    install.uninstall(repo)
+    assert (repo / ".mcp.json").read_bytes() == original
+
+
+def test_failed_upgrade_manifest_preserves_previous_install(repo, monkeypatch):
+    original = setup_project(repo)
+    install.install(repo)
+    existing = (repo / ".mcp.json").read_bytes()
+    manifest = install._manifest_path(repo)
+    old_manifest = manifest.read_bytes()
+    replace = os.replace
+
+    def fail_manifest(src, dest):
+        if Path(dest) == manifest:
+            raise OSError("fixture: cannot commit manifest")
+        return replace(src, dest)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail_manifest)
+        with pytest.raises(OSError, match="cannot commit manifest"):
+            install.install(repo, force=True, server=install.tool_server())
+    assert (repo / ".mcp.json").read_bytes() == existing
+    assert manifest.read_bytes() == old_manifest
+    assert_no_journal(repo)
+    install.uninstall(repo)
+    assert (repo / ".mcp.json").read_bytes() == original
+
+
+def crash_after_first_write(repo):
+    # Exit the child process rather than raising a catchable exception. The journal
+    # and backup must survive and a new process must release the OS lock on exit.
+    code = """
+from pathlib import Path
+from bridge import install
+import os, sys
+root = Path(sys.argv[1])
+write = install._atomic_write
+def crash(path, data, mode=None):
+    write(path, data, mode)
+    if path == root / '.mcp.json':
+        os._exit(17)
+install._atomic_write = crash
+install.install(root)
+"""
+    result = subprocess.run([sys.executable, "-c", code, str(repo)], cwd=install.KIT,
+                            capture_output=True, timeout=15, check=False)
+    assert result.returncode == 17, result.stderr.decode(errors="replace")
+    assert install._journal_path(install._manifest_path(repo)).exists()
+
+
+def test_new_init_recovers_abrupt_process_exit(repo):
+    original = setup_project(repo)
+    crash_after_first_write(repo)
+    assert (repo / ".mcp.json").read_bytes() != original
+    install.install(repo)
+    assert_no_journal(repo)
+    install.uninstall(repo)
+    assert (repo / ".mcp.json").read_bytes() == original
+
+
+def test_recovery_refuses_independent_edit(repo):
+    setup_project(repo)
+    crash_after_first_write(repo)
+    user_edit = b'{"user":"edited independently"}\n'
+    (repo / ".mcp.json").write_bytes(user_edit)
+    with pytest.raises(ValueError, match="files changed independently"):
+        install.install(repo)
+    assert (repo / ".mcp.json").read_bytes() == user_edit
+    assert install._journal_path(install._manifest_path(repo)).exists()

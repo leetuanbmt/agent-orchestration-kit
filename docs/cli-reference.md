@@ -4,7 +4,7 @@
 
 ## MCP tools
 
-The `agent-bridge` MCP server (`agent-bridge serve`, started by Claude Code from `.mcp.json`)
+The `agent-bridge` MCP server (`agent-bridge serve`, local stdio in a compatible host)
 exposes these tools.
 
 | Tool | Parameters | Description |
@@ -34,6 +34,9 @@ exposes these tools.
 
 | Command | Description |
 |---|---|
+| `doctor` | Project-independent platform capability preflight; no provider login or execution is attempted |
+| `integrations list` | Describe AI host export formats, installed binary paths and unverified native-install status |
+| `integrations export HOST OUTPUT --project PATH [--format FORMAT]` | Stage canonical skills, agent and MCP config in a new directory; see [integrations](integrations.md) |
 | `init [dir] [--force]` | Install the kit into a project (default: current directory) |
 | `uninstall [dir] [--purge]` | Remove what `init` added, keeping files you edited; `--purge` also deletes `.ai/` |
 | `config-init [example]` | Human only: write `.ai/orchestrator.yaml` and `.ai/accounts.yaml` from a shipped example pair (refuses if either exists); without an argument, list the examples and the path of `config.example.json` |
@@ -46,7 +49,7 @@ exposes these tools.
 | Command | Description |
 |---|---|
 | *(none)* / `tui` | Interactive dashboard for the current project; needs a terminal (prints help otherwise) |
-| `web [--port N] [--open]` | Read-only web dashboard for every known project and worktree, on `127.0.0.1` (default port 8765; `0` picks a free port) |
+| `web [--port N] [--open] [--read-only]` | Localhost dashboard; observer hosts and explicit read-only mode prohibit actions. For for every known project and worktree, on `127.0.0.1` (default port 8765; `0` picks a free port) |
 | `health [--json]` | OK / NOT OK, adapters, quota, task counts and what to fix; exits 1 when not OK |
 | `agents [--json]` | Roles mapped to agents, then agents with capabilities and availability |
 | `usage [account] [--json]` | Per-account limits: used, threshold, remaining, reset time, source (`actual` / `estimated` / `unavailable`) and status; accounts without limits show today's spend. See [Per-account limits](configuration.md#per-account-limits-opt-in) |

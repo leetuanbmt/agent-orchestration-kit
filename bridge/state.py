@@ -20,7 +20,7 @@ from typing import Any
 from . import osutil
 from .models import ACTIVE, PROTECTED_VIOLATION, TERMINAL, Actor, State, TaskSpec, TransitionError, \
     check_transition
-from .security import process_started, redact, redact_obj
+from .security import process_identity_for_record, process_started, redact, redact_obj
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
@@ -135,7 +135,7 @@ def _row(r: sqlite3.Row | None) -> dict[str, Any] | None:
 def overview(path: Path, state: str | None, limit: int) -> dict[str, Any]:
     """State counts and the newest tasks of a database, opened read-only: no schema change,
     no migration, safe while another process runs it."""
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     try:
         counts = {r[0]: r[1] for r in
@@ -414,9 +414,9 @@ class Store:
     def _dead_owners(self, key: str) -> set[tuple[Any, Any]]:
         """Owners (pid, start time) of open reservations of `key` whose process is gone.
 
-        Runs outside any transaction so the ps calls never hold the ledger's write lock. An
-        owner is gone when its pid is unset or dead, or when ps reports a different start time
-        (the pid was reused); an unknown start time (recorded or from a failed ps) proves
+        Runs outside any transaction so process probes never hold the ledger's write lock. An
+        owner is gone when its pid is unset or dead, or when a comparable probe reports a different identity
+        (the pid was reused); an unknown start time (recorded or from a failed process probe) proves
         nothing, so that owner counts as alive while its pid is."""
         rows = self.usage_db.execute(
             "SELECT DISTINCT owner_pid, owner_started FROM account_usage"
@@ -432,7 +432,7 @@ class Store:
                 continue
             if owner[1] is None:
                 continue  # no recorded start time to compare with
-            started = process_started(pid)
+            started = process_identity_for_record(pid, owner[1], lookup=process_started)
             if started is not None and started != owner[1]:
                 dead.add(owner)
         return dead
@@ -649,6 +649,14 @@ class Store:
         if state:
             q, args = q + " WHERE state=?", (state,)
         rows = self.db.execute(q + " ORDER BY created_at DESC LIMIT ?", (*args, limit)).fetchall()
+        return [r for r in map(_row, rows) if r]
+
+    def recovery_candidates(self) -> list[dict[str, Any]]:
+        """Active runs and orphanable reviews, without truncating by task history."""
+        rows = self.db.execute(
+            "SELECT * FROM tasks WHERE state IN ('RUNNING','VERIFYING') "
+            "OR (state='REVIEW' AND codex_pid IS NOT NULL) ORDER BY created_at"
+        ).fetchall()
         return [r for r in map(_row, rows) if r]
 
     def transition(self, tid: str, dst: State, actor: Actor, detail: Any = None,

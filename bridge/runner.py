@@ -19,7 +19,7 @@ from .models import ACTIVE, Actor, ReviewDecision, State, leftover_failure, run_
     verdict
 from .review import EvidenceError, content_hashes, current_head, diff, protected_after, recheck, \
     run_verification, scope_violations, touches_sensitive, verification_read_denies
-from .security import matches, process_started, redact, redact_obj
+from .security import guard_matches, matches, process_started, redact, redact_obj
 from .state import LimitExceeded
 
 if TYPE_CHECKING:
@@ -369,7 +369,7 @@ class TaskRunner:
         start_files = set(since_start["files"])
 
         def never_suppressed(f: str) -> bool:
-            return bool(matches(f, b.cfg.protected_paths) or
+            return bool(guard_matches(f, b.cfg.protected_paths) or
                         ((b.root / f).is_symlink()
                          and not (b.root / f).resolve().is_relative_to(b.root.resolve())))
 

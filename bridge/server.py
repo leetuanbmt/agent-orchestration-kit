@@ -11,7 +11,7 @@ from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import accounts, osutil
+from . import accounts, osutil, platforms
 from .executor import AGENT_ENV
 from .models import BusinessContract, TaskKind
 from .service import Bridge
@@ -23,6 +23,7 @@ INSTRUCTIONS = (
     "bridge_task_result -> bridge_review_task (when you are the reviewer). Planner-agent flow: "
     "bridge_plan -> bridge_workflow_status(wait_s) -> bridge_run_workflow. Never approve without "
     "reading the evidence. Human-only approvals cannot be granted through this server."
+    + (" Native observer mode: " + platforms.execution_block_reason() if platforms.execution_block_reason() else "")
 )
 
 mcp = MCPServer("agent-bridge", instructions=INSTRUCTIONS)
@@ -40,8 +41,10 @@ async def _safe(coro: Awaitable[Any]) -> Any:
 def bridge() -> Bridge:
     global _bridge
     if _bridge is None:
-        _bridge = Bridge()
-        _bridge.recover()
+        observer = platforms.execution_block_reason() is not None
+        _bridge = Bridge(create=not observer)
+        if not observer:
+            _bridge.recover()
     else:
         _bridge.reload_config()
     return _bridge

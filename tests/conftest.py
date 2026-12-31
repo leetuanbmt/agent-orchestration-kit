@@ -23,6 +23,8 @@ FAKES = Path(__file__).parent / "fakes"
 def isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
+    if os.name == "nt":
+        monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.delenv("AGENT_BRIDGE_HOME", raising=False)
@@ -51,6 +53,8 @@ def repo(tmp_path: Path) -> Path:
     # No background gc/maintenance after commits: it races tests that copy the repo
     # (a vanished .git/objects/maintenance.lock failed copytree on CI).
     git(root, "config", "gc.auto", "0")
+    if os.name == "nt":
+        git(root, "config", "core.autocrlf", "false")
     git(root, "config", "maintenance.auto", "false")
     git(root, "add", "-A")
     git(root, "commit", "-qm", "init")

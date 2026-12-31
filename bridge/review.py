@@ -21,7 +21,7 @@ from . import osutil, sandbox
 from .config import DEFAULT_ENV_DENY, BridgeConfig, state_dir
 from .executor import AGENT_ENV
 from .models import PROTECTED_VIOLATION
-from .security import clean_env, literal_prefix, matches, redact
+from .security import clean_env, guard_matches, literal_prefix, matches, redact
 
 
 class EvidenceError(RuntimeError):
@@ -29,7 +29,7 @@ class EvidenceError(RuntimeError):
 
 
 def _git(root: Path, *args: str, env: dict[str, str] | None = None,
-         required: bool = True) -> str:
+         required: bool = True, input_data: bytes | None = None) -> str:
     """Run git in `root` with the repository's code-running config switched off (core.fsmonitor
     and core.hooksPath, passed through GIT_CONFIG_COUNT/KEY/VALUE so the argv stays
     `git -C root <subcommand>`; they take -c precedence, git >= 2.31) and the credential-shaped
@@ -41,13 +41,13 @@ def _git(root: Path, *args: str, env: dict[str, str] | None = None,
              if not k.startswith("GIT_")}
     overrides = {"GIT_CONFIG_COUNT": "4",
                  "GIT_CONFIG_KEY_0": "core.fsmonitor", "GIT_CONFIG_VALUE_0": "false",
-                 "GIT_CONFIG_KEY_1": "core.hooksPath", "GIT_CONFIG_VALUE_1": "/dev/null",
+                 "GIT_CONFIG_KEY_1": "core.hooksPath", "GIT_CONFIG_VALUE_1": os.devnull,
                  "GIT_CONFIG_KEY_2": "core.ignoreStat", "GIT_CONFIG_VALUE_2": "false",
                  "GIT_CONFIG_KEY_3": "core.fileMode", "GIT_CONFIG_VALUE_3": "true",
-                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
+                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
     try:
         out = subprocess.run(["git", "-C", str(root), *args],
-                             capture_output=True, check=False,
+                             capture_output=True, check=False, input=input_data,
                              env={**clean, **overrides, **(env or {})})
     except OSError as e:
         raise EvidenceError(f"git {args[0]}: {e}") from e
@@ -83,6 +83,8 @@ def _object_env(root: Path) -> dict[str, str]:
 def _inventory(root: Path) -> tuple[dict[str, str], set[str]]:
     """Read staged entries, flags and untracked paths with one Git subprocess."""
     out = _git(root, "ls-files", "-v", "-s", "-z", "--cached", "--others", "--exclude-standard")
+    if "\ufffd" in out:
+        raise EvidenceError("non-roundtrippable Git index path; review in a clean UTF-8 checkout")
     entries: dict[str, str] = {}
     untracked_paths: set[str] = set()
     for entry in filter(None, out.split("\0")):
@@ -113,10 +115,9 @@ def _guard_transforms(root: Path) -> None:
 
 def _worktree_tree(root: Path, index: dict[str, str], paths: set[str], protected: list[str]) -> str | None:
     """Build review patch tree in a private object store, never staging protected paths."""
-    real = git_dirs(root)[0] / "index"
     skip = set()
     for f in paths:
-        if matches(f, protected):
+        if guard_matches(f, protected):
             skip.add(f)
         elif f not in index:
             if any(f == d or f.startswith(d + "/") or ("/" + d + "/") in ("/" + f)
@@ -129,10 +130,15 @@ def _worktree_tree(root: Path, index: dict[str, str], paths: set[str], protected
     specs = [":/", *(f":(exclude,literal){f}" for f in sorted(skip))]
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d) / "index"
-        if real.is_file():
-            shutil.copyfile(real, tmp)
         (Path(d) / "pathspec").write_text("\0".join(specs))
         env = {**_object_env(root), "GIT_INDEX_FILE": str(tmp)}
+        # Re-seed the temporary index from verified stage identities, not the
+        # real index's stat cache. A same-size/same-mtime file could otherwise
+        # be raw-byte dirty yet omitted by git add.
+        if index:
+            records = b"".join(info.encode("ascii") + b"\t" + path.encode("utf-8") + b"\0"
+                               for path, info in sorted(index.items()))
+            _git(root, "update-index", "-z", "--index-info", env=env, input_data=records)
         # Do not run git add when every path was excluded or the repository is empty.
         if paths - skip:
             _git(root, "add", "-A", f"--pathspec-from-file={Path(d) / 'pathspec'}",
@@ -338,7 +344,7 @@ def _ignored(root: Path, protected: list[str] | None = None) -> dict[str, Any]:
     for name in filter(None, out.split("\0")):
         try:
             st = os.lstat(root / name)
-            if matches(name, IGNORED_NOISE) and not matches(name, protected or []):
+            if matches(name, IGNORED_NOISE) and not guard_matches(name, protected or []):
                 stats[name] = [st.st_mode, st.st_size, st.st_mtime_ns]
             else:
                 stats[name] = _fingerprint(root, name)
@@ -482,9 +488,9 @@ def scope_violations(changed: list[str], spec: dict[str, Any], cfg: BridgeConfig
         if (root is not None and (root / f).is_symlink()
                 and not (root / f).resolve().is_relative_to(root.resolve())):
             v.append(f"symlink escapes the project: {f}")
-        if matches(f, cfg.protected_paths):
+        if guard_matches(f, cfg.protected_paths):
             v.append(f"{PROTECTED_VIOLATION}{f}")
-        elif matches(f, spec.get("excluded_paths", [])):
+        elif guard_matches(f, spec.get("excluded_paths", [])):
             v.append(f"excluded path changed: {f}")
         elif not matches(f, spec["allowed_paths"]):
             v.append(f"outside allowed paths: {f}")
@@ -492,9 +498,9 @@ def scope_violations(changed: list[str], spec: dict[str, Any], cfg: BridgeConfig
         if (root is not None and (root / f).is_symlink()
                 and not (root / f).resolve().is_relative_to(root.resolve())):
             v.append(f"symlink escapes the project: {f}")
-        if matches(f, cfg.protected_paths):
+        if guard_matches(f, cfg.protected_paths):
             v.append(f"{PROTECTED_VIOLATION}{f}")
-        elif matches(f, spec.get("excluded_paths", [])):
+        elif guard_matches(f, spec.get("excluded_paths", [])):
             v.append(f"excluded path changed: {f}")
         elif ((enforce_ignored or f not in (verification_ignored or []))
               and not matches(f, IGNORED_NOISE)
@@ -540,17 +546,18 @@ def protected_dirty(root: Path, cfg: BridgeConfig) -> list[str]:
     or .mcp.json): they would be loaded by the next bridge start."""
     out = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=no")
     paths = [entry[3:] for entry in out.split("\0") if len(entry) > 3]
-    return sorted(p for p in paths if matches(p, cfg.protected_paths))
+    return sorted(p for p in paths if guard_matches(p, cfg.protected_paths))
 
 
 # Instructions and settings that agents, shells and editors load from the project. A change to
 # one steers every later run, so it always needs a human, whatever sensitive_paths says.
 AGENT_INSTRUCTIONS = ["CLAUDE.md", "**/CLAUDE.md", "AGENTS.md", "**/AGENTS.md", ".claude/**",
-                      ".codex/**", ".envrc", "**/.envrc", ".vscode/**"]
+                      ".codex/**", ".agents/**", ".agent/**", ".cursor/**", ".gemini/**",
+                      ".codex-plugin/**", ".claude-plugin/**", ".envrc", "**/.envrc", ".vscode/**"]
 
 
 def touches_sensitive(changed: list[str], cfg: BridgeConfig) -> bool:
-    return any(matches(f, cfg.sensitive_paths) or matches(f, AGENT_INSTRUCTIONS) for f in changed)
+    return any(guard_matches(f, cfg.sensitive_paths) or guard_matches(f, AGENT_INSTRUCTIONS) for f in changed)
 
 
 def _shell_operators(cmd: str) -> list[str]:
@@ -631,6 +638,25 @@ async def run_verification(cmds: list[str], root: Path, cfg: BridgeConfig,
     return results
 
 
+MAX_VERIFICATION_OUTPUT = 1024 * 1024
+
+
+async def _bounded_output(stream: asyncio.StreamReader) -> tuple[bytes, bool]:
+    """Drain child output with bounded memory. Discard oversized output rather than leak
+    a partially redacted token or pass a check whose summary could not be inspected."""
+    buffer = bytearray()
+    exceeded = False
+    while chunk := await stream.read(64 * 1024):
+        if exceeded:
+            continue
+        if len(buffer) + len(chunk) > MAX_VERIFICATION_OUTPUT:
+            exceeded = True
+            buffer.clear()
+        else:
+            buffer.extend(chunk)
+    return bytes(buffer), exceeded
+
+
 async def _verify(cmds: list[str], root: Path, cfg: BridgeConfig,
                   should_cancel: Callable[[], bool] | None,
                   on_start: Callable[[int | None], None] | None, confine: sandbox.Mode,
@@ -654,15 +680,15 @@ async def _verify(cmds: list[str], root: Path, cfg: BridgeConfig,
         try:
             argv = sandbox.wrap(parse_command(cmd, cfg), writable, confine, deny_write, deny_read)
             if argv is None:
-                raise ValueError("verify_sandbox is strict but no verification sandbox is available here: "
-                                 "the check was not run")
+                raise ValueError(f"verify_sandbox {confine}: requested confinement is unavailable; the check was not run")
             proc = await asyncio.create_subprocess_exec(
                 *argv, cwd=root, env=env, **osutil.GROUP_KWARGS, stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             )
             if on_start:
                 on_start(proc.pid)
-            io = asyncio.ensure_future(proc.communicate())
+            assert proc.stdout is not None
+            io = asyncio.create_task(_bounded_output(proc.stdout))
             deadline = loop.time() + cfg.verify_timeout_s
             stop = ""
             # returncode is set when the command exits; proc.wait() would also wait for every
@@ -676,23 +702,31 @@ async def _verify(cmds: list[str], root: Path, cfg: BridgeConfig,
                     with contextlib.suppress(ProcessLookupError, PermissionError):
                         osutil.kill_group(proc.pid, force=True)
                     break
-                await asyncio.wait({io}, timeout=min(0.1, max(deadline - loop.time(), 0)))
+                interval = min(0.1, max(deadline - loop.time(), 0))
+                if io.done():
+                    await asyncio.sleep(interval)
+                else:
+                    await asyncio.wait({io}, timeout=interval)
             await osutil.end_group(proc.pid)  # nothing the check started outlives it
             if on_start:
                 on_start(None)
             await asyncio.wait({io}, timeout=5)  # a process that left the group may hold it
             if io.done():
-                out, _ = io.result()
+                out, output_exceeded = io.result()
             else:
                 io.cancel()
-                out = b""
+                with contextlib.suppress(asyncio.CancelledError):
+                    await io
+                out, output_exceeded = b"", True
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(proc.wait(), 5)
             if stop:
                 r["error"] = stop
             else:
                 r["exit_code"] = proc.returncode
-                r["passed"] = proc.returncode == 0
+                r["passed"] = proc.returncode == 0 and not output_exceeded
+                if output_exceeded:
+                    r["error"] = "verification output exceeded 1 MiB or did not close; rerun with concise output"
                 output = (out or b"").decode(errors="replace")
                 if r["passed"] and (parse_command(cmd, cfg) == ["true"]
                         or re.search(r"(?im)^\s*(?:no tests? (?:ran|collected|found)|0 tests? (?:ran|passed|collected)|ran 0 tests?|collected 0 items?|0 passing\b|tests?\s*[:=]\s*0\b|no test files found)", output)):

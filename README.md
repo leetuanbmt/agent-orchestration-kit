@@ -165,16 +165,18 @@ and reviews, and Codex executes.
 
 ## Requirements
 
-- macOS or Linux. Windows code paths exist but have not been tested on a real Windows machine.
+- macOS or Linux for execution; Windows native observer mode, or WSL2 for Linux execution after its host gates are verified. See [platform setup and capability matrix](docs/platforms.md).
 - `git`, and [uv](https://docs.astral.sh/uv/) (uv fetches Python 3.12 or newer).
 - The target project must be a git repository.
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) for the interactive session.
+- Optional: compatible AI-tool/MCP client (CLI and Python SDK also work independently). See [integration exports](docs/integrations.md).
 - At least one agent CLI logged in with its own subscription; an API key is optional (see [Set up on a Mac and a VM](docs/setup-mac-and-vm.md)):
   - Codex CLI (verified with 0.163.0; check with `codex login status`), and/or
   - Claude Code headless (verified with 2.1.308; check with `claude auth status`).
   - Optional read-only planners/reviewers: opencode, agy.
 
 ## Installation
+
+The portable wheel supports the independent CLI, local Web/TUI, stdio MCP, host adapter exports and [Python SDK](docs/integrations.md). For platform-specific setup, including Windows and WSL2, use [Install and operate](docs/platforms.md). Run `agent-bridge doctor` before attempting native execution.
 
 ```bash
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git ~/tools/agent-orchestration-kit
@@ -189,7 +191,7 @@ copies always match the installed version. Keep the checkout where it is.
 
 - **Update:** `git -C ~/tools/agent-orchestration-kit pull`. The tool picks up the new code at
   once. Rules and the skill already copied into a project stay as they were; to refresh them,
-  run `agent-bridge init --force` in that project. `--force` overwrites local edits to those
+  run `agent-bridge init` in that project. It upgrades unchanged managed files; `--force` overwrites conflicting local edits to those
   files, after backing them up to `.ai/backup-<UTC timestamp>/`.
 - **Uninstall from a project:** `agent-bridge uninstall` removes only what `init` added and keeps
   files you edited since (with a warning); `--purge` also deletes `.ai/`. Task history stays
@@ -513,11 +515,11 @@ verification sandbox), not on a permission check inside the bridge.
   a pseudo-terminal.
 - Verification commands are confined by Landlock (Linux 5.13+) or Seatbelt (macOS). The macOS
   profile is best effort: it confines writes and blocks the known launch-service escapes, but it
-  allows everything else. Without either, checks run with your permissions unless
-  `verify_sandbox: strict` refuses them, and `health` stays NOT OK (`verify_unconfined`) until a
-  human accepts that with `verify_sandbox: none`. Even confined they can read your files, and
-  under `auto` they keep the network.
-- Git-ignored files are compared by size and mtime, not content. An agent's change to an ignored
+  allows everything else. Without an available backend, both `auto` and `strict` refuse checks and
+  `health` reports NOT OK. Strict Linux TCP confinement requires Landlock ABI 4+. An explicit
+  owner choice of `none` on a supported execution host remains unconfined; native Windows
+  execution stays blocked. Linux write confinement does not restrict reads, and `auto` keeps the network.
+- Git-ignored non-cache and explicitly watched inputs are content-fingerprinted; tool caches are excluded from patch storage. An agent's change to an ignored
   file outside `allowed_paths` is a violation (tool caches excepted); ignored files left only by
   verification commands are listed for the reviewer rather than refused.
 - Codex and Claude still write their own session files (`~/.codex/sessions`, `~/.claude.json`).
@@ -644,7 +646,7 @@ and rejects other `Host` headers. The threat model is in
 | `not a git repository` or `Target must be a git work tree` | The bridge only runs inside a git repository; run `git init` or change directory. |
 | `claude mcp list` shows `agent-bridge: ⏸ Pending approval` | Open `claude` in the folder once and trust it. |
 | `config-check` error | The message names the field; fix `.ai/orchestrator.yaml`. |
-| `health` reports NOT OK | An adapter CLI is missing or not logged in, a protected file differs from `HEAD` or still holds what a stopped task wrote into it (`protected_dirty`), or verification would run unconfined (`verify_unconfined`, see `verify_sandbox`). `health` lists each cause with its fix under `problems`, and account QUOTA/AUTH marks under `warnings`; a human logs in or reviews that file. |
+| `health` reports NOT OK | An adapter CLI is missing or not logged in, a protected file differs from `HEAD` or still holds what a stopped task wrote into it (`protected_dirty`), or requested verification confinement is unavailable (`verify_unconfined`, see `verify_sandbox`). `health` lists each cause with its fix under `problems`, and account QUOTA/AUTH marks under `warnings`; a human logs in or reviews that file. |
 | `no eligible executor agent (…)` | Every executor is disabled, busy or unavailable; the reasons are listed per agent. |
 | Task `PAUSED` with `QUOTA` or `AUTH` | Wait for the quota window to reset, or fix the login; then `agent-bridge account-clear <name>` if the mark remains, and resume. With quota fallback enabled, resume may move the task to another account. |
 | Task `PAUSED` with `INTERRUPTED` | The runner was stopped by a signal or died; `bridge_resume_task` continues the session, `cancel` drops it. |

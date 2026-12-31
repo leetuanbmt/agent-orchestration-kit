@@ -1,0 +1,2098 @@
+{
+  "method": "Kit's actual _inventory + _fingerprint compared to a scoped Go implementation; full Python manifest and snapshot timed separately.",
+  "runner": {
+    "os": "linux",
+    "uname": "Linux 6.18.64 x86_64",
+    "cpu_count": 9,
+    "python": "3.12.16",
+    "go": "go version go1.24.11 linux/amd64",
+    "git": "git version 2.56.1",
+    "go_comparator_binary_bytes": 2232504
+  },
+  "fixture": {
+    "real": {
+      "source_commit": "d7ee7241a33859bb0e5ce20c7c244793883600c5",
+      "fixture_commit": "d7ee7241a33859bb0e5ce20c7c244793883600c5",
+      "tracked": 251,
+      "source_regular_files": 251,
+      "source_regular_bytes": 7233420,
+      "fixture_regular_bytes": 7179272
+    },
+    "scaled": {
+      "source_commit": "d7ee7241a33859bb0e5ce20c7c244793883600c5",
+      "fixture_commit": "a9b5c68bbed8a8eb0e1c6e8e4e48b9dab8dde2bc",
+      "tracked": 3263,
+      "source_regular_files": 251,
+      "source_regular_bytes": 7233420,
+      "fixture_regular_bytes": 93980312
+    }
+  },
+  "negative_control": {
+    "real": {
+      "python_inventory": {
+        "returncode": 1,
+        "stderr_tail": "bridge.review.EvidenceError: unsupported index flags/stages for README.md; restore a normal index"
+      },
+      "go_inventory": {
+        "returncode": 1,
+        "stderr_tail": "unsupported index flags/stages"
+      }
+    },
+    "scaled": {
+      "python_inventory": {
+        "returncode": 1,
+        "stderr_tail": "bridge.review.EvidenceError: unsupported index flags/stages for README.md; restore a normal index"
+      },
+      "go_inventory": {
+        "returncode": 1,
+        "stderr_tail": "unsupported index flags/stages"
+      }
+    }
+  },
+  "rows": [
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.16949030400064657,
+      "process_user_cpu_s": 0.14873,
+      "process_system_cpu_s": 0.020914,
+      "process_peak_rss_kib": 35072.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.033609317000809824,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.1755312530003721,
+      "process_user_cpu_s": 0.162576,
+      "process_system_cpu_s": 0.012849999999999999,
+      "process_peak_rss_kib": 35068.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.02207597700180486,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.01653246199930436,
+      "process_user_cpu_s": 0.0019149999999999998,
+      "process_system_cpu_s": 0.014655999999999999,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.015295895,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.18310532699979376,
+      "process_user_cpu_s": 0.161288,
+      "process_system_cpu_s": 0.021863,
+      "process_peak_rss_kib": 35164.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.028386182002577698,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.17233409799882793,
+      "process_user_cpu_s": 0.158587,
+      "process_system_cpu_s": 0.013696,
+      "process_peak_rss_kib": 35328.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.024918734998209402,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.18694277300164686,
+      "process_user_cpu_s": 0.16186,
+      "process_system_cpu_s": 0.024697999999999998,
+      "process_peak_rss_kib": 35332.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.02186066300055245,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.014280281997343991,
+      "process_user_cpu_s": 0.014218999999999999,
+      "process_system_cpu_s": 0.002032,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.013027387,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.2489556439977605,
+      "process_user_cpu_s": 0.214528,
+      "process_system_cpu_s": 0.028391,
+      "process_peak_rss_kib": 35328.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03567935699902591,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.02392393300033291,
+      "process_user_cpu_s": 0.007882,
+      "process_system_cpu_s": 0.016257,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.020318319,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.24738074700144352,
+      "process_user_cpu_s": 0.202175,
+      "process_system_cpu_s": 0.044855,
+      "process_peak_rss_kib": 35276.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.038438321000285214,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.15872095599843306,
+      "process_user_cpu_s": 0.144445,
+      "process_system_cpu_s": 0.014029,
+      "process_peak_rss_kib": 35212.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.020201343999360688,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.16762034799830872,
+      "process_user_cpu_s": 0.151148,
+      "process_system_cpu_s": 0.016125999999999998,
+      "process_peak_rss_kib": 35264.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.024180589000025066,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.2314709970014519,
+      "process_user_cpu_s": 0.15445599999999998,
+      "process_system_cpu_s": 0.076819,
+      "process_peak_rss_kib": 35084.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.02980980299980729,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.012465244002669351,
+      "process_user_cpu_s": 0.009457,
+      "process_system_cpu_s": 0.003909,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.011160302,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.19591674500043155,
+      "process_user_cpu_s": 0.173365,
+      "process_system_cpu_s": 0.022569,
+      "process_peak_rss_kib": 35148.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03956095800094772,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.17908200600140844,
+      "process_user_cpu_s": 0.157299,
+      "process_system_cpu_s": 0.021653,
+      "process_peak_rss_kib": 35168.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.021098559998790734,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.01322956200237968,
+      "process_user_cpu_s": 0.005755,
+      "process_system_cpu_s": 0.0073869999999999995,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.011944366,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.16169921000255272,
+      "process_user_cpu_s": 0.141848,
+      "process_system_cpu_s": 0.019742,
+      "process_peak_rss_kib": 35168.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.020279447999200784,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.1726700159997563,
+      "process_user_cpu_s": 0.14549099999999998,
+      "process_system_cpu_s": 0.027167999999999998,
+      "process_peak_rss_kib": 35156.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03296404499997152,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.16717205400345847,
+      "process_user_cpu_s": 0.143235,
+      "process_system_cpu_s": 0.023788,
+      "process_peak_rss_kib": 35196.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.02435614499700023,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 0.04097809000086272,
+      "process_user_cpu_s": 0.020845,
+      "process_system_cpu_s": 0.024749,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.011810425,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.009567784,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.009196969,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.008733311,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 0.2481656429990835,
+      "process_user_cpu_s": 0.19511499999999998,
+      "process_system_cpu_s": 0.049657,
+      "process_peak_rss_kib": 35112.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.01960134500041022,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.019991180000943132,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.023857309002778493,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.04421546899902751,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 0.28009404000113136,
+      "process_user_cpu_s": 0.237236,
+      "process_system_cpu_s": 0.043821,
+      "process_peak_rss_kib": 35296.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03474388999893563,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.029692752999835648,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03355238400035887,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03085869200003799,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 0.24190793600064353,
+      "process_user_cpu_s": 0.194245,
+      "process_system_cpu_s": 0.047964,
+      "process_peak_rss_kib": 35276.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.024211550000472926,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.021996148003381677,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.02148620200023288,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.022954299998673378,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 0.2832692740012135,
+      "process_user_cpu_s": 0.23308299999999998,
+      "process_system_cpu_s": 0.050595999999999995,
+      "process_peak_rss_kib": 35456.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.03724088699891581,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.02482402000168804,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.023599583000759594,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.02399150100245606,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 0.2854028549991199,
+      "process_user_cpu_s": 0.23557499999999998,
+      "process_system_cpu_s": 0.050394999999999995,
+      "process_peak_rss_kib": 35120.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03415599899744848,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.0330185730017547,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03165500699833501,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.031270880997908534,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 0.22194471699913265,
+      "process_user_cpu_s": 0.195575,
+      "process_system_cpu_s": 0.026258,
+      "process_peak_rss_kib": 35272.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.02050186500127893,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.01905579600133933,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.01877208000223618,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.019049837999773445,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 0.04186290999859921,
+      "process_user_cpu_s": 0.032554,
+      "process_system_cpu_s": 0.014140999999999999,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.011366747,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.01048486,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.00947317,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.009074378,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 0.2727722769996035,
+      "process_user_cpu_s": 0.21021499999999999,
+      "process_system_cpu_s": 0.06333,
+      "process_peak_rss_kib": 35528.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.036428097999305464,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.03128458100036369,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.028798692001146264,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 269,
+          "digest": "603cd3e2ddd7128f94094a787d99e51bf30eecb2e35a2c1c422d59372962b448",
+          "seconds": 0.030452754002908478,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 0.2343753850000212,
+      "process_user_cpu_s": 0.177613,
+      "process_system_cpu_s": 0.056669,
+      "process_peak_rss_kib": 35316.0,
+      "measurements": [
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.024471601002005627,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.022124279999843566,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.021540282999922056,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 269,
+          "digest": "b2a7e4ea8a09efb4ba17d102aa7881f5d9d7159eff315be28cf53052c35b38d1",
+          "seconds": 0.02225473500220687,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 0.2502380419973633,
+      "process_user_cpu_s": 0.21103999999999998,
+      "process_system_cpu_s": 0.039117,
+      "process_peak_rss_kib": 35128.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.021852472000318812,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.019068364999839105,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.01845476499875076,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.018089406999934,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 0.04241814399938448,
+      "process_user_cpu_s": 0.028741,
+      "process_system_cpu_s": 0.016338,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.011503738,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.010667242,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.009442586,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 254,
+          "digest": "40781d0628a0d28dc82ca10653cad2b2cddfd4c4053c2d158658edcf6e684245",
+          "seconds": 0.009291618,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.11709827300001052,
+      "process_user_cpu_s": 0.086936,
+      "process_system_cpu_s": 0.044532999999999996,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.115613136,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.4699929050002538,
+      "process_user_cpu_s": 0.368158,
+      "process_system_cpu_s": 0.101897,
+      "process_peak_rss_kib": 37560.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.3277732169990486,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.4009378340015246,
+      "process_user_cpu_s": 0.32756199999999996,
+      "process_system_cpu_s": 0.07346799999999999,
+      "process_peak_rss_kib": 36716.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.25623107299907133,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 1,
+      "process_wall_s": 0.4476611639984185,
+      "process_user_cpu_s": 0.375249,
+      "process_system_cpu_s": 0.073472,
+      "process_peak_rss_kib": 37636.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.2899498759979906,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.3854035799995472,
+      "process_user_cpu_s": 0.298907,
+      "process_system_cpu_s": 0.08655499999999999,
+      "process_peak_rss_kib": 36516.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.24500127699866425,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.4776948100006848,
+      "process_user_cpu_s": 0.38037099999999996,
+      "process_system_cpu_s": 0.094784,
+      "process_peak_rss_kib": 37584.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.2910866599995643,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.123022462001245,
+      "process_user_cpu_s": 0.09974999999999999,
+      "process_system_cpu_s": 0.038341,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.12154162,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 2,
+      "process_wall_s": 0.40982405400063726,
+      "process_user_cpu_s": 0.336096,
+      "process_system_cpu_s": 0.07366099999999999,
+      "process_peak_rss_kib": 37572.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.27157138099937583,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.44415626599948155,
+      "process_user_cpu_s": 0.35947399999999996,
+      "process_system_cpu_s": 0.08526,
+      "process_peak_rss_kib": 37416.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.2976648789990577,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.12023137300275266,
+      "process_user_cpu_s": 0.076901,
+      "process_system_cpu_s": 0.057212,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.118453487,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.4171268889986095,
+      "process_user_cpu_s": 0.304436,
+      "process_system_cpu_s": 0.112316,
+      "process_peak_rss_kib": 37472.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.2697330070004682,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 3,
+      "process_wall_s": 0.44706553099968005,
+      "process_user_cpu_s": 0.345377,
+      "process_system_cpu_s": 0.101778,
+      "process_peak_rss_kib": 36676.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.26345319699976244,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.45604686999649857,
+      "process_user_cpu_s": 0.363852,
+      "process_system_cpu_s": 0.09313099999999999,
+      "process_peak_rss_kib": 37532.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.31182312900273246,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.47049352700196323,
+      "process_user_cpu_s": 0.305099,
+      "process_system_cpu_s": 0.164509,
+      "process_peak_rss_kib": 37404.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.28035290999832796,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.47985247100223205,
+      "process_user_cpu_s": 0.370539,
+      "process_system_cpu_s": 0.10917199999999999,
+      "process_peak_rss_kib": 36632.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.2968724710008246,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 4,
+      "process_wall_s": 0.15156449200003408,
+      "process_user_cpu_s": 0.097108,
+      "process_system_cpu_s": 0.079913,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.149347767,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.5745712269999785,
+      "process_user_cpu_s": 0.46467899999999995,
+      "process_system_cpu_s": 0.109745,
+      "process_peak_rss_kib": 37600.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.3371866429988586,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.1427883260003,
+      "process_user_cpu_s": 0.07857399999999999,
+      "process_system_cpu_s": 0.092359,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.135750168,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.4832997110024735,
+      "process_user_cpu_s": 0.383519,
+      "process_system_cpu_s": 0.099788,
+      "process_peak_rss_kib": 37504.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.3288633829979517,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "cold",
+      "round": 5,
+      "process_wall_s": 0.4459156329976395,
+      "process_user_cpu_s": 0.357126,
+      "process_system_cpu_s": 0.08895499999999999,
+      "process_peak_rss_kib": 36508.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.2647899029980181,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 1.484127134001028,
+      "process_user_cpu_s": 1.165552,
+      "process_system_cpu_s": 0.320542,
+      "process_peak_rss_kib": 38564.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.35038410799825215,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.31396762000076706,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.3219527590008511,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.33062447200063616,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 1.2803286090020265,
+      "process_user_cpu_s": 0.9506859999999999,
+      "process_system_cpu_s": 0.325856,
+      "process_peak_rss_kib": 37552.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.2662532670001383,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.26876439299667254,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.271722168999986,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.31547743000191986,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 0.5336991080002917,
+      "process_user_cpu_s": 0.40951699999999996,
+      "process_system_cpu_s": 0.20945999999999998,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.130820997,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.129143967,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.134121245,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.137457883,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "warm",
+      "round": 1,
+      "process_wall_s": 1.412973594997311,
+      "process_user_cpu_s": 1.1418490000000001,
+      "process_system_cpu_s": 0.269413,
+      "process_peak_rss_kib": 38488.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.30092664099720423,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.2915081979990646,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.28356449700004305,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.2952207449998241,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 1.77380347199869,
+      "process_user_cpu_s": 1.343231,
+      "process_system_cpu_s": 0.43227,
+      "process_peak_rss_kib": 38532.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.3636106819976703,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.4158394340011,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.40805006899972796,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.4065706000001228,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 1.41816860399922,
+      "process_user_cpu_s": 1.048928,
+      "process_system_cpu_s": 0.369368,
+      "process_peak_rss_kib": 38512.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.3466337290010415,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.3035145009998814,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.2722980489998008,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.29466622800100595,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 0.5768432059994666,
+      "process_user_cpu_s": 0.41965399999999997,
+      "process_system_cpu_s": 0.23651999999999998,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.155053388,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.143037292,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.138004135,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.138816767,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "warm",
+      "round": 2,
+      "process_wall_s": 1.3490673220003373,
+      "process_user_cpu_s": 0.9905459999999999,
+      "process_system_cpu_s": 0.35245099999999996,
+      "process_peak_rss_kib": 37688.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.3170486359995266,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.28372487899832777,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.3039284439983021,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.2597741680001491,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 0.5314836389989068,
+      "process_user_cpu_s": 0.396725,
+      "process_system_cpu_s": 0.219543,
+      "process_peak_rss_kib": 14408.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.12795744,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.134608615,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.13398164,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.13336876,
+          "git_subprocesses": 1
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 1.2941140910006652,
+      "process_user_cpu_s": 1.006346,
+      "process_system_cpu_s": 0.282749,
+      "process_peak_rss_kib": 38532.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.2741493139983504,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.3387651890006964,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.28366204499980086,
+          "git_subprocesses": 3
+        },
+        {
+          "files": 3281,
+          "digest": "fb2f05e8b70cc3e1d4dc7448dd2c10628902e369e09e83715e59b09e0e7c2be8",
+          "seconds": 0.25622981500055175,
+          "git_subprocesses": 3
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 1.5589104509999743,
+      "process_user_cpu_s": 1.118717,
+      "process_system_cpu_s": 0.435218,
+      "process_peak_rss_kib": 38552.0,
+      "measurements": [
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.29562243599866633,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.317886101998738,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.316416162000678,
+          "git_subprocesses": 7
+        },
+        {
+          "files": 3281,
+          "digest": "aeb292dcdb7a8f3d47d0ed71fc5aacfdf51b6e9a96c7415c2f140b6c4fc74f39",
+          "seconds": 0.46889329699843074,
+          "git_subprocesses": 7
+        }
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "warm",
+      "round": 3,
+      "process_wall_s": 1.1737039899999218,
+      "process_user_cpu_s": 0.9216019999999999,
+      "process_system_cpu_s": 0.252631,
+      "process_peak_rss_kib": 37740.0,
+      "measurements": [
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.259979785001633,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.2500161730022228,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.24927197899887688,
+          "git_subprocesses": 1
+        },
+        {
+          "files": 3266,
+          "digest": "bbd693174093f856082e36f2736cab35e3219da0e91e83eea2e6f9017e169783",
+          "seconds": 0.24920397200185107,
+          "git_subprocesses": 1
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "cold",
+      "samples": 5,
+      "files": 254,
+      "scan_median_ms": 13.027387,
+      "scan_min_ms": 11.160302,
+      "scan_max_ms": 20.318319000000002,
+      "process_wall_per_scan_median_ms": 14.280281997343991,
+      "process_cpu_per_scan_median_ms": 16.250999999999998,
+      "process_peak_rss_median_mib": 14.0703125,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "process": "warm",
+      "samples": 9,
+      "files": 254,
+      "scan_median_ms": 9.442585999999999,
+      "scan_min_ms": 8.733311,
+      "scan_max_ms": 10.667242,
+      "process_wall_per_scan_median_ms": 10.465727499649802,
+      "process_cpu_per_scan_median_ms": 11.398499999999999,
+      "process_peak_rss_median_mib": 14.0703125,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "cold",
+      "samples": 5,
+      "files": 254,
+      "scan_median_ms": 21.098559998790734,
+      "scan_min_ms": 20.201343999360688,
+      "scan_max_ms": 22.07597700180486,
+      "process_wall_per_scan_median_ms": 175.5312530003721,
+      "process_cpu_per_scan_median_ms": 175.426,
+      "process_peak_rss_median_mib": 34.34375,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "process": "warm",
+      "samples": 9,
+      "files": 254,
+      "scan_median_ms": 19.05579600133933,
+      "scan_min_ms": 18.089406999934,
+      "scan_max_ms": 44.21546899902751,
+      "process_wall_per_scan_median_ms": 62.041410749770876,
+      "process_cpu_per_scan_median_ms": 61.193,
+      "process_peak_rss_median_mib": 34.3046875,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "cold",
+      "samples": 5,
+      "files": 269,
+      "scan_median_ms": 24.918734998209402,
+      "scan_min_ms": 24.180589000025066,
+      "scan_max_ms": 29.80980299980729,
+      "process_wall_per_scan_median_ms": 172.33409799882793,
+      "process_cpu_per_scan_median_ms": 172.28300000000002,
+      "process_peak_rss_median_mib": 34.37109375,
+      "git_subprocesses_per_scan": [
+        3
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_manifest",
+      "process": "warm",
+      "samples": 9,
+      "files": 269,
+      "scan_median_ms": 22.25473500220687,
+      "scan_min_ms": 21.48620200023288,
+      "scan_max_ms": 24.82402000168804,
+      "process_wall_per_scan_median_ms": 60.47698400016088,
+      "process_cpu_per_scan_median_ms": 60.55225,
+      "process_peak_rss_median_mib": 34.48828125,
+      "git_subprocesses_per_scan": [
+        3
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "samples": 5,
+      "files": 269,
+      "scan_median_ms": 35.67935699902591,
+      "scan_min_ms": 32.96404499997152,
+      "scan_max_ms": 39.56095800094772,
+      "process_wall_per_scan_median_ms": 195.91674500043155,
+      "process_cpu_per_scan_median_ms": 195.934,
+      "process_peak_rss_median_mib": 34.33203125,
+      "git_subprocesses_per_scan": [
+        7
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "samples": 9,
+      "files": 269,
+      "scan_median_ms": 31.270880997908534,
+      "scan_min_ms": 28.798692001146264,
+      "scan_max_ms": 33.55238400035887,
+      "process_wall_per_scan_median_ms": 70.02351000028284,
+      "process_cpu_per_scan_median_ms": 70.26425,
+      "process_peak_rss_median_mib": 34.46875,
+      "git_subprocesses_per_scan": [
+        7
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "cold",
+      "samples": 5,
+      "files": 3266,
+      "scan_median_ms": 121.54162000000001,
+      "scan_min_ms": 115.61313600000001,
+      "scan_max_ms": 149.347767,
+      "process_wall_per_scan_median_ms": 123.022462001245,
+      "process_cpu_per_scan_median_ms": 138.09099999999998,
+      "process_peak_rss_median_mib": 14.0703125,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "process": "warm",
+      "samples": 9,
+      "files": 3266,
+      "scan_median_ms": 134.608615,
+      "scan_min_ms": 129.143967,
+      "scan_max_ms": 143.037292,
+      "process_wall_per_scan_median_ms": 133.42477700007294,
+      "process_cpu_per_scan_median_ms": 154.74424999999997,
+      "process_peak_rss_median_mib": 14.0703125,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "cold",
+      "samples": 5,
+      "files": 3266,
+      "scan_median_ms": 263.45319699976244,
+      "scan_min_ms": 245.00127699866425,
+      "scan_max_ms": 296.8724710008246,
+      "process_wall_per_scan_median_ms": 445.9156329976395,
+      "process_cpu_per_scan_median_ms": 446.081,
+      "process_peak_rss_median_mib": 35.7734375,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "process": "warm",
+      "samples": 9,
+      "files": 3266,
+      "scan_median_ms": 268.76439299667254,
+      "scan_min_ms": 249.20397200185107,
+      "scan_max_ms": 315.47743000191986,
+      "process_wall_per_scan_median_ms": 320.0821522505066,
+      "process_cpu_per_scan_median_ms": 319.1355,
+      "process_peak_rss_median_mib": 36.8046875,
+      "git_subprocesses_per_scan": [
+        1
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "cold",
+      "samples": 5,
+      "files": 3281,
+      "scan_median_ms": 280.35290999832796,
+      "scan_min_ms": 269.7330070004682,
+      "scan_max_ms": 328.8633829979517,
+      "process_wall_per_scan_median_ms": 469.9929050002538,
+      "process_cpu_per_scan_median_ms": 469.608,
+      "process_peak_rss_median_mib": 36.625,
+      "git_subprocesses_per_scan": [
+        3
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_manifest",
+      "process": "warm",
+      "samples": 9,
+      "files": 3281,
+      "scan_median_ms": 291.5081979990646,
+      "scan_min_ms": 256.22981500055175,
+      "scan_max_ms": 338.7651890006964,
+      "process_wall_per_scan_median_ms": 353.24339874932775,
+      "process_cpu_per_scan_median_ms": 352.81550000000004,
+      "process_peak_rss_median_mib": 37.609375,
+      "git_subprocesses_per_scan": [
+        3
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "cold",
+      "samples": 5,
+      "files": 3281,
+      "scan_median_ms": 297.6648789990577,
+      "scan_min_ms": 289.9498759979906,
+      "scan_max_ms": 337.1866429988586,
+      "process_wall_per_scan_median_ms": 456.0468699964986,
+      "process_cpu_per_scan_median_ms": 456.983,
+      "process_peak_rss_median_mib": 36.703125,
+      "git_subprocesses_per_scan": [
+        7
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_snapshot",
+      "process": "warm",
+      "samples": 9,
+      "files": 3281,
+      "scan_median_ms": 330.62447200063616,
+      "scan_min_ms": 313.96762000076706,
+      "scan_max_ms": 468.89329699843074,
+      "process_wall_per_scan_median_ms": 389.72761274999357,
+      "process_cpu_per_scan_median_ms": 388.48375000000004,
+      "process_peak_rss_median_mib": 37.6484375,
+      "git_subprocesses_per_scan": [
+        7
+      ]
+    }
+  ],
+  "parallel_process_probe": [
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "round": 1,
+      "workers": 4,
+      "batch_wall_s": 0.20299191000231076,
+      "total_child_cpu_s": 0.7476259999999999,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        35188.0,
+        35176.0,
+        35124.0,
+        35092.0
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "round": 1,
+      "workers": 4,
+      "batch_wall_s": 0.01916583600177546,
+      "total_child_cpu_s": 0.057115,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        14408.0,
+        14408.0,
+        14408.0,
+        14408.0
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "round": 2,
+      "workers": 4,
+      "batch_wall_s": 0.21109947600052692,
+      "total_child_cpu_s": 0.746131,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        35080.0,
+        35192.0,
+        35184.0,
+        35156.0
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "round": 2,
+      "workers": 4,
+      "batch_wall_s": 0.018661459998838836,
+      "total_child_cpu_s": 0.060837999999999996,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        14408.0,
+        14408.0,
+        14408.0,
+        14408.0
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "python_inventory",
+      "round": 3,
+      "workers": 4,
+      "batch_wall_s": 0.17468017999999574,
+      "total_child_cpu_s": 0.6744779999999999,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        35312.0,
+        35152.0,
+        35068.0,
+        35160.0
+      ]
+    },
+    {
+      "fixture": "real",
+      "mode": "go_inventory",
+      "round": 3,
+      "workers": 4,
+      "batch_wall_s": 0.019047327998123365,
+      "total_child_cpu_s": 0.061980999999999994,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        14408.0,
+        14408.0,
+        14408.0,
+        14408.0
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "round": 1,
+      "workers": 4,
+      "batch_wall_s": 0.5011179610010004,
+      "total_child_cpu_s": 1.943328,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        36556.0,
+        36632.0,
+        36652.0,
+        36608.0
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "round": 1,
+      "workers": 4,
+      "batch_wall_s": 0.19409563600129331,
+      "total_child_cpu_s": 0.72792,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        14408.0,
+        14408.0,
+        14408.0,
+        14408.0
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "round": 2,
+      "workers": 4,
+      "batch_wall_s": 0.4555537340020237,
+      "total_child_cpu_s": 1.761559,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        36592.0,
+        36760.0,
+        36768.0,
+        36588.0
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "round": 2,
+      "workers": 4,
+      "batch_wall_s": 0.20229761199880159,
+      "total_child_cpu_s": 0.75474,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        14408.0,
+        14408.0,
+        14408.0,
+        14408.0
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "python_inventory",
+      "round": 3,
+      "workers": 4,
+      "batch_wall_s": 0.503595956000936,
+      "total_child_cpu_s": 1.823796,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        36780.0,
+        36720.0,
+        36676.0,
+        36768.0
+      ]
+    },
+    {
+      "fixture": "scaled",
+      "mode": "go_inventory",
+      "round": 3,
+      "workers": 4,
+      "batch_wall_s": 0.17961728700174717,
+      "total_child_cpu_s": 0.7303379999999999,
+      "git_subprocesses": 4,
+      "child_peak_rss_kib": [
+        14408.0,
+        14544.0,
+        14408.0,
+        14408.0
+      ]
+    }
+  ],
+  "limits": [
+    "No live models or quota; benchmark measures worktree evidence path only.",
+    "Go comparator scope excludes submodules and malformed UTF-8; no production feature/security parity claimed.",
+    "Cold process does not mean cold filesystem cache; warm samples discard first scan per process.",
+    "Peak RSS is per measured process/OS rusage, not simultaneous process-tree memory.",
+    "Full Python manifest/snapshot perform more work than inventory comparator; do not compare those directly."
+  ],
+  "packaging": {
+    "python_core_modules": 26,
+    "python_core_lines": 12088,
+    "python_test_lines": 20921,
+    "python_wheel_bytes": 234003,
+    "runtime_installed_distributions_including_kit": 38,
+    "runtime_venv_apparent_file_bytes_excluding_symlink_targets": 42485656,
+    "python_runtime_is_symlink": true,
+    "go_comparator_lines": 190,
+    "go_comparator_binary_bytes": 2232504,
+    "go_official_archive_bytes": 78702669,
+    "go_official_sha256": "bceca00afaac856bc48b4cc33db7cd9eb383c81811379faed3bdbc80edb0af65"
+  }
+}
