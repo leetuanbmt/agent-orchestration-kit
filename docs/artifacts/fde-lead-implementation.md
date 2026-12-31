@@ -70,3 +70,17 @@ assessment tasks to apply the new intent gate.
 - Remote collaboration/RBAC, production incident/deployment and live multi-model
   dogfood remain blocked for lack of authorized sessions/infrastructure. The local member
   label and append-only handoff are accountability metadata, not team permissions.
+
+### Windows observer line-ending regression
+
+The first native Windows read-only review run found one failure, not an execution
+permission issue: the fixture used Path.write_text with platform-default newline
+translation while the test repository explicitly set core.autocrlf=false. The
+result was a committed CRLF change; Git's default diff --check correctly flagged
+trailing whitespace. Reproduced on Linux with the same CRLF bytes and Git config.
+The clean fixture now explicitly writes LF, and a separate test commits CRLF bytes
+on every host, checks a BLOCKED result under the repository's strict whitespace
+rules, then verifies READY_FOR_REVIEW when that repository enables cr-at-eol.
+The evidence digest changes with the check result. No production whitespace gate
+or security behavior was weakened. All 22 focused branch/FDE tests passed locally;
+exact-head hosted Windows confirmation remains required.

@@ -20,7 +20,7 @@ from tests.conftest import git, run, spec
 def commit(repo: Path, path: str, text: str, msg: str) -> str:
     file = repo / path
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(text, encoding="utf-8")
+    file.write_text(text, encoding="utf-8", newline="\n")
     git(repo, "add", "-f", path)
     git(repo, "commit", "-qm", msg)
     return subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
@@ -39,7 +39,7 @@ def test_stacked_branch_review_exact_range_and_no_mutation(repo):
     (repo / "src" / "app.py").write_text("x = 999\n")  # dirty local work not part of committed review
     before = digest_tree(repo)
     packet = branch_review(repo, "stack-parent", "HEAD", [".env"])
-    assert packet["status"] == "READY_FOR_REVIEW"
+    assert packet["status"] == "READY_FOR_REVIEW", packet["findings"]
     assert (packet["base"], packet["head"]) == (base, head)
     assert [f["path"] for f in packet["files"]] == ["src/app.py"]
     assert "+x = 2" in packet["patch"] and "999" not in packet["patch"]
@@ -61,6 +61,24 @@ def test_branch_review_planted_whitespace_and_protected_change(repo):
     assert synthetic not in json.dumps(packet)
     assert any(f["path"] == ".env" and f["severity"] == "high" for f in packet["findings"])
     assert any(f["path"] == "src/app.py" and f["line"] == 1 for f in packet["findings"])
+
+
+def test_branch_review_preserves_repository_crlf_whitespace_policy(repo):
+    # Windows Path.write_text translates newlines unless requested otherwise.
+    # Deliberately commit identical CRLF bytes on every OS. Git's whitespace
+    # policy, not the observer platform, decides whether CR-at-EOL is accepted.
+    git(repo, "config", "core.autocrlf", "false")
+    git(repo, "config", "core.whitespace", "blank-at-eol,blank-at-eof,space-before-tab")
+    git(repo, "branch", "crlf-base")
+    (repo / "src" / "app.py").write_bytes(b"x = 2\r\n")
+    git(repo, "commit", "-qam", "CRLF edit")
+    packet = branch_review(repo, "crlf-base", "HEAD", [])
+    assert packet["status"] == "BLOCKED"
+    assert any("trailing whitespace" in f["message"] for f in packet["findings"])
+    git(repo, "config", "core.whitespace", "blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol")
+    accepted = branch_review(repo, "crlf-base", "HEAD", [])
+    assert accepted["status"] == "READY_FOR_REVIEW", accepted["findings"]
+    assert packet["digest"] != accepted["digest"]  # changed check evidence cannot replay
 
 
 def test_branch_review_no_changes_invalid_and_divergence(repo):
