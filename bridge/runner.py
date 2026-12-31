@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from .accounts import AccountLock, account_key
 from .orchestrator import account_owner
 from .executor import REVIEW_SCHEMA, RunRequest, RunResult, build_review_prompt, describe_event
-from .models import ACTIVE, Actor, ReviewDecision, State, leftover_failure, run_failure_state, \
+from .models import ACTIVE, READ_ONLY_INTENTS, Actor, ReviewDecision, State, leftover_failure, run_failure_state, \
     verdict
 from .review import EvidenceError, content_hashes, current_head, diff, protected_after, recheck, \
     run_verification, scope_violations, touches_sensitive, verification_read_denies
@@ -57,6 +57,9 @@ class TaskRunner:
                                         failure="BLOCKED: attempt budget exhausted")
             return b._summary(row)
         agent = b.orch.agent(b._agent_of(row) or "")
+        need = "read" if row["spec"].get("kind") in READ_ONLY_INTENTS else "write"
+        if not agent.enabled or agent.adapter == "client" or not agent.can(need):
+            raise ValueError(f"agent cannot execute tasks requiring {need}; reassign to an eligible agent")
         account = b._account(agent.account or "")
         availability = b.gate._refresh_account_marks(account.name, key=account_key(account))
         if availability["state"] != "available":
@@ -70,7 +73,8 @@ class TaskRunner:
                 f"claude-cli cannot scope writes to {bad}: Claude permission rules cannot hold "
                 "',', '(', ')', quotes or whitespace. Rename the paths, or ask the user to "
                 f"run: aok reassign {task_id} <codex agent>")
-        b._hook_settings(agent)
+        if row["spec"].get("kind") not in READ_ONLY_INTENTS:
+            b._hook_settings(agent)
         used = row["attempts"] + 1  # budget counter; environment failures give it back
         seq = len(self.store.attempts(task_id)) + 1  # attempt row number, never reused
         slots = b._slots(account.name)
@@ -145,7 +149,8 @@ class TaskRunner:
             agent = b.orch.agent(b._agent_of(row) or "")
             account = b._account(agent.account or "")
             adapter = b._adapter(agent.adapter)
-            sandbox = (spec.get("sandbox") or b.cfg.sandbox) if agent.writes else "read-only"
+            sandbox = ((spec.get("sandbox") or b.cfg.sandbox)
+                       if agent.writes and spec.get("kind") not in READ_ONLY_INTENTS else "read-only")
             before = b._snapshot([*spec.get("allowed_paths", []), *spec.get("excluded_paths", [])])
             self.store.set_baseline(task_id, n, {k: before[k] for k in ("version", "head", "tree", "files", "index", "ignored", "watch", "strict_ignored")})
             log_path = b._attempt_log(task_id, n)
@@ -181,9 +186,9 @@ class TaskRunner:
             while True:
                 res: RunResult = await adapter.run(
                     RunRequest(prompt, account, sandbox, b._timeout(agent, spec.get("timeout_s")),
-                               session_id=session, model=agent.model, allow_bash=agent.allow_bash,
+                               session_id=session, model=agent.model, allow_bash=agent.allow_bash and spec.get("kind") not in READ_ONLY_INTENTS,
                                hook_settings=b.cfg.claude_hook_settings
-                               if agent.adapter == "claude-cli" else None,
+                               if agent.adapter == "claude-cli" and spec.get("kind") not in READ_ONLY_INTENTS else None,
                                write_paths=spec["allowed_paths"],
                                deny_paths=[*spec.get("excluded_paths", []),
                                            *b.cfg.protected_paths],

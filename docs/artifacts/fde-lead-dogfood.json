@@ -1,0 +1,19 @@
+{
+  "snapshot": "actual AOK runtime lifecycle commit",
+  "host": "Linux",
+  "base": "465f94a0a41e589b65cc370e7af7cef2b1c70a0f",
+  "head": "f8fe051ccf834c17c6947f3d997b70517e907ed1",
+  "status": "BLOCKED",
+  "exit_code": 1,
+  "files_count": 20,
+  "findings_count": 1,
+  "digest": "d251844479f4fef8faaa002e98289a4fd87f13c0cf9601d84172d0f7181993e5",
+  "inventory_sha256": "e19a2e719bf7a6577220d34a614e92624051bf54dd38df42caec9db1a116d699",
+  "patch_sha256": "60730977d89e7f760fdf3d1711af75b34d73b57089d358ce28695a8757b298c7",
+  "diff_check_exit_code": 0,
+  "rerun_digest_identical": true,
+  "git_status_unchanged": true,
+  "native_provider_used": false,
+  "semantic_review": "NOT_RUN",
+  "note": "Actual committed AOK code, not a synthetic patch or production review. Exact Git evidence only; no provider run or approval."
+}

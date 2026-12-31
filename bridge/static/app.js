@@ -51,6 +51,7 @@ const I18N = {
     copy: 'Copy command', copied: 'Copied', select: 'Command selected; copy it manually.',
     close: 'Close', closeSymbol: '×', notFound: 'Not found', detailError: 'Cannot load details. Try again.', retry: 'Retry',
     tasks: 'Tasks', technical: 'Technical details', command: 'Suggested command',
+    responsibleMember: 'Responsible member (local label)', taskIntent: 'Intent',
     state: 'Raw state', needs_human: 'Needs human approval', risk_level: 'Risk level', agent: 'Agent', account: 'Account',
     attempts: 'Attempts', run: 'run {n}/{max}', checks: 'Verification checks', scope_violations: 'Scope violations',
     head_changed: 'HEAD changed', files: 'Changed files', stat: 'Diff statistics', reviews: 'Reviews', final: 'Final summary',
@@ -144,6 +145,7 @@ const I18N = {
     copy: 'Sao chép lệnh', copied: 'Đã sao chép', select: 'Đã chọn lệnh; hãy sao chép thủ công.',
     close: 'Đóng', closeSymbol: '×', notFound: 'Không tìm thấy', detailError: 'Không tải được chi tiết. Hãy thử lại.', retry: 'Thử lại',
     tasks: 'Tác vụ', technical: 'Chi tiết kỹ thuật', command: 'Lệnh gợi ý',
+    responsibleMember: 'Thành viên phụ trách (nhãn cục bộ)', taskIntent: 'Mục đích',
     state: 'Trạng thái gốc', needs_human: 'Cần người phê duyệt', risk_level: 'Mức rủi ro', agent: 'Agent', account: 'Tài khoản',
     attempts: 'Lần chạy', run: 'lần chạy {n}/{max}', checks: 'Kiểm tra xác minh', scope_violations: 'Vi phạm phạm vi',
     head_changed: 'HEAD thay đổi', files: 'Tệp thay đổi', stat: 'Thống kê thay đổi', reviews: 'Đánh giá', final: 'Tóm tắt cuối',
@@ -1298,6 +1300,16 @@ function renderDetail() {
   }
   // (a) who and what, (b) where it is, (c) what to do now.
   body.append(drawerHead(task), lifecycle(task));
+  if (task.member || (task.kind && task.kind !== 'routine')) {
+    const responsibility = el('dl');
+    if (task.member) {
+      responsibility.append(el('dt', tr('responsibleMember')), el('dd', task.member));
+    }
+    if (task.kind && task.kind !== 'routine') {
+      responsibility.append(el('dt', tr('taskIntent')), el('dd', String(task.kind).replaceAll('_', ' ')));
+    }
+    body.append(responsibility);
+  }
   if (context) body.append(workflowSection(context));
   if (task.command) {
     const verb = task.command.split(' ')[1];

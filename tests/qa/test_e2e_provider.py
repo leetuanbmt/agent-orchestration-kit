@@ -20,7 +20,7 @@ from tests.qa.conftest import BIN, Sandbox
 pytestmark = pytest.mark.skipif(os.name == "nt", reason="execution hosts only")
 
 
-def terminal(box: Sandbox, *args: str) -> tuple[int, str]:
+def terminal(box: Sandbox, *args: str, reply: str | None = None) -> tuple[int, str]:
     import fcntl
     import pty
     import struct
@@ -34,6 +34,8 @@ def terminal(box: Sandbox, *args: str) -> tuple[int, str]:
     os.close(slave)
     chunks = []
     try:
+        if reply is not None:
+            os.write(master, (reply + "\n").encode())
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             if select.select([master], [], [], 0.1)[0]:

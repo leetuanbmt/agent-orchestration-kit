@@ -300,6 +300,21 @@ they illustrate the actual UI, not real provider authentication or live inferenc
 
 Native provider authentication, subscription entitlement, billable API use and live inference are separate. See [runtime lifecycle decisions](docs/artifacts/runtime-implementation.md) and [platform capabilities](docs/platforms.md).
 
+## FDE & engineering leadership (2027)
+
+Use existing agents across BA, DEV, QA, DevOps and FDE work; the lead retains responsibility,
+review and human approval. Assign member responsibility locally, inspect committed member changes
+without checkout, and collect delivery evidence without granting production access.
+
+```bash
+aok assign-member T0001 --member "QA Linh" --reason "Verify negative cases"
+aok branch-review --base feature/previous --head feature/current
+aok result T0001
+```
+
+[Product vision, architecture, capability matrix and roadmap](docs/fde-leadership.md).
+Member labels are local metadata, not remote team identity or permissions.
+
 ## Configuration
 
 Three optional files in the project's `.ai/` directory, each the only owner of its settings:

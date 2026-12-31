@@ -34,6 +34,18 @@ async function open(page, hash = '') {
 }
 
 const scenarios = {
+  async fde_member(page) {
+    await open(page, '#view=tasks&s=all');
+    await rows(page).filter({hasText: cfg.tasks.fde}).click();
+    const body = page.locator('#drawer-body');
+    await body.getByText('Responsible member (local label)', {exact: true}).waitFor();
+    check('member label is visible as text', await body.getByText(cfg.memberLabel, {exact: true}).isVisible());
+    check('incident intent is visible', await body.getByText('incident', {exact: true}).isVisible());
+    check('no identity impersonation or HTML execution', await page.evaluate(() => !window.__fdeXss) &&
+      await body.locator('img[onerror]').count() === 0);
+    await page.screenshot({path: cfg.shots + (cfg.memberLabel === 'QA Linh' ? '/fde-member.png' : '/fde-member-xss.png')});
+  },
+
   async actions(page) {
     await open(page, '#view=tasks&s=all');
     const footer = await page.locator('#footer').textContent();

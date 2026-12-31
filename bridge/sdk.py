@@ -23,6 +23,8 @@ class TaskIdentity(TypedDict):
     agent: str | None
     account: str | None
     workflow_id: str | None
+    member: NotRequired[str | None]
+    kind: NotRequired[str]
     state: str
     runner_alive: bool | None
     objective: str
@@ -50,6 +52,7 @@ class TaskResult(TaskIdentity):
     spec: dict[str, Any]
     attempts: list[dict[str, Any]]
     reviews: list[dict[str, Any]]
+    handoffs: NotRequired[list[dict[str, Any]]]
 
 
 class WorkflowStatus(TypedDict):

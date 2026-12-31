@@ -298,6 +298,19 @@ Dùng `aok config-init single-agent` cho Codex hoặc `aok config-init single-cl
 
 Auth/subscription/API billing và native inference là các gate riêng.
 
+## FDE và Engineering Leadership 2027
+
+Tái sử dụng agents cho BA, DEV, QA, DevOps và FDE, trong khi Lead kiểm soát phân công, review và phê duyệt. Giao trách nhiệm cục bộ, review thay đổi giữa hai commit, kiểm chứng trước delivery.
+
+```bash
+aok assign-member T0001 --member "QA Linh" --reason "Verify negative cases"
+aok branch-review --base feature/previous --head feature/current
+aok result T0001
+```
+
+[Product vision, kiến trúc, capability matrix và roadmap](docs/fde-leadership.md).
+Nhãn thành viên chỉ là metadata cục bộ, không phải danh tính đã xác thực hay quyền remote.
+
 ## Cấu hình
 
 Ba file tùy chọn trong thư mục `.ai/` của project, mỗi cài đặt chỉ có một file sở hữu:

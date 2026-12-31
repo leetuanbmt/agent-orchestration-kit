@@ -20,7 +20,7 @@ from typing import Any, TypedDict
 from . import osutil, sandbox
 from .config import DEFAULT_ENV_DENY, BridgeConfig, state_dir
 from .executor import AGENT_ENV
-from .models import PROTECTED_VIOLATION
+from .models import PROTECTED_VIOLATION, READ_ONLY_INTENTS
 from .security import clean_env, guard_matches, literal_prefix, matches, redact
 
 
@@ -490,6 +490,8 @@ def scope_violations(changed: list[str], spec: dict[str, Any], cfg: BridgeConfig
             v.append(f"symlink escapes the project: {f}")
         if guard_matches(f, cfg.protected_paths):
             v.append(f"{PROTECTED_VIOLATION}{f}")
+        elif spec.get("kind") in READ_ONLY_INTENTS:
+            v.append(f"read-only assessment changed file: {f}")
         elif guard_matches(f, spec.get("excluded_paths", [])):
             v.append(f"excluded path changed: {f}")
         elif not matches(f, spec["allowed_paths"]):
@@ -500,6 +502,8 @@ def scope_violations(changed: list[str], spec: dict[str, Any], cfg: BridgeConfig
             v.append(f"symlink escapes the project: {f}")
         if guard_matches(f, cfg.protected_paths):
             v.append(f"{PROTECTED_VIOLATION}{f}")
+        elif spec.get("kind") in READ_ONLY_INTENTS:
+            v.append(f"read-only assessment changed file: {f}")
         elif guard_matches(f, spec.get("excluded_paths", [])):
             v.append(f"excluded path changed: {f}")
         elif ((enforce_ignored or f not in (verification_ignored or []))

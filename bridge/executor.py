@@ -29,7 +29,7 @@ from typing import Any
 from . import osutil
 from .accounts import Account, account_env, claude_token, codex_overrides, credential_check
 from .config import BridgeConfig, state_dir
-from .models import TaskKind
+from .models import READ_ONLY_INTENTS, TaskKind
 from typing import get_args
 from .security import (PathError, clean_env, hook_settings_error, process_identity_for_record, process_started, redact,
                        root_rule_unsafe, rule_unsafe)
@@ -888,19 +888,22 @@ def kill_stale(pid: int | None, started: str | None, grace: float = 5.0) -> bool
 
 
 def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> str:
-    lines = [
+    assessment = spec.get("kind") in READ_ONLY_INTENTS
+    lines = ([
+        f"Perform read-only assessment {task_id}. Investigate or review; report findings, evidence and",
+        "uncertainty. Do not edit any files or run deployment/production actions; a fix is a separate task.",
+    ] if assessment else [
         "You are the EXECUTOR agent in a multi-agent workflow run by a bridge.",
         f"Implement task {task_id} exactly as specified. A reviewer will inspect your diff, and the",
         "bridge re-runs the verification commands itself, so report results honestly.",
-        "", f"## Objective\n{spec['objective']}",
-    ]
+    ]) + ["", f"## Objective\n{spec['objective']}"]
     if spec.get("context"):
         lines.append(f"\n## Context\n{spec['context']}")
     if spec.get("scope"):
         lines.append(f"\n## Scope\n{spec['scope']}")
     if spec.get("business"):
         lines.append("\n## Business contract and verified decision sources\n" + json.dumps(spec["business"], ensure_ascii=False))
-    lines.append("\n## Allowed paths (create/modify ONLY these)")
+    lines.append("\n## Assessment scope (read only)" if assessment else "\n## Allowed paths (create/modify ONLY these)")
     lines += [f"- {p}" for p in spec["allowed_paths"]]
     lines.append("\n## Never touch")
     lines += [f"- {p}" for p in [*spec.get("excluded_paths", []), *protected]]
@@ -911,7 +914,8 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
         lines += [f"- `{c}`" for c in spec["verification_commands"]]
     lines += [
         "\n## Rules",
-        "- Stay inside the allowed paths. Do not create commits, branches or tags; do not push.",
+        ("- Never modify files." if assessment else "- Stay inside the allowed paths.") +
+        " Do not create commits, branches or tags; do not push.",
         "- Do not read, print or modify secrets or credentials.",
         "- No network access: do not install or upgrade dependencies.",
         "- Do not start other agents or the bridge itself.",
@@ -983,6 +987,7 @@ def build_plan_prompt(objective: str, context: str, protected: list[str], approv
         "risk_level high for auth, secrets, money, data migrations, deployment or publishing. Never invent a business decision; hold unresolved inputs.",
         "Never plan changes to protected paths: " + ", ".join(protected),
         "Classify kind honestly. Business-impact work requires the typed business contract, including actor, invariants, transitions, source digests and criterion-to-command IDs. Only use owner-approved sources; no invented approvals.",
+        "Review, incident and release readiness are read-only assessments; use separate testing/build/fix tasks. Never deploy.",
         *(["Owner-approved local decision sources (verify exact content):", json.dumps(approved_sources, ensure_ascii=False)] if approved_sources else ["No owner-approved local decision sources are configured; do not invent them."]),
         "", f"## Objective\n{objective}",
         *([f"\n## Context\n{context}"] if context else []),

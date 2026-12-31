@@ -13,7 +13,7 @@ exposes these tools.
 | `bridge_list_agents` | — | Agents, roles, capabilities, availability, stages, quota fallback |
 | `bridge_list_accounts` | — | Accounts, login state, quota snapshot (5h / 7d windows), codex-switch homes and profiles; no credentials |
 | `bridge_account_usage` | `account` (optional) | Read-only: per account its state, each configured limit (used, threshold, remaining, reset time, source, status), spend per day / week / month and quota. Limits cannot be changed through MCP |
-| `bridge_create_task` | `objective`, `allowed_paths`, `acceptance_criteria`, optional `context`, `scope`, `excluded_paths`, `depends_on`, `verification_commands`, `risk_level` (`low` / `medium` / `high`), `timeout_s`, `max_attempts`, `sandbox`, `agent`, `account` | Validates and stores a task; identical live specs are deduplicated. `agent` pins an executor agent, `account` the first executor on that account |
+| `bridge_create_task` | `objective`, `allowed_paths`, `acceptance_criteria`, optional `context`, `scope`, `excluded_paths`, `depends_on`, `verification_commands`, `risk_level` (`low` / `medium` / `high`), `kind`, `business`, `timeout_s`, `max_attempts`, `sandbox`, `agent`, `account` | Validates and stores a task; identical live specs are deduplicated. `agent` pins an executor agent, `account` the first executor on that account |
 | `bridge_execute_task` | `task_id` | Starts the executor agent in the background |
 | `bridge_task_status` | `task_id`, `wait_s` | Compact state; `wait_s` (≤ 55) blocks until the task leaves `RUNNING` / `VERIFYING` |
 | `bridge_task_result` | `task_id` | Spec, attempts, the agent's final JSON, diff stat and patch, the bridge's checks, reviews |
@@ -74,12 +74,21 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | `create <spec.json>` | Create a task from a JSON spec file |
 | `execute <id>` | Run a task |
 | `status <id> [--wait S]` | Task state, optionally waiting for a change |
-| `result <id>` | Task result with patch and checks |
+| `result <id>` | Task result with patch, checks and local member handoff history |
+| `branch-review --base REF --head REF [--expect-digest SHA256]` | Read-only committed diff evidence; explicit branch base, exact commit IDs, redacted patch, deterministic Git whitespace findings; no agent, checks of business logic, merge or approval. BLOCKED exits 1. |
+| `assign-member <id> (--member LABEL \| --clear) --reason TEXT` | Human only, type task ID in an interactive terminal; local responsibility label and audit reason, separate from AI route/account. Not authentication or team RBAC. |
 | `review <id> --decision approve\|rework\|block --notes TEXT` | Review a task in `REVIEW` |
 | `resume <id> [--feedback TEXT]` | Continue a task on the same agent and session |
 | `cancel <id> --reason TEXT` | Cancel a task in any state except DONE and CANCELLED (BLOCKED included) |
 | `plan "<objective>" [--context TEXT]` | Run the planner agent; creates a workflow |
 | `run-workflow <W…>` / `workflow-status <W…>` | Drive a workflow / read its state |
+
+For FDE and lead workflows see [FDE and engineering leadership](fde-leadership.md).
+`kind: review`, `kind: incident` and `kind: release_readiness` request read-only provider assessments; source writes from
+any stage are rejected by scope gates. Run build/test outputs and fixes as separate
+scoped tasks; `release_readiness` is local evidence, not deployment. Risk cannot be downgraded
+by placing material impact only in context/scope/criteria. The explicit branch-review command
+never modifies the checkout or invokes a provider and is not a final verdict.
 
 ### Accounts
 

@@ -1,0 +1,83 @@
+{
+  "source_snapshot": "a4842d11fd3dda1494f7639cca44b42a4d455b11",
+  "scope": "real AOK code / disposable Git / deterministic fake Codex",
+  "business_authority": "synthetic fixture operator, not actual customer approval",
+  "native_provider_execution": "NOT_RUN",
+  "production_execution": "NOT_RUN",
+  "scenarios": [
+    {
+      "kind": "greenfield",
+      "task": "T0001",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": false
+    },
+    {
+      "kind": "brownfield",
+      "task": "T0002",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": false
+    },
+    {
+      "kind": "change_request",
+      "task": "T0003",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": false
+    },
+    {
+      "kind": "migration",
+      "task": "T0004",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": false
+    },
+    {
+      "kind": "bug",
+      "task": "T0005",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": false
+    },
+    {
+      "kind": "incident",
+      "task": "T0006",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": true
+    },
+    {
+      "kind": "release_readiness",
+      "task": "T0007",
+      "responsible_member": "QC",
+      "handoffs": 2,
+      "verified": true,
+      "state": "DONE",
+      "read_only": true
+    }
+  ],
+  "verification_sandbox": "none (fixture only)",
+  "branch_review": {
+    "base": "1842f47d70add950a2e32b43bd2255f2cb928d80",
+    "head": "3e3f8de6e4d3b541a2a959d0cca6ec2e91dd7ef5",
+    "status": "READY_FOR_REVIEW",
+    "digest": "5df2fd612e87c8b2e3901232fe07abd196561e35da6cf342db218abf81d18ae2",
+    "files": 4,
+    "semantic_approval": "NOT_RUN"
+  },
+  "planted_regression": "Actual bridge module startup restored; CLI help independently checked",
+  "result": "VERIFIED_FIXTURE_WORKFLOW"
+}

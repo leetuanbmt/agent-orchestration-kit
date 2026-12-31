@@ -494,3 +494,21 @@ def doctor_view(data: dict[str, Any]) -> Group:
     summary.append("Optional tools are not required; detected ≠ verified.\n"
                    "Next: aok provider list · aok provider auth <provider> · aok health", style="dim")
     return Group(Panel(table, title="aok doctor", title_align="left", width=88), summary)
+
+
+def branch_review_view(data: dict[str, Any]) -> Group:
+    """Committed evidence is not semantic approval; terminal users get the decision boundary."""
+    head = Text(data["status"], style="bold yellow" if data["status"] == "BLOCKED" else "bold cyan")
+    refs = Text(f"\nBase {data['base'][:12]} → Head {data['head'][:12]}\n"
+                f"{len(data['files'])} changed file(s) · {len(data['findings'])} finding(s)\n"
+                f"Evidence digest: {data['digest']}", style="dim")
+    table = Table("Severity", "File / line", "Finding", title="Independent evidence",
+                  title_justify="left")
+    for row in data["findings"]:
+        location = row.get("path") or "-"
+        if row.get("line") is not None:
+            location += f":{row['line']}"
+        table.add_row(Text(row["severity"], style="yellow"), Text(location), Text(row["message"]))
+    if not data["findings"]:
+        table.add_row("-", "-", "No deterministic findings; semantic review still required.")
+    return Group(head, refs, table, Text(data["note"] + " Use --json for the complete packet.", style="dim"))
