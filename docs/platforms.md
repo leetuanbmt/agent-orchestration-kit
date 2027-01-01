@@ -21,9 +21,7 @@ Go workload is a research artifact, not a production dependency.
 A capability is a preflight or implementation description, not a claim of verification across every
 provider/host. See [architecture audit](artifacts/platform-capability.md) and
 [implementation evidence](artifacts/platform-implementation.md). Current exact-snapshot status:
-[release capability matrix](artifacts/go-live-readiness/README.md). The published PR #99 CI
-verified macOS/Linux core, Windows observer and three native QC distributions; neither public
-signing nor current Android full installed E2E is verified.
+[release capability matrix](artifacts/go-live-readiness/README.md). The final PR #99 CI verified all eleven jobs: macOS/Linux core, Windows observer, three native QC desktop distributions, runtime packages and installed Android/iOS simulator journeys. Public signing, physical LAN, native live-provider execution and owner visual acceptance remain unverified.
 
 ## 1. Install
 
