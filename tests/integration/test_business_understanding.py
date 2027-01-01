@@ -184,6 +184,36 @@ def test_proof_drift_invalidates_all_boundaries(case, make_bridge, repo, fake_co
     assert before == after
 
 
+def test_current_business_source_drift_retains_historical_green(case, make_bridge, repo,
+                                                               fake_codex, monkeypatch):
+    """A valid link/ID does not make outdated acceptance evidence current."""
+    task, approved, _, _ = case
+    b = make_bridge(business_sources=approved, verify_sandbox="none")
+    monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
+    tid = run(b.create_task(task))["task_id"]
+    assert run(b.execute_task(tid, wait=True))["state"] == State.REVIEW
+    historical = run(b.task_result(tid))
+    assert historical["attempts"][-1]["verification"]["passed"]
+    stored = historical["spec"]
+    # Negative control at the business-source boundary, not the whole-tree approval gate.
+    (repo / "unrelated-notes.md").write_text("Unrelated project prose.\n", encoding="utf-8")
+    b._validate_business_sources(stored)
+    # Change authoritative acceptance text in place; the path and scenario IDs still match.
+    decision = repo / "decision.md"
+    before = decision.read_text(encoding="utf-8")
+    assert "Cap 2 is valid" in before
+    decision.write_text(before.replace("Cap 2 is valid", "Cap 2 is no longer valid"),
+                        encoding="utf-8")
+    prior_calls = (fake_codex / "calls").read_text()
+    with pytest.raises(ValueError, match="content changed"):
+        run(b.review_task(tid, "approve", "Stale source must not approve"))
+    current = run(b.task_result(tid))
+    assert current["state"] == State.REVIEW
+    assert current["spec"] == stored
+    assert current["attempts"][-1]["verification"] == historical["attempts"][-1]["verification"]
+    assert (fake_codex / "calls").read_text() == prior_calls
+
+
 def test_actual_provider_tampering_cannot_reach_review(case, make_bridge, repo, fake_codex, monkeypatch):
     task, approved, _, _ = case
     b = make_bridge(business_sources=approved, verify_sandbox="none")

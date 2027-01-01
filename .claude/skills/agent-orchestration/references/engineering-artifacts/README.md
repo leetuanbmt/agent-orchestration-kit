@@ -6,11 +6,11 @@ Use only the relevant templates after establishing the task kind, business impac
 
 | Responsibility | Templates (select sections as needed) |
 |---|---|
-| FDE | [Discovery, customer problem, solution options, KPI and UAT](fde-discovery.md) |
+| FDE / Lead | [Project overview](project-overview.md), [Discovery, customer problem, solution options, KPI and UAT](fde-discovery.md) |
 | BA | [BRD/SRS](requirements.md), [User Stories](user-stories.md), [Detail Design (business)](detail-design.md), [Requirement Traceability Matrix](traceability.md) |
-| Architect / SA | [Architecture, ADR, API/data contracts, NFR, impact](architecture.md) |
+| Architect / SA | [Architecture, ADR, data contracts, NFR, impact](architecture.md), [API contract and error catalog](api-contract.md) |
 | UI/UX | [User flow, wireframe, design specification and parity](ui-ux-design.md) |
-| DEV | [Module Plan](module-plan.md), [Task Implementation Plan / Process](task-plan.md), [Debugging and Migration](debugging-migration.md) |
+| DEV | [Frontend common](frontend-common.md), [Backend common](backend-common.md), [Module Plan](module-plan.md), [Task Implementation Plan / Process](task-plan.md), [Debugging and Migration](debugging-migration.md) |
 | QC / QA | [Test Plan](test-plan.md), [TestCase](testcase.md), [Defects, E2E evidence and regression](qa-evidence.md) |
 | Engineering Lead | [Assignment, handoff, review, debt, release gate](lead-review.md) |
 | DevOps / SRE | [Deployment, runbook, rollback, incident/postmortem](operations.md) |
@@ -23,12 +23,14 @@ Use only the relevant templates after establishing the task kind, business impac
 | Routine technical fix, docs, small refactor | Task Plan/Process, observable criterion and linked check evidence | Debugging report, TestCase for changed behavior |
 | Bug investigation (read-only) | Reproduction, hypotheses, evidence and recommended next task | Impact analysis, defect report; no product edits |
 | Bug fix | Reproduction, Task Plan, regression TestCase and evidence | Business Detail Design and understanding evidence if behavior is disputed |
-| Greenfield / brownfield | Requirements, User Stories, Business Detail Design, Module/Task Plan, Test Plan/TestCase, traceability and evidence | FDE discovery/UAT, architecture, security, release |
-| Feature / change request | Changed requirements/stories, affected Business Detail Design, Task Plan, impacted TestCases and traceability/evidence | Module Plan, architecture, UI/UX, data migration |
+| Greenfield / substantial brownfield | Project overview, Requirements, User Stories, Business Detail Design, RTM, Module/Task Plan, Test Plan/TestCase; actual evidence | Architecture and common FE/BE standards for relevant components; full API/error contract for API-bearing projects; security, FDE/UAT, release |
+| Feature / change request | Changed requirements/stories, affected Business Detail Design, Task Plan, impacted TestCases and RTM/evidence | Review existing common standards and API contract if affected; Module Plan, architecture, UI/UX, data migration |
 | Migration | Existing vs target behavior, migration and rollback plan, TestCases and evidence | Data reconciliation, security, deployment runbook |
 | UI/UX | User flow, states, requirement-linked design, Task Plan, parity and user-scenario evidence | Accessibility, localization, platform coverage |
 | Testing / code review / security | Scoped test or review plan, findings and evidence | Threat model, remediation plan as separate task |
 | Release readiness / incident (read-only) | Evidence, readiness or incident report, rollback / recovery recommendation | Handoff and owner decisions; no deployment or production edits |
+
+Before dependent design of an unfamiliar or material capability, compare the existing project patterns and relevant OSS implementations (pinned source, license, security constraints, actual trade-offs). Reuse when justified; record a rejected alternative with its concrete reason, a falsifiable local check, and any verification blocker. Do not recode a proven solution or force a dependency. For substantial projects, record the chosen artifact set and justified N/A or blockers in the Lead review. An API-bearing product needs a full operation/error contract; FE and BE standards must be covered by existing or new authoritative artifacts for present components. Do not infer support or PASS merely from documentation or file existence. Routine tasks should not load this full set.
 
 If business rules change or are unknown, establish authoritative requirements and independent understanding evidence before dependent design/implementation. Technical-only tasks do not need a full BRD. Risk, impact and blast radius determine depth; privacy, payments, authorization, irreversible operations and migrations require explicit negative and recovery evidence. No template can grant new permissions.
 
