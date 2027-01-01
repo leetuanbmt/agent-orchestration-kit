@@ -51,8 +51,8 @@ exposes these tools.
 | `bridge_resume_task` | `task_id`, `feedback` | Rework or recover; declared external effects require NOT_APPLIED and a fresh session |
 | `bridge_cancel_task` | `task_id`, `reason` | Kills the run's process group and cancels the task (any state except DONE and CANCELLED) |
 | `bridge_list_tasks` | `state`, `limit` (50) | Tasks, newest first |
-| `bridge_plan` | `objective`, `context`, optional `external_effect`, `kind` | Runs the read-only planner and creates a workflow; declared material/read-only kind cannot be downgraded, and one declared external effect must match the caller-supplied key/description exactly |
-| `bridge_workflow_status` | `workflow_id`, `wait_s` | Workflow state and tasks; `wait_s` (≤ 55) blocks while `PLANNING` or `RUNNING` |
+| `bridge_plan` | `objective`, `context`, optional `external_effect`, `kind`, `source_paths` | Runs the read-only planner and creates a workflow; declared material/read-only kind cannot be downgraded, and one declared external effect must match the caller-supplied key/description exactly; optional source_paths bounds the explicit approved-source catalog |
+| `bridge_workflow_status` | `workflow_id`, `wait_s`, optional `brief` | Workflow state and tasks; `brief=true` returns bounded current state, not permission; `wait_s` (≤ 55) blocks while `PLANNING` or `RUNNING` |
 | `bridge_run_workflow` | `workflow_id` | Drives a workflow until `DONE`, `INCOMPLETE` or `WAITING` |
 
 ## CLI
@@ -117,11 +117,11 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | `review <id> --decision approve\|rework\|block --notes TEXT` | Review a task in `REVIEW` |
 | `resume <id> [--feedback TEXT]` | Continue a task; declared external effects require NOT_APPLIED and a fresh session |
 | `cancel <id> --reason TEXT` | Cancel a task in any state except DONE and CANCELLED (BLOCKED included) |
-| `plan "<objective>" [--context TEXT] [--kind KIND] [--external-effect DECLARATION.json]` | Run the read-only planner; declared material/read-only kind cannot be downgraded, and operation declaration must match exactly one planned task |
-| `run-workflow <W…>` / `workflow-status <W…>` | Drive a workflow / read its state |
+| `plan "<objective>" [--context TEXT] [--kind KIND] [--business-source PATH ...] [--external-effect DECLARATION.json]` | Run the read-only planner; declared material/read-only kind cannot be downgraded, and operation declaration must match exactly one planned task. Repeated business-source selects exact owner-approved paths; out-of-selection references refuse the plan. |
+| `run-workflow <W…>` / `workflow-status <W…> [--brief]` | Drive a workflow / read full or bounded current status (no action authority) |
 
 For FDE and lead workflows see [FDE and engineering leadership](fde-leadership.md).
-`kind: review`, `kind: incident` and `kind: release_readiness` request read-only provider assessments; source writes from
+`kind: bug_investigation`, `kind: review`, `kind: incident` and `kind: release_readiness` request read-only provider assessments; source writes from
 any stage are rejected by scope gates. Run build/test outputs and fixes as separate
 scoped tasks; `release_readiness` is local evidence, not deployment. Risk cannot be downgraded
 by placing material impact only in context/scope/criteria. The explicit branch-review command

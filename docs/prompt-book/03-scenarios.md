@@ -7,7 +7,7 @@ Phạm vi: develop với Business Understanding Gate và `.aok/settings.yaml`. C
 - Với artifact liên quan, controller resolve/inspect semantic paths từ .aok/settings.yaml trước khi chọn file. Greenfield có thể cần scoped document-authoring riêng, brownfield tái sử dụng docs đang có, CR/rename xác minh old/new authority và impact. Không bắt buộc docs/artifacts. Xem [artifact layout](../artifact-layout.md).
 - Mọi task cần mục tiêu, phạm vi file rõ ràng, điều cấm, acceptance criteria có thể kiểm chứng và command thực tế. Không biến một prompt dài thành quyền cho phép chỉnh toàn repo.
 - Với `greenfield`, `brownfield`, `feature`, `change_request`, `migration`, `ui`, `security` (và mọi task sửa có business contract), phải qua [Business Understanding Gate](../harness/business-understanding.md) trước thiết kế/implement. BA/FDE thu thập nguồn; owner/QC đặt oracle riêng; analyst trả lời mù; owner duyệt chính xác source, challenge và response. Chưa có proof hợp lệ thì không gọi create/execute cho task sửa. Không gán loại `routine` để né gate.
-- `review`, `incident`, `release_readiness` là read-only; không sửa product hoặc chạy build/test sinh file trong task assessment. Tách task testing/implementation với phạm vi riêng khi cần. Với tác vụ không có tác động nghiệp vụ, không ép tạo bằng chứng nghiệp vụ giả.
+- `bug_investigation`, `review`, `incident`, `release_readiness` là read-only; không sửa product hoặc chạy build/test sinh file trong task assessment. Tách task testing/implementation với phạm vi riêng khi cần. Với tác vụ không có tác động nghiệp vụ, không ép tạo bằng chứng nghiệp vụ giả.
 - Mọi prompt dùng cùng chuỗi trace: `REQ → US → DD → TASK → TC → EVIDENCE` khi phù hợp; bug thuần kỹ thuật có thể dùng defect/reproduction → criterion → regression TC → evidence.
 - Không bật quyền mới, tự approve, merge, deploy, publish, sửa secret, hoặc gửi thông tin ra ngoài. Không dùng reset/force/stash để che mất thay đổi người dùng.
 - Khi kiểm thử lỗi có chủ đích (S10–S21), chỉ dùng repo/worktree, state store, account fixture và dịch vụ loopback cô lập; không fault injection vào hệ thống thật. Các kịch bản cũng là hướng dẫn ứng phó khi sự cố xảy ra tự nhiên.
@@ -112,13 +112,13 @@ thì không ghi VERIFIED. Không suppress assertion hoặc bỏ test.
 
 **Evidence:** repro baseline, test failing before/passing after, diff tương ứng, no unrelated diff.
 
-### S05 — Bug investigation read-only (`kind=review`, `sandbox=read-only`)
+### S05 — Bug investigation read-only (`kind=bug_investigation`, `sandbox=read-only`)
 
 **Đầu vào:** triệu chứng, log redacted, bước repro, snapshot code/Git. **Kỳ vọng:** phát hiện hoặc loại trừ giả thuyết có evidence; không sửa code. Nếu reproduction cần output ghi file, tách testing task có phạm vi ghi đã duyệt.
 
 ```text
 GOAL: Investigate bug [symptom, repro, log, base/head] — READ ONLY.
-Tạo assessment kind=review, sandbox=read-only; đọc source và evidence
+Tạo assessment kind=bug_investigation, sandbox=read-only; đọc source và evidence
 được cấp. Không chỉnh code/test/config, checkout/reset, network write,
 hay chạy test/build tạo output trong assessment. Không đọc secret.
 Lập hypothesis log gồm giả thuyết, evidence, kiểm tra an toàn, verdict
@@ -365,7 +365,7 @@ Ghi refusal, snapshot trước/sau, fresh evidence và actual final state.
 
 **Evidence:** contract/manifest digest, actual approval refusal hoặc revalidation, checks mới nếu required. Dùng `aok result`, review chỉ khi state/gate cho phép.
 
-### S16 — Rejected hypothesis reused (điều tra `review`, sửa `bug` riêng)
+### S16 — Rejected hypothesis reused (điều tra `bug_investigation`, sửa `bug` riêng)
 
 **Đầu vào:** hypothesis ledger, rejected evidence, task history/feedback. **Kỳ vọng:** QC loại giả thuyết cũ khi không có evidence mới; feedback không bị mất khi resume.
 

@@ -21,6 +21,7 @@ REQUIRED = {
     "testcase.md", "qa-evidence.md", "lead-review.md", "operations.md", "security.md",
     "business-challenge.json", "business-response.json",
     "project-overview.md", "frontend-common.md", "backend-common.md", "api-contract.md",
+    "project-knowledge.md",
 }
 
 

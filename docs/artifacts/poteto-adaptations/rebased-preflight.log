@@ -1,0 +1,15 @@
+planner prompt bytes: 17226 -> 3609
+...rework receipt bytes: 6661 -> 2307
+.rework receipt bytes: 6661 -> 2307
+.workflow status bytes: 12991 -> 2205
+.[01/01/27 10:51:08] INFO     Tool 'bridge_plan' failed: 'Error     server.py:453
+                             executing tool bridge_plan: selected               
+                             business source is not                             
+                             owner-approved'                                    
+.........................................[01/01/27 10:51:13] INFO     Tool 'bridge_artifact_paths' failed:  server.py:453
+                             'Error executing tool                              
+                             bridge_artifact_paths: artifact type               
+                             testcase requires explicit feature                 
+                             scope'                                             
+................................
+79 passed in 32.49s

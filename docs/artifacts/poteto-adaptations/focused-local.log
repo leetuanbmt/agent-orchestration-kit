@@ -1,0 +1,10 @@
+planner prompt bytes: 17226 -> 3609
+...rework receipt bytes: 6661 -> 2307
+.rework receipt bytes: 6661 -> 2307
+.workflow status bytes: 12992 -> 2205
+.[01/01/27 10:44:57] INFO     Tool 'bridge_plan' failed: 'Error     server.py:453
+                             executing tool bridge_plan: selected               
+                             business source is not                             
+                             owner-approved'                                    
+..
+8 passed in 8.51s

@@ -1,0 +1,24 @@
+Candidate: 173 passed / 22 failed. All 22 same IDs failed on preceding candidate.
+
+tests/integration/test_bridge.py::test_duplicates_and_dependencies
+tests/integration/test_bridge.py::test_execute_reaches_review
+tests/integration/test_bridge.py::test_network_retry_bounded
+tests/integration/test_bridge.py::test_progress_callback_failure_does_not_change_task
+tests/integration/test_bridge.py::test_quota_pauses_without_retry
+tests/integration/test_bridge.py::test_recovery_refunds_attempt_and_resumes
+tests/integration/test_bridge.py::test_state_persists
+tests/integration/test_fde_lead.py::test_branch_review_ignores_checkout_git_and_scrubs_loader_env
+tests/integration/test_orchestration.py::test_bounded_rework
+tests/integration/test_orchestration.py::test_claude_ignores_project_settings
+tests/integration/test_orchestration.py::test_claude_rules_survive_cd
+tests/integration/test_orchestration.py::test_config_a
+tests/integration/test_orchestration.py::test_config_b
+tests/integration/test_orchestration.py::test_config_c_busy
+tests/integration/test_orchestration.py::test_config_c_quota[True]
+tests/integration/test_orchestration.py::test_config_d
+tests/integration/test_orchestration.py::test_config_e
+tests/integration/test_orchestration.py::test_reviewer_failure
+tests/integration/test_orchestration.py::test_role_default
+tests/integration/test_orchestration.py::test_status_waits_for_reviewer
+tests/integration/test_sdk.py::test_sdk_execute_and_review
+tests/integration/test_sdk.py::test_sdk_requires_human_for_high_risk

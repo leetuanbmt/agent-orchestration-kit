@@ -131,8 +131,8 @@ def verdict(violations: list[str], checks: list[dict], agent_status: str, stoppe
 
 
 Text = Annotated[str, Field(min_length=1, max_length=1000)]
-TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "refactor", "migration", "review", "security", "ui", "testing", "docs", "incident", "release_readiness"]
-READ_ONLY_INTENTS = frozenset({"review", "incident", "release_readiness"})
+TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "bug_investigation", "refactor", "migration", "review", "security", "ui", "testing", "docs", "incident", "release_readiness"]
+READ_ONLY_INTENTS = frozenset({"review", "incident", "release_readiness", "bug_investigation"})
 BUSINESS_IMPACT_INTENTS = frozenset({"greenfield", "brownfield", "feature", "change_request", "ui", "security", "migration"})
 
 
@@ -229,7 +229,7 @@ class TaskSpec(BaseModel):
         material = re.compile(r"(?<![a-z0-9])(?:auth(?:entication|orization)?|permissions?|tenants?|payments?|financial|credentials?|migration|production|deploy(?:ment)?|privacy|security|trade|trading|incident|rollback)(?![a-z0-9])", re.I)
         impact = " ".join([self.objective, self.context, self.scope, *self.allowed_paths,
                            *self.acceptance_criteria, *self.excluded_paths])
-        if self.external_effect is not None or self.kind in {"security", "migration", "incident", "release_readiness", "review"} or material.search(impact):
+        if self.external_effect is not None or self.kind in {"security", "migration", "incident", "release_readiness", "review", "bug_investigation"} or material.search(impact):
             self.risk_level = "high"
         elif self.business is not None and self.risk_level == "low":
             self.risk_level = "medium"

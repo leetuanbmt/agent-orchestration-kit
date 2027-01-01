@@ -228,19 +228,21 @@ async def bridge_list_tasks(state: str | None = None, limit: int = 50) -> list[d
 @mcp.tool()
 async def bridge_plan(objective: str, context: str = "",
                       external_effect: ExternalEffect | None = None,
-                      kind: TaskKind | None = None) -> dict[str, Any]:
+                      kind: TaskKind | None = None, source_paths: list[str] | None = None) -> dict[str, Any]:
     """Ask the planner agent to split an objective into tasks (needs the plan stage and a
     planner that is not the client). Returns a workflow in PLANNING; poll
     bridge_workflow_status, then bridge_run_workflow. The optional explicit external_effect
     declaration must match exactly one planned task; this grants no execution permission.
-    Declare business-impact or read-only kind explicitly: the planner cannot downgrade it."""
-    return await _safe(bridge().plan(objective, context, external_effect=external_effect, kind=kind))
+    Declare business-impact or read-only kind explicitly: the planner cannot downgrade it.
+    Optional source_paths selects exact owner-approved source pins; plans may not reference others."""
+    return await _safe(bridge().plan(objective, context, external_effect=external_effect, kind=kind,
+                                     source_paths=source_paths))
 
 
 @mcp.tool()
-async def bridge_workflow_status(workflow_id: str, wait_s: float = 0) -> dict[str, Any]:
-    """Workflow state and its tasks. wait_s (<=55) blocks while it is PLANNING or RUNNING."""
-    return await _safe(bridge().workflow_status(workflow_id, wait_s))
+async def bridge_workflow_status(workflow_id: str, wait_s: float = 0, brief: bool = False) -> dict[str, Any]:
+    """Workflow state and tasks; brief=true returns bounded current controller view, not authority. wait_s (<=55) waits during PLANNING/RUNNING."""
+    return await _safe(bridge().workflow_status(workflow_id, wait_s, brief=brief))
 
 
 @mcp.tool()

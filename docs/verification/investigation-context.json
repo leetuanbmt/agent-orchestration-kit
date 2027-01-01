@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "investigation-context",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/fde-leadership.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Disposable actual AOK fixtures, no provider credentials or production operations."
+  ],
+  "cases": [
+    {
+      "id": "trace-readonly",
+      "kind": "security",
+      "surface": "CLI / local AOK",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok create with kind=bug_investigation",
+      "steps": [
+        "Attempt actual read-only provider work, including a planted write."
+      ],
+      "expected": "Write fails independent scope gate; causal trace required.",
+      "evidence": [
+        "actual assertions and zero skipped pytest receipt"
+      ],
+      "driver": "tests/integration/test_context_adaptations.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_context_adaptations.py::test_investigation_is_typed_readonly_and_refuses_writer"
+    },
+    {
+      "id": "source-catalog",
+      "kind": "boundary",
+      "surface": "Controller",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok plan --business-source",
+      "steps": [
+        "Compare full source catalog and explicit approved subset; attempt out-of-selection reference."
+      ],
+      "expected": "Fewer prompt bytes and out-of-selection plan rejected before task insert.",
+      "evidence": [
+        "actual assertions and zero skipped pytest receipt"
+      ],
+      "driver": "tests/integration/test_context_adaptations.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_context_adaptations.py::test_planner_scoped_approved_sources_are_smaller_and_enforced"
+    },
+    {
+      "id": "resume-evidence",
+      "kind": "recovery",
+      "surface": "Controller",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok resume",
+      "steps": [
+        "Use failed multi-command receipt with long output and resume with/without session."
+      ],
+      "expected": "Late failure identity remains present, existing historical attempt unchanged.",
+      "evidence": [
+        "actual assertions and zero skipped pytest receipt"
+      ],
+      "driver": "tests/integration/test_context_adaptations.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_context_adaptations.py::test_resume_preserves_last_failed_check_even_after_long_logs"
+    },
+    {
+      "id": "workflow-brief",
+      "kind": "normal",
+      "surface": "CLI / controller",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok workflow-status --brief",
+      "steps": [
+        "Orient on large workflow with unresolved external effect."
+      ],
+      "expected": "Counts accurate, bounded task view, human hold first, no mutation.",
+      "evidence": [
+        "actual assertions and zero skipped pytest receipt"
+      ],
+      "driver": "tests/integration/test_context_adaptations.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_context_adaptations.py::test_workflow_brief_is_bounded_and_surfaces_holds"
+    }
+  ]
+}
