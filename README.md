@@ -1,23 +1,28 @@
-# Agent Orchestration Kit (AOK)
+<h1 align="center">Agent Orchestration Kit (AOK)</h1>
 
-**Evidence-driven AI engineering workflows, from a single task to coordinated delivery.**
+<p align="center"><strong>Evidence-driven AI engineering workflows, from a single task to coordinated delivery.</strong></p>
 
-AOK is a local orchestration runtime for developers, engineering leads and Forward Deployed Engineers (FDEs). Coordinate coding agents on existing Git projects, enforce task boundaries and verify outcomes with real checks, without requiring a hosted orchestration service.
+<p align="center">AOK is a local orchestration runtime for developers, engineering leads and Forward Deployed Engineers (FDEs). Coordinate coding agents on existing Git projects, enforce task boundaries and verify outcomes with real checks, without requiring a hosted orchestration service.</p>
 
-<p>
+<p align="center">
   <a href="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml"><img alt="Default-branch CI" src="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-blue">
-  <img alt="Release channel: QC preview" src="https://img.shields.io/badge/channel-QC%20preview-orange">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
-[Quick start](#quick-start) · [Documentation](#documentation) · [Platform support](#platform-support) · [Release readiness](#release-readiness) · [Tiếng Việt](README.vi.md)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#platform-support">Platform support</a> ·
+  <a href="#release-readiness">Release readiness</a> ·
+  <a href="README.vi.md">Tiếng Việt</a>
+</p>
 
-> **QC preview, not a production release.** The latest verified product candidate is merged into `develop` ([PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99)). See the [release readiness](#release-readiness) gates before adopting it in an enterprise environment.
+<p align="center">
+  <img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
+</p>
 
-<img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
-
-*Actual Chromium review workspace on an isolated fixture project. [Runtime screenshots and evidence](docs/artifacts/documentation-backfill/README.md).*
+<p align="center"><em>Actual Chromium review workspace on an isolated fixture project. <a href="docs/artifacts/documentation-backfill/README.md">Runtime screenshots and evidence</a>.</em></p>
 
 ## Overview
 
@@ -77,7 +82,7 @@ See the [full platform capability matrix](docs/platforms.md), [desktop installat
 
 **Prerequisites:** Git, [uv](https://docs.astral.sh/uv/), Python 3.12+ (managed by uv), and a Git project for task execution. A compatible authenticated provider is needed only for model execution. Check your OS and confinement using `aok doctor`.
 
-Install the **verified QC snapshot** (not an official public release package):
+Install from the verified source revision:
 
 ```bash
 uv tool install "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@82d83b06e82bb85795a48171e5192370b4df3081"
@@ -85,7 +90,7 @@ uv tool update-shell
 aok doctor
 ```
 
-Open a new shell after updating PATH. On native Windows use observer mode; for execution use a verified Linux environment. For Desktop QC installers, download the artifacts from the verified [Desktop QC workflow](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559025) and follow the [installation and checksum guide](distribution/USER-GUIDE.md). These installers are not production-signed.
+Open a new shell after updating PATH. On native Windows use observer mode; for execution use a verified Linux environment. For desktop installation and supported distribution formats, see the [installation and checksum guide](distribution/USER-GUIDE.md).
 
 **Update and rollback:** install an explicitly verified new or previous Git ref/wheel; close active runners first and follow the [state-preserving update and recovery procedure](docs/platforms.md#3-update-and-recover). Run `aok init` to refresh managed project files after upgrade. It preserves existing owner edits or refuses conflicts; avoid `--force` unless reviewed.
 
@@ -167,17 +172,9 @@ Example task and branch identifiers must be replaced with real ones. See [CLI/MC
 
 ## Release readiness
 
-The QC snapshot at `82d83b0` is merged to `develop`; the tested PR head is `188cd2f`. All 11 hosted CI jobs succeeded, including real Chromium TLS dogfood and installed Android/iOS emulator journeys. This verifies the named test environment and scoped behavior, **not general production readiness**.
+Use verified source revisions and follow the platform-specific installation guidance. Production-signed installers, physical-device acceptance and live-provider qualification have separate release requirements.
 
-| Gate | Status |
-|---|---|
-| Core, desktop QC installers, runtime acquisition, mobile native CI | Verified on PR #99 |
-| Physical Android debug install/launch | Verified on the named local candidate |
-| Real phone private-LAN pairing, physical desktop and owner visual acceptance | Pending |
-| Production signing, notarization, store distribution and signed update/rollback | Blocked |
-| Authorized live provider execution, multi-model quality and cost benchmark | Pending |
-
-[Current QC evidence](docs/qa/current-release-qc.md) · [Exact run receipts](docs/artifacts/go-live-readiness/hosted-ci-99/README.md) · [Release capability matrix](docs/artifacts/go-live-readiness/README.md). CircleCI opt-in is configured; hosted parity has not yet been verified.
+[Release capability matrix](docs/artifacts/go-live-readiness/README.md) · [Current QA evidence](docs/qa/current-release-qc.md).
 
 ## Troubleshooting
 
