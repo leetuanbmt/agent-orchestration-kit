@@ -209,3 +209,86 @@ def test_terminal_operator_projects_providers_and_result(sandbox: Sandbox):
         cleanup(master, slave, proc)
     assert sandbox.ok("result", task)["attempts"] == []
     assert sandbox.ok("list") == before
+
+
+# @pt.id QA-E2E-079-tui-empty-keyboard
+# @pt.item Actual aok tui on a fresh project, number-key navigation without Fn
+# @pt.condition 80x24 POSIX PTY; no tasks and zero matching tasks after search
+# @pt.expected UI remains alive; 1-5 navigate; projects/provider views close;
+#              numeric search remains text; quit exits 0 without mutating tasks
+# @pt.target aok tui
+# @pt.method e2e
+def test_terminal_empty_project_and_portable_navigation(sandbox: Sandbox):
+    import fcntl
+    import pty
+    import select
+    import struct
+    import termios
+
+    before = sandbox.ok("list")
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+    proc = subprocess.Popen([str(BIN / "aok"), "tui"], cwd=sandbox.root,
+                            env={**sandbox.env, "TERM": "xterm-256color",
+                                 "COLUMNS": "80", "LINES": "24"},
+                            stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
+
+    def wait_for(*needles: bytes) -> bytes:
+        data = bytearray()
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if select.select([master], [], [], .1)[0]:
+                try:
+                    data.extend(os.read(master, 65536))
+                except OSError:
+                    break
+                if all(needle in data for needle in needles):
+                    assert proc.poll() is None
+                    return bytes(data)
+            elif proc.poll() is not None:
+                break
+        pytest.fail(f"missing {needles}: {bytes(data[-3000:])!r}")
+
+    try:
+        wait_for(b"No tasks yet", b"Quit")
+        os.write(master, b"2")
+        wait_for(b"No task selected")
+        os.write(master, b"3")
+        wait_for(b"Account", b"Agents")
+        os.write(master, b"1")
+        wait_for(b"No tasks yet")
+        os.write(master, b"4")
+        wait_for(b"Registered projects", b"read only")
+        os.write(master, b"q")
+        wait_for(b"No tasks yet")
+        os.write(master, b"5")
+        wait_for(b"Provider setup", b"aok provider")
+        os.write(master, b"q")
+        wait_for(b"No tasks yet")
+        os.write(master, b"/")
+        wait_for(b"search tasks")  # wait for actual focus/paint before typing digits
+        os.write(master, b"12345")
+        wait_for(b"12345", b"No matching tasks")
+        os.write(master, b"\r")
+        wait_for(b"No selected row")
+        os.write(master, b"q")
+        deadline = time.monotonic() + 10
+        while proc.poll() is None and time.monotonic() < deadline:
+            if select.select([master], [], [], .1)[0]:
+                try:
+                    os.read(master, 65536)
+                except OSError:
+                    break
+        assert proc.wait(timeout=2) == 0
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        os.close(slave)
+        os.close(master)
+    assert sandbox.ok("list") == before
+    assert sandbox.calls() == []

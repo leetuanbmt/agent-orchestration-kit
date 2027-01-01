@@ -104,6 +104,42 @@
       ],
       "driver": "tests/integration/test_operator_workspace_tui.py",
       "command": "python scripts/verify_project_checks.py tests/integration/test_operator_workspace_tui.py::test_attention_priority_and_runner_truth"
+    },
+    {
+      "id": "empty-row-events",
+      "kind": "recovery",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Open a project with zero tasks, deliver the Textual empty row event while focused; add a task, filter to zero, restore selection, clear/reload accounts."
+      ],
+      "expected": "No crash or phantom action; queued None row cannot redirect a valid task; account refresh and task search recover.",
+      "evidence": [
+        "Actual Textual Pilot message dispatch and state assertions; known failing baseline and corrected source."
+      ],
+      "driver": "tests/integration/test_tui.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_tui.py::test_tui_empty_rows_and_queued_highlights"
+    },
+    {
+      "id": "portable-number-navigation",
+      "kind": "normal",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Operate the 80-column terminal with ordinary 1-5 keys, numeric search and settings modal; repeat F1/F2/F3."
+      ],
+      "expected": "All five routes work without Fn; numeric typing and settings shortcuts stay scoped; F-keys remain compatible.",
+      "evidence": [
+        "Real Textual Pilot assertions, real PTY CLI journey with isolated home."
+      ],
+      "driver": "tests/qa/test_e2e_tui_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_tui_pty.py::test_terminal_empty_project_and_portable_navigation"
     }
   ]
 }

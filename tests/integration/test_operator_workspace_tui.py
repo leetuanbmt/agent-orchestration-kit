@@ -28,8 +28,8 @@ def test_workspace_quick_links_and_empty_sentinel(make_bridge):
             assert app.query_one("#empty-tasks", Static).display
             assert "aok create" in str(app.query_one("#empty-tasks", Static).render())
             nav = str(app.query_one("#workspace-nav", Static).render())
-            assert all(label in nav for label in ("F1 Tasks", "F2 Evidence", "F3 Accounts",
-                                                  "F4 Projects", "F5 Providers"))
+            assert all(label in nav for label in ("1 Tasks", "2 Evidence", "3 Accounts",
+                                                  "4 Projects", "5 Providers"))
             await pilot.press("f4")
             await settle(pilot)
             assert isinstance(app.screen, InfoView)

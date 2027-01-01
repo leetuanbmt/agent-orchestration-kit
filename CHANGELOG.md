@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed a TUI crash when Textual 8.2.8 emits an empty row highlight (`row_key=None`), including account/selection handling. Added ordinary 1–5 navigation keys for laptop/macOS users and retained F1–F5; numeric search and Settings shortcuts keep their existing meaning. Regression tests include zero tasks, filtered rows, refresh and a real PTY journey.
+
 Current setup uses the `aok` executable and `.aok/settings.yaml`; lower entries
 describe the history of staged implementation before the renames. Consult the
 [configuration guide](docs/configuration.md) and [current QC status](docs/qa/current-release-qc.md)

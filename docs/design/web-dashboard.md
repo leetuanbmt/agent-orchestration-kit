@@ -73,8 +73,8 @@ before a review decision. A quota-exhausted account's nonzero reported balance i
 as the last reported value, not as currently available capacity. No API or authorization
 policy changes.
 
-The terminal uses the same task-first hierarchy. At widths below 112 columns, F1 selects
-Tasks, F2 Detail and F3 Accounts instead of squeezing three unreadable panes into one screen.
+The terminal uses the same task-first hierarchy. At widths below 112 columns, 1 selects
+Tasks, 2 Evidence and 3 Accounts (F1/F2/F3 remain optional) instead of squeezing three unreadable panes into one screen.
 Wider terminals restore the three columns.
 
 These screenshots use the same fictitious commerce project and controlled dummy agents,

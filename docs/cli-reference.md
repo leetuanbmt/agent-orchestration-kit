@@ -17,13 +17,14 @@ Native Windows remains observer-only. No Web/Desktop surface can bypass terminal
 
 | Key | Purpose |
 |---|---|
-| F1 / F2 / F3 | Tasks, recorded evidence, accounts |
-| F4 | Registered project/worktree catalog; read only, open another project in its own terminal |
-| F5 | Trusted local provider discovery and onboarding commands (no authentication attempt) |
+| 1 / 2 / 3 (F1 / F2 / F3) | Tasks, recorded evidence, accounts |
+| 4 (F4) | Registered project/worktree catalog; read only, open another project in its own terminal |
+| 5 (F5) | Trusted local provider discovery and onboarding commands (no authentication attempt) |
 | / | Search visible recent tasks by ID, state, objective, account, agent, member or workflow |
 | Enter | List actions valid for the selected row; direct shortcuts are shown in context |
 | r / s / ? / q | Refresh, project settings, help, quit (owned runs are paused after confirmation) |
 
+Use ordinary number keys on Mac/laptop keyboards; function keys remain optional. While the search input or a modal has focus, its own typing and shortcuts take precedence.
 A terminal below 112 columns shows the active pane rather than compressing all columns.
 A failed account refresh leaves cached evidence marked stale and holds account actions.
 An unresolved external effect never enables Resume; reconcile independently in the human CLI.

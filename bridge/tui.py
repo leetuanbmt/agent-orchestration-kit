@@ -396,11 +396,11 @@ class BridgeApp(App[None]):
         Binding("q", "quit", "Quit"),
         Binding("question_mark", "help", "Keys"),
         Binding("slash", "search", "Search"),
-        Binding("f1", "pane('tasks')", "Tasks", show=False),
-        Binding("f2", "pane('detail')", "Evidence", show=False),
-        Binding("f3", "pane('accounts')", "Accounts", show=False),
-        Binding("f4", "projects", "Projects", show=False),
-        Binding("f5", "providers", "Providers", show=False),
+        Binding("1,f1", "pane('tasks')", "Tasks", show=False),
+        Binding("2,f2", "pane('detail')", "Evidence", show=False),
+        Binding("3,f3", "pane('accounts')", "Accounts", show=False),
+        Binding("4,f4", "projects", "Projects", show=False),
+        Binding("5,f5", "providers", "Providers", show=False),
         Binding("s", "settings", "Settings"),
         Binding("r", "refresh", "Refresh"),
         Binding("g", "run_task", "Run", show=False),
@@ -447,7 +447,7 @@ class BridgeApp(App[None]):
 
     def compose(self) -> ComposeResult:
         yield Static("AOK · loading workspace…", id="summary-bar", markup=False)
-        yield Static("F1 Tasks · F2 Evidence · F3 Accounts · F4 Projects · F5 Providers",
+        yield Static("1 Tasks · 2 Evidence · 3 Accounts · 4 Projects · 5 Providers",
                      id="workspace-nav", markup=False)
         with Horizontal(id="workspace"):
             with Vertical(id="left"):
@@ -519,7 +519,7 @@ class BridgeApp(App[None]):
         self._layout(self._layout_width)
         target = {"tasks": "#tasks", "detail": "#detail", "accounts": "#accounts"}[pane]
         if pane == "tasks" and self.selected:
-            # Resizing or F1 must not silently put focus on a different task.
+            # Resizing or returning to Tasks must not silently put focus on a different task.
             table = self.query_one("#tasks", DataTable)
             if any(row.value == self.selected for row in table.rows):
                 table.move_cursor(row=table.get_row_index(self.selected))
@@ -540,11 +540,11 @@ class BridgeApp(App[None]):
         # Always preserve the actual selected item. Navigation does not change task ownership.
         try:
             nav = Text()
-            for pane, label in (("tasks", "F1 Tasks"), ("detail", "F2 Evidence"), ("accounts", "F3 Accounts")):
+            for pane, label in (("tasks", "1 Tasks"), ("detail", "2 Evidence"), ("accounts", "3 Accounts")):
                 if nav:
                     nav.append("  ")
                 nav.append(label, style="bold reverse" if pane == self.active_pane else "")
-            nav.append("  F4 Projects  F5 Providers", style="dim")
+            nav.append("  4 Projects  5 Providers", style="dim")
             self.query_one("#workspace-nav", Static).update(nav)
             status = Text("Tasks: ", style="dim")
             if self._task_error:
@@ -583,11 +583,11 @@ class BridgeApp(App[None]):
                     hints.append(f"{ACTION_KEYS.get(action, '')} ", style="bold")
                     hints.append(label + "   ")
             elif focus == "accounts":
-                hints.append("  ·  n Add account / F5 Providers" if not self.observer else "  ·  F2 Details")
+                hints.append("  ·  n Add account / 5 Providers" if not self.observer else "  ·  2 Details")
             elif self.active_pane == "tasks":
                 hints.append("  ·  / Search · r Refresh")
             else:
-                hints.append("  ·  F1 Tasks")
+                hints.append("  ·  1 Tasks")
             self.query_one("#action-context", Static).update(hints)
         except (NotFound, ValueError, RuntimeError, KeyError, OSError):
             # A later refresh re-establishes the selected row; never redirect an open menu.
@@ -610,7 +610,8 @@ class BridgeApp(App[None]):
         if not table.row_count or not table.is_valid_coordinate(table.cursor_coordinate):
             return None
         try:
-            return table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+            row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+            return row_key.value if row_key is not None else None
         except (KeyError, IndexError):
             return None
 
@@ -720,7 +721,7 @@ class BridgeApp(App[None]):
         if self._focus_id() in {"needs", "tasks"}:
             self._select_task(self._focused_task())
         elif self.detail_target and self.detail_target[0] == "task":
-            # A task inspected in F2 remains by ID and refreshes as its actual state changes.
+            # A task inspected in Evidence remains by ID and refreshes as its actual state changes.
             self.show_detail(self.detail_target[1])
         if self.selected and self.query_text and not any(self.selected == t["task_id"] for t in tasks + needs):
             self._select_task(None)
@@ -851,12 +852,17 @@ class BridgeApp(App[None]):
 
     @on(DataTable.RowHighlighted, "#needs, #tasks")
     def task_highlighted(self, event: DataTable.RowHighlighted) -> None:
-        # A queued highlight from a prior refresh must not change the current target.
+        # Textual can emit cursor_row=-1/row_key=None when a table is emptied.
+        # Ignore empty or queued highlights; refresh/focus owns the current selection.
+        if event.row_key is None:
+            return
         if event.data_table.has_focus and event.row_key.value == self._focused_task():
             self._select_task(event.row_key.value)
 
     @on(DataTable.RowHighlighted, "#accounts")
     def account_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        if event.row_key is None:
+            return
         if event.data_table.has_focus and event.row_key.value == self._cursor_key("accounts"):
             self.show_account(event.row_key.value)
             self.refresh_bindings()
@@ -939,7 +945,7 @@ class BridgeApp(App[None]):
 
     @on(DataTable.RowSelected, "#needs, #tasks, #accounts")
     async def row_selected(self, event: DataTable.RowSelected) -> None:
-        key = event.row_key.value
+        key = event.row_key.value if event.row_key is not None else None
         if not key:
             return
         if event.data_table.id == "accounts":

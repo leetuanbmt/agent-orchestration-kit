@@ -8,7 +8,7 @@ from textual.widgets import DataTable, Input, OptionList, ProgressBar, Select, S
 
 from bridge.models import State
 from bridge import sandbox
-from bridge.tui import CURSOR, ActionMenu, BridgeApp, PatchView, account_rows, cli_argv
+from bridge.tui import CURSOR, ActionMenu, BridgeApp, InfoView, PatchView, SettingsView, account_rows, cli_argv
 from tests.conftest import run, spec
 
 
@@ -297,5 +297,127 @@ def test_compact_panes_and_resize(make_bridge) -> None:
             await pilot.resize_terminal(160, 40)
             await pilot.pause()
             assert all(app.query_one(selector).display for selector in ("#left", "#detail", "#side"))
+
+    run(drive())
+
+
+# @pt.id KIT-TUI-010-empty-row-events
+# @pt.item Empty dashboard and queued highlights never crash or redirect a selection
+# @pt.condition no tasks, then a task, then search results with zero rows; focused
+#               empty accounts table and a Textual RowHighlighted(cursor_row=-1, row_key=None)
+# @pt.expected no exception, no invalid detail/action, selected task retained across
+#              a delayed empty event, actual search and recovery continue
+# @pt.target bridge.tui.BridgeApp
+# @pt.method integration
+def test_tui_empty_rows_and_queued_highlights(make_bridge, fake_claude, fake_others) -> None:
+    b = make_bridge()
+
+    async def drive() -> None:
+        app = BridgeApp(b)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await _settle(pilot)
+            tasks = app.query_one("#tasks", DataTable)
+            assert tasks.row_count == 0
+            tasks.focus()
+            # Textual 8.2.8 can emit this exact event at cursor_row=-1
+            # while an empty table has focus. Deliver it via its message pump.
+            tasks.post_message(DataTable.RowHighlighted(tasks, -1, None))
+            tasks.post_message(DataTable.RowSelected(tasks, -1, None))
+            await _settle(pilot)
+            assert app.selected is None
+            assert app.screen is app.screen_stack[0]
+
+            task = (await b.create_task(spec()))["task_id"]
+            app.refresh_tasks()
+            await _settle(pilot)
+            _select(app, task)
+            await _settle(pilot)
+            tasks.post_message(DataTable.RowHighlighted(tasks, -1, None))
+            await _settle(pilot)
+            assert app.selected == task and app.detail_target == ("task", task)
+
+            await pilot.press("slash", *"no-match-123", "enter")
+            await _settle(pilot)
+            assert tasks.row_count == 0
+            assert app.selected is None
+            assert app.screen is app.screen_stack[0]
+            search = app.query_one("#search", Input)
+            search.value = ""
+            await _settle(pilot)
+            assert tasks.row_count == 1
+            _select(app, task)
+            await _settle(pilot)
+            assert app.selected == task
+
+            app.action_pane("accounts")
+            await _settle(pilot)
+            accounts = app.query_one("#accounts", DataTable)
+            accounts.clear()
+            accounts.post_message(DataTable.RowHighlighted(accounts, -1, None))
+            accounts.post_message(DataTable.RowSelected(accounts, -1, None))
+            await _settle(pilot)
+            assert app.screen is app.screen_stack[0]
+            app.refresh_agents()
+            await _settle(pilot)
+            assert accounts.row_count > 0
+            app.action_pane("tasks")
+            await _settle(pilot)
+            assert app.selected == task
+
+    run(drive())
+
+
+# @pt.id KIT-TUI-011-portable-navigation
+# @pt.item Number keys navigate on laptop keyboards without Fn keys
+# @pt.condition compact terminal with a task; search Input and Settings modal
+# @pt.expected 1/2/3 navigate tasks/evidence/accounts; 4/5 open project/provider
+#              views; numeric search and existing settings shortcuts still work;
+#              function keys remain compatible
+# @pt.target bridge.tui.BridgeApp
+# @pt.method integration
+def test_tui_number_navigation_and_search(make_bridge, fake_claude, fake_others, monkeypatch) -> None:
+    b = make_bridge()
+    task = run(b.create_task(spec(objective="Task 12345")))["task_id"]
+
+    async def drive() -> None:
+        app = BridgeApp(b)
+        calls: list[str] = []
+        monkeypatch.setattr(app, "action_edit_config", lambda target="settings": calls.append(target))
+        async with app.run_test(size=(80, 24)) as pilot:
+            await _settle(pilot)
+            _select(app, task)
+            await _settle(pilot)
+            await pilot.press("2")
+            assert app.active_pane == "detail" and app.query_one("#detail").display
+            await pilot.press("3")
+            assert app.active_pane == "accounts" and app.query_one("#side").display
+            await pilot.press("1")
+            await _settle(pilot)
+            assert app.active_pane == "tasks" and app.selected == task
+            await pilot.press("4")
+            await _settle(pilot)
+            assert isinstance(app.screen, InfoView)
+            await pilot.press("escape")
+            await pilot.press("5")
+            await _settle(pilot)
+            assert isinstance(app.screen, InfoView)
+            await pilot.press("escape")
+            await pilot.press("slash", "1", "2", "3", "4", "5")
+            await _settle(pilot)
+            assert app.query_one("#search", Input).value == "12345"
+            assert app.query_one("#search", Input).has_focus
+            assert app.query_one("#tasks", DataTable).row_count == 1
+            await pilot.press("enter", "s")
+            assert isinstance(app.screen, SettingsView)
+            await pilot.press("1", "2", "3")
+            assert calls == ["settings", "orchestration", "accounts"]
+            assert isinstance(app.screen, SettingsView)
+            await pilot.press("escape", "f2")
+            assert app.active_pane == "detail"
+            await pilot.press("f3")
+            assert app.active_pane == "accounts"
+            await pilot.press("f1")
+            await _settle(pilot)
+            assert app.active_pane == "tasks" and app.selected == task
 
     run(drive())
