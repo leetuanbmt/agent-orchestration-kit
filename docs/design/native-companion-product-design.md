@@ -1,6 +1,6 @@
 # AOK native mobile companion: independent product design brief
 
-Status: **native source implemented; iOS hosted simulator 9 checks PASS at published tree; Android installed emulator E2E 10/10 PASS on later local candidate; physical Android fresh normal debug install/launch PASS. Physical LAN pairing and visual acceptance are not verified.** See [current release QC](../qa/current-release-qc.md). Owner at 18:43 ICT
+Status: **native source implemented; final hosted iOS simulator 9/9 and Android installed emulator 10/10 PASS at PR #99; earlier Android local candidate 10/10 PASS; physical Android fresh normal debug install/launch PASS. Physical LAN pairing and visual acceptance are not verified.** See [current release QC](../qa/current-release-qc.md). Owner at 18:43 ICT
 explicitly asked not to port Web UI to app; prior request: Android Kotlin, iOS Swift. AOK
 business workflow and existing authorization are the source of truth; visual references supply
 design thinking, never external product functionality.
@@ -8,7 +8,7 @@ design thinking, never external product functionality.
 ## 1. Zero-trust current state
 
 Original published candidate: Android MainActivity.java wrapped WebView; iOS
-App.swift wrapped WKWebView. That older implementation was a native shell, not a native product experience. Current candidate replaces both with Kotlin platform Views and SwiftUI native screens; the mobile guide now documents native clients only. The pre-native WebView evidence belongs to an older snapshot and cannot verify this design. The current hosted iOS and partial Mac Android evidence is separately linked above.
+App.swift wrapped WKWebView. That older implementation was a native shell, not a native product experience. Current candidate replaces both with Kotlin platform Views and SwiftUI native screens; the mobile guide now documents native clients only. The pre-native WebView evidence belongs to an older snapshot and cannot verify this design. The final hosted Android/iOS and local Mac Android evidence are separately linked above.
 An earlier Kotlin-only conversion was insufficient because it retained the shell. The native source candidate now uses pinned Kotlin and deliberately avoids adding a new Gradle/Compose dependency graph. iOS uses SwiftUI for the new native screens while keeping the existing UIKit app lifecycle; no Web product screen is reused. Local CLI and transport checks are separate from native rendering, signing, device and visual evidence.
 
 The companion is explicit selected-project, private-network TLS, read-only. Actual server source

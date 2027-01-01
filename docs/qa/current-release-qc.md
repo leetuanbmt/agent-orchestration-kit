@@ -1,27 +1,20 @@
-# Current release QC status (2027-01-01)
+# Current release QC status (2027-01-02)
 
-**BLOCKED — one hosted CI wave: 9/11 jobs passed.** Current source is a local
-unreleased candidate; the published exact PR #99 test merge
-`5e8225fbf792cbb0a20931f247e053c3259de6e7` has tree
-`bbb745ee89243867d9831ea5e13963001b93f20a`; later changes were not pushed.
-See [release capability matrix](../artifacts/go-live-readiness/README.md),
-[hosted run evidence](../artifacts/go-live-readiness/hosted-ci-99/README.md)
-and the [project-local verification feature map](../verification/README.md).
-Older generated reports from 2026-11-05 remain historical, not live verdicts.
+**VERIFIED for develop QC; BLOCKED for production release.** PR #99's final authorized hosted wave passed all 11 jobs for head `188cd2f8fd97d3905ad0a9db5bed64ad352cf619`, tree `de8bb56fdfaffcd47ef1f330b2bb3e54607e5275`, and tested merge `a6a9aa608845d55a79f0add90295c34c705d6be4`. GitHub confirmed merge to `develop` (`82d83b06e82bb85795a48171e5192370b4df3081`) at 00:18 ICT. See [release capability matrix](../artifacts/go-live-readiness/README.md), [hosted run evidence](../artifacts/go-live-readiness/hosted-ci-99/README.md) and [project-local verification feature map](../verification/README.md). Earlier 9/11 wave and historical fixture reports remain evidence of their own snapshots only.
 
 ## Current test scenarios and traceability
 
 | QC ID | Scope / observable acceptance | Exact evidence and status |
 |---|---|---|
-| QC-CORE-01 | Full platform core and QA; no missing check or fabricated pass | Hosted Linux 1,279 PASS / 136 skipped; macOS 1,283 PASS / 132 skipped; Windows 75 PASS / 6 skipped; QA 119/119 PASS. Separate dogfood job FAIL. |
+| QC-CORE-01 | Full platform core and QA; no missing check or fabricated pass | Final hosted [Core/QA](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559071) 4/4: Linux 1,289 PASS / 136 skipped; macOS 1,293 PASS / 132 skipped; Windows 76 PASS / 6 skipped; QA 119/119 PASS and real TLS dogfood PASS. |
 | QC-WEB-01 | Actual current task, Inbox review, scope/identity, workflow and mobile viewport | [Visual and action evidence](../artifacts/go-live-readiness/web-visual/) 15/15 Linux baseline and 4 focused browser tests on prior product tree; current source 2c81269 fresh Inbox and populated workflow real browser tests 2/2 PASS, [25 current screenshots](../artifacts/documentation-backfill/README.md). Owner visual acceptance separate. |
-| QC-WEB-02 | Isolated TLS HOME, real browser and wrong/replay denial, no mutation | Hosted dogfood cache path failure; [local remediation](../artifacts/go-live-readiness/hosted-ci-99/browser-local-remediation.json) actual Chromium PASS. Not second hosted PASS. |
-| QC-DESK-01 | Extract/install and relocate exact QC packages; clean uninstall | Hosted Desktop distributions 3/3 jobs PASS; Linux local 11/11, 10,915 files exact. Physical GUI and signing NOT_RUN/BLOCKED. |
+| QC-WEB-02 | Isolated TLS HOME, real browser and wrong/replay denial, no mutation | Final [browser dogfood job](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559071/job/164648355969) PASS including isolated-HOME preflight and actual HTTPS; [artifact](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559071/artifacts/18413749153). Earlier HOME cache failure and [local remediation](../artifacts/go-live-readiness/hosted-ci-99/browser-local-remediation.json) retained. |
+| QC-DESK-01 | Extract/install and relocate exact QC packages; clean uninstall | Final [hosted Desktop distributions](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559025) 3/3 jobs PASS; Linux local 11/11, 10,915 files exact. Physical GUI and signing NOT_RUN/BLOCKED. |
 | QC-STATE-01 | Upgrade, fallback, preserve state and external-effect latch | [8/8, 62 CLI commands](../artifacts/go-live-readiness/stateful-upgrade/README.md), one effect, no unsafe replay. Not signed release upgrade. |
 | QC-CLAUDE-01 | Managed permission upgrade, canonical scope and denies, preserve owner rules | Cloud 66/66 tests PASS, including actual installer lifecycle and scripted Write fixture. Official Claude rule semantics; native startup warning not independently replayed. |
 | QC-AND-01 | Cold launch, valid native host input, cleartext/untrusted CA/hostname/invalid code denial | [Actual Mac first run](../artifacts/go-live-readiness/hosted-ci-99/mac-android-qc-first/android-local-qc.md): NPE reproduced and fixed; post-fix native launch and negative cases observed. |
-| QC-AND-02 | Actual valid pairing, scoped observer, restart, exact task/workflow IDs and no mutation | [Final actual Mac diagnostic run](../artifacts/go-live-readiness/hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md): 10/10 installed emulator checks PASS on 22a90eb, exact scoped workflow and no-mutation receipt; one successful run, not proof of the earlier transient cause. Fresh physical API33 ARM64 normal-debug install+launch PASS separately; physical LAN pairing NOT_RUN. |
-| QC-IOS-01 | Installed iOS SwiftUI user journey with real TLS, scope, invalid/one-use code and uninstall | Hosted native simulator test 9/9, [artifact and 3 captures](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53146896027/artifacts/18404929394) on published candidate. |
+| QC-AND-02 | Actual valid pairing, scoped observer, restart, exact task/workflow IDs and no mutation | [Final actual Mac diagnostic run](../artifacts/go-live-readiness/hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md): 10/10 installed emulator checks PASS on 22a90eb, exact scoped workflow and no-mutation receipt; one local successful run, not proof of the earlier transient cause. Final [hosted Android](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559088/job/164648355774) also PASS 10/10; [artifact](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559088/artifacts/18414186340). Fresh physical API33 ARM64 normal-debug install+launch PASS separately; physical LAN pairing NOT_RUN. |
+| QC-IOS-01 | Installed iOS SwiftUI user journey with real TLS, scope, invalid/one-use code and uninstall | Final hosted native simulator 9/9, [artifact and 3 captures](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559088/artifacts/18414201425). |
 | QC-LAN-01 | Real phone private Wi-Fi, platform network permission/trust/recovery, no public listener | [Physical release gate](../artifacts/go-live-readiness/hosted-ci-99/mobile-private-lan-gate.md): NOT_RUN/BLOCKED. Localhost/ADB reverse does not establish LAN behavior. |
 | QC-RELEASE-01 | Signed/approved native builds, actual installation/update/rollback, provider live auth and inference | BLOCKED; separate release identity, real device and provider pilot needed. |
 

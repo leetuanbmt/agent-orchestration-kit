@@ -4,8 +4,7 @@ A native read-only observer for an AOK execution host. Android uses Kotlin platf
 
 ## Current QC status (unreleased candidate)
 
-The iOS hosted simulator completed nine native checks on the published PR #99
-tree. Android debug/unsigned release builds and actual Mac API36 native setup,
+The final PR #99 hosted native wave completed Android 10/10 and iOS 9/9 installed-emulator/simulator checks. Earlier Android debug/unsigned release builds and actual Mac API36 native setup,
 cleartext denial, certificate/hostname negatives and invalid pairing code
 denial were observed after the cold-launch crash fix. The final actual Mac
 API36 ARM emulator run **PASS 10/10**, including valid pairing, scoped observer,

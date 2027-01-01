@@ -1,18 +1,8 @@
 # Go-live readiness — AOK release candidate
-**Decision: BLOCKED for production/public release (2027-01-01).**
-The single authorized hosted wave for [PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99)
-finished 9/11 jobs. Actual tested merge tree exactly matched published head
-`ac027e5fb609871e07d99e90bdac00bec56dd1b1`. Later fixes are local cloud
-commits and Mac native E2E candidates; no subsequent ref update, CI, merge,
-public release or deployment occurred. [Hosted CI report](hosted-ci-99/README.md)
-and [current QA status](../../qa/current-release-qc.md).
-Android local installed emulator E2E is **VERIFIED 10/10** on later candidate
-22a90eb, including valid pairing and unchanged project state. A separate
-physical Android API33 normal-debug install and launch passed. iOS installed
-simulator passed on the hosted tree; physical private LAN, owner visual
-acceptance, signed distribution, real provider usage and release upgrade
-remain separate gates. See [final Mac evidence](hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md)
-and [private LAN release gate](hosted-ci-99/mobile-private-lan-gate.md).
+
+**Decision: BLOCKED for production/public release; VERIFIED for develop QC (2027-01-02).** Final authorized [PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99) head `188cd2f8fd97d3905ad0a9db5bed64ad352cf619`, tree `de8bb56fdfaffcd47ef1f330b2bb3e54607e5275`, passed 11/11 hosted CI jobs and was merged into `develop` at `82d83b06e82bb85795a48171e5192370b4df3081`. The initial 9/11 wave remains historical. No main merge, production release, deployment or CircleCI parity run. [Hosted report](hosted-ci-99/README.md) · [Current QA](../../qa/current-release-qc.md).
+
+Local Android installed API36 emulator E2E verified 10/10 on named candidate 22a90eb; a fresh physical API33 normal debug install/launch passed. Final hosted Android 10/10 and iOS 9/9 passed. Physical private-LAN pairing, owner visual acceptance, signed distribution, real provider usage and release upgrade remain separate gates. See [final Mac evidence](hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md) and [private LAN release gate](hosted-ci-99/mobile-private-lan-gate.md).
 
 ## Historical local-preflight snapshots
 
@@ -33,13 +23,13 @@ or hosted verification.
 
 | Distribution or surface | Verified on named prior/current test snapshot | Remaining gate |
 |---|---|---|
-| Linux/macOS CLI/MCP/SDK | Hosted core Linux 1,279 PASS / 136 skipped, macOS 1,283 PASS / 132 skipped; local installed wheel Linux 11/11, stateful fallback 8/8 | Real authenticated provider inference, distinct release provenance; rerun on any changed relevant source |
-| Local Web/TUI | Hosted 119/119 QA (before separate browser dogfood failed); local 15/15 pixel comparisons, actual browser/CLI/TUI captures, local dogfood remediation PASS; independent Web reviewer findings closed | Owner visual acceptance; no standalone public execution or remote provider auth |
+| Linux/macOS CLI/MCP/SDK | Final hosted core Linux 1,289 PASS / 136 skipped, macOS 1,293 PASS / 132 skipped; local installed wheel Linux 11/11, stateful fallback 8/8 | Real authenticated provider inference, distinct release provenance; rerun on any changed relevant source |
+| Local Web/TUI | Final hosted 119/119 QA and real TLS browser dogfood PASS; prior local 15/15 pixel comparisons, actual browser/CLI/TUI captures and independent Web reviewer findings closed | Owner visual acceptance; no standalone public execution or remote provider auth |
 | Linux portable Desktop | Local package 11/11, 10,915 matching files; QtWebEngine offscreen authenticated open/task/close | Physical GUI; signed release verification and supported dependencies |
 | macOS Desktop | Hosted arm64 and x64 installed QC packages PASS (4,075 matching files each) | Actual physical GUI/accessibility; publisher Developer ID/notarization and release update |
-| Windows Desktop | Hosted x64 QC installed package PASS (6,219 files), native core 75 PASS / 6 skipped, observer-only | Physical WebView2 GUI, signed install/update/uninstall; execution remains blocked |
-| Android Companion | Hosted build/trust PASS, old native E2E FAIL; later actual Mac API36 ARM emulator 10/10 PASS including pairing and scoped observer; physical API33 ARM64 normal debug fresh install/launch PASS; unsigned release build PASS | Exact hosted API35 x64 candidate, independent native visual/accessibility, physical private LAN trusted pairing, signing/store |
-| iOS Companion | Hosted simulator native XCTest 9/9 checks on published tree, actual screenshots; native Swift Foundation transport verified | Final candidate revalidation where relevant, physical iPhone local network permission/visual and provisioning/signing |
+| Windows Desktop | Hosted x64 QC installed package PASS (6,219 files), native core 76 PASS / 6 skipped, observer-only | Physical WebView2 GUI, signed install/update/uninstall; execution remains blocked |
+| Android Companion | Final hosted native build/trust and installed emulator 10/10 PASS; prior actual Mac API36 ARM emulator 10/10 PASS; physical API33 ARM64 normal debug fresh install/launch PASS; unsigned release build PASS | Independent native visual/accessibility, physical private LAN trusted pairing, signing/store |
+| iOS Companion | Final hosted simulator native XCTest 9/9 checks, actual screenshots; native Swift Foundation transport verified | physical iPhone local network permission/visual and provisioning/signing |
 | Provider runtime | Linux/macOS native package acquisition QC PASS; no native inference in receipts | Official authorized live provider auth/inference, real sandbox, model-quality/cost evaluation |
 | Deployment and team operations | Local-only workflow; private TLS read-only companion using localhost/ADB reverse fixtures | Physical private Wi-Fi onboarding; public TLS/RBAC/remote execution not implemented or authorized |
 
@@ -158,13 +148,8 @@ or hosted verification.
 
 ## Controlled next release gates
 
-1. Local Android valid pairing and scoped observer, no mutation, restart and
-   cleanup are verified on 22a90eb; physical normal debug launch also passed.
-   Revalidate the updated candidate on the exact hosted API35 x64 matrix.
-   Preserve the local QC-only workflow and credential-free diagnostics.
-2. Keep current PR #99 draft (head ac027e5). The one authorized hosted wave is
-   complete; do not automatically rerun or push subsequent changes. Local
-   fixes and named receipts are not a hosted PASS.
+1. Preserve the verified 11/11 CI result on the exact named product candidate. Revalidate affected checks only when source changes; no automatic rerun.
+2. Keep future QC in `develop`, with the local QC-only workflow and credential-free diagnostics. Do not equate the merged QC snapshot with a production release.
 3. Independently review real native screens, physical desktop and private
    LAN phone acceptance; do not infer these from simulated views or test CA.
 4. Choose release version and channel, obtain authorized publisher signing/

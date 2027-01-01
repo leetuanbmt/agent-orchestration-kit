@@ -1,7 +1,9 @@
-# PR #99 — one approved hosted verification wave
+# PR #99 — hosted verification history
 
-**Verdict: BLOCKED (9/11 jobs succeeded; 2 failed).** No rerun, merge,
-deployment or subsequent ref update.
+**Latest candidate: VERIFIED 11/11 hosted jobs; merged to `develop` for QC.**
+Production release remains BLOCKED. The initial wave below is preserved as historical evidence.
+
+## Initial wave (historical: 9/11 jobs)
 
 PR head `ac027e5fb609871e07d99e90bdac00bec56dd1b1`, tested merge
 `5e8225fbf792cbb0a20931f247e053c3259de6e7`. Fetched merge tree
@@ -62,3 +64,17 @@ passed all 10 actual installed emulator checks and fresh physical Android
 API33 normal debug install/launch. Earlier failures remain historical; the
 exact earlier transient cause is not proven. Physical LAN, hosted API35 x64
 and store-signed release remain separate.
+
+## Final authorized wave (2027-01-02, ICT)
+
+- PR head: `188cd2f8fd97d3905ad0a9db5bed64ad352cf619`; candidate tree: `de8bb56fdfaffcd47ef1f330b2bb3e54607e5275` (local candidate `460b3fa`). Tested synthetic merge: `a6a9aa608845d55a79f0add90295c34c705d6be4`.
+- All four workflows and eleven expected jobs completed successfully. GitHub recorded merged PR #99 into `develop` at 00:18 ICT, merge SHA `82d83b06e82bb85795a48171e5192370b4df3081`. No production release or main merge.
+
+| Workflow | Observed result | Evidence |
+|---|---|---|
+| [Core / QA](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559071) | 4/4; Linux 1,289 passed / 136 skipped; macOS 1,293 passed / 132 skipped; Windows 76 passed / 6 skipped; QA 119 passed; isolated-HOME Chromium preflight and real TLS dogfood succeeded | [Browser artifact](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559071/artifacts/18413749153) |
+| [Runtime native](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559048) | 2/2, Linux and macOS package acquisition | No live auth/model calls claimed |
+| [Desktop QC](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559025) | 3/3, macOS ARM64/x64 and Windows x64 | Installed QC packages, not signed production distribution or physical GUI acceptance |
+| [Mobile native](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559088) | 2/2; Android 10 checks, iOS 9 checks | [Android artifact](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559088/artifacts/18414186340) · [iOS artifact](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559088/artifacts/18414201425) |
+
+The previously failing Ubuntu browser companion and Android installed-native jobs both passed on the corrected candidate. Android checked actual CLI fixture execution, cleartext, certificate/hostname and wrong-code denial, valid scoped native UI, restart, uninstall and unchanged Git state (two scripted provider calls; zero native model calls). iOS checked actual HTTPS, cleartext/hostname/wrong-code denial, scoped native evidence, observer-only controls, disconnect/replay refusal and uninstall, with three actual captures. The initial missing-field failure's exact cause is still unproven. Physical LAN, owner visual acceptance, release signing/update and authorized live-provider/cross-model pilots remain separate. CircleCI opt-in is configured but no hosted parity run was triggered.
