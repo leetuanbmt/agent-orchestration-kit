@@ -40,6 +40,29 @@ def cli_run(repo, *args):
                           capture_output=True, text=True, check=False)
 
 
+def test_lead_artifacts_preserve_owner_paths_across_entrypoints(repo):
+    types = ["project_overview", "traceability", "frontend_common", "backend_common", "api_design"]
+    assert resolve_artifact_paths(repo, types)["paths"] == {
+        "project_overview": "docs/project", "traceability": "docs/traceability",
+        "frontend_common": "docs/common/frontend", "backend_common": "docs/common/backend",
+        "api_design": "docs/api",
+    }
+    paths = {"project_overview": "specs/overview", "traceability": "specs/rtm",
+             "frontend_common": "specs/${module}/frontend", "backend_common": "specs/${module}/backend",
+             "api_design": "specs/${feature}/api"}
+    configure(repo, paths)
+    expected = {"project_overview": "specs/overview", "traceability": "specs/rtm",
+                "frontend_common": "specs/portal/frontend", "backend_common": "specs/portal/backend",
+                "api_design": "specs/billing/api"}
+    before = snapshot(repo)
+    args = ["artifacts", "resolve", *types, "--module", "portal", "--feature", "billing", "--json"]
+    result = cli_run(repo, *args)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["paths"] == expected
+    assert sdk_resolve(repo, types, module="portal", feature="billing")["paths"] == expected
+    assert snapshot(repo) == before
+
+
 def test_default_legacy_and_partial(repo):
     expected = {"detail_design": "docs/dd", "user_stories": "docs/user-stories",
                 "task_plan": "docs/artifacts", "testcase": "docs/testcase"}
@@ -167,12 +190,13 @@ def test_actual_mcp_resolution_no_state(repo):
             tools = {t.name: t for t in (await client.list_tools()).tools}
             assert "bridge_artifact_paths" in tools
             valid = await client.call_tool("bridge_artifact_paths",
-                                           {"types": ["testcase"], "feature": "billing"})
+                                           {"types": ["testcase", "project_overview", "frontend_common", "backend_common", "api_design"],
+                                            "feature": "billing"})
             assert not valid.is_error
             data = valid.structured_content
             if set(data) == {"result"}:
                 data = data["result"]
-            assert data == sdk_resolve(repo, ["testcase"], feature="billing")
+            assert data == sdk_resolve(repo, ["testcase", "project_overview", "frontend_common", "backend_common", "api_design"], feature="billing")
             inspect = await client.call_tool("bridge_artifact_paths",
                 {"types": ["testcase"], "feature": "billing", "inspect": True})
             assert not inspect.is_error
