@@ -11,7 +11,7 @@ data remain separate local, ignored files (never publish credentials).
 
 | File | Owns | Tracked by git |
 |---|---|---|
-| `.aok/settings.yaml` | `version: 1`, `runtime:` safety/timeouts/verification/business pins, `integrations:` host selection | Yes; owner reviews changes as security changes |
+| `.aok/settings.yaml` | `version: 1`, `runtime:` safety/timeouts/verification/business pins, `integrations:` host selection, `artifacts:` semantic directory mapping | Yes; owner reviews changes as security changes |
 | `.aok/accounts.yaml` | Local account references/provider/home/limits | No |
 | `.aok/orchestrator.yaml` | Local agents, roles, routing and workflow stages | No |
 
@@ -178,10 +178,10 @@ worktree is diffed again after verification and judged like the agent's changes.
 
 ## Canonical `.aok/settings.yaml`
 
-The versioned YAML has two namespaces: `runtime` and `integrations`. The table below
+The versioned YAML has three namespaces: `runtime`, `integrations` and `artifacts`. The table below
 lists the keys inside `runtime`; unknown/duplicate keys fail validation. Copy only values
 you change. Protected path defaults are always retained. The full starter is
-[`templates/aok.example.yaml`](../templates/aok.example.yaml). See [host configuration](integrations.md).
+[`templates/aok.example.yaml`](../templates/aok.example.yaml). See [host configuration](integrations.md) and [project artifact layout](artifact-layout.md).
 
 | Key | Default | Meaning |
 |---|---|---|

@@ -67,7 +67,7 @@ fixes, had six known failures (QA-BUG-001..006); see [the QA report](e2e-qa-repo
 
 | ID | Case | Condition | Expected | Result |
 |---|---|---|---|---|
-| QA-E2E-060-mcp-tools | The MCP surface Claude Code sees | the server started from the project's .mcp.json | exactly the 15 documented tools; none can approve, reassign or manage accounts | PASS |
+| QA-E2E-060-mcp-tools | The MCP surface Claude Code sees | the server started from the project's .mcp.json | exactly the 16 documented tools; none can approve, reassign or manage accounts | PASS |
 | QA-E2E-061-mcp-lifecycle | A full task through MCP, as the client role does it | create, execute (background), status with wait, result, review approve | REVIEW after the wait with the patch and checks in the result; DONE after approve; the CLI sees the same task | PASS |
 | QA-E2E-062-mcp-errors | Bad requests through MCP | a protected path, an unknown task, an invalid review decision, a high-risk task approved by the client | each bad call is an error result with a readable message and no task is created; the high-risk task stays APPROVED waiting for a human | PASS |
 | QA-E2E-063-mcp-and-cli-together | The MCP server and a terminal share one project | the server is running; the user creates and runs a task from the CLI meanwhile | the MCP list and status show the CLI's task and its REVIEW state without restarting the server | PASS |

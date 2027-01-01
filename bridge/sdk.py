@@ -9,13 +9,15 @@ from pathlib import Path
 from threading import Lock
 from typing import Any, NotRequired, TypedDict, cast
 
+from .artifact_layout import (resolve_artifact_paths, inspect_artifact_paths, ArtifactType,
+                              ArtifactPathResult, ArtifactInspectionResult)
 from .models import BusinessContract, BusinessEvidencePin, BusinessUnderstanding, ExternalEffect, ReviewDecision, State, TaskKind, TaskSpec
 from .business import business_subject_sha256
 from .platforms import execution_block_reason, require_execution_host
 from .registry import find_root
 from .service import Bridge
 
-__all__ = ["BridgeClient", "TaskSpec", "ReviewDecision", "BusinessContract", "BusinessEvidencePin", "BusinessUnderstanding", "business_subject_sha256", "ExternalEffect", "State",
+__all__ = ["resolve_artifact_paths", "inspect_artifact_paths", "ArtifactInspectionResult", "ArtifactType", "ArtifactPathResult", "BridgeClient", "TaskSpec", "ReviewDecision", "BusinessContract", "BusinessEvidencePin", "BusinessUnderstanding", "business_subject_sha256", "ExternalEffect", "State",
            "TaskSummary", "TaskStatus", "CreatedTask", "TaskResult", "WorkflowStatus"]
 
 
