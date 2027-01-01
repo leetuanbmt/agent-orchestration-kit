@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "example-feature",
+  "sources": [{"id": "AC-001", "path": "docs/replace-with-approved-source.md"}],
+  "preconditions": ["Replace with an actual isolated project setup"],
+  "cases": [
+    {
+      "id": "missing-driver",
+      "kind": "normal",
+      "surface": "Replace with real supported surface",
+      "requirements": ["AC-001"],
+      "entry": "Replace with actual user entrypoint",
+      "steps": ["Replace with user action"],
+      "expected": "Replace with independent observable acceptance result",
+      "evidence": ["Replace with required observable evidence"],
+      "blocked_reason": "Example has no real driver or approved source"
+    }
+  ]
+}

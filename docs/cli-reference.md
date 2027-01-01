@@ -37,6 +37,7 @@ exposes these tools.
 
 | Tool | Parameters | Description |
 |---|---|---|
+| `bridge_verification_map` | `action` (list/plan/evidence), optional `feature_id`, `task_id`, `scope_feature`, `module` | Read a selected project feature map or historical command record. Never executes, authorizes or approves. |
 | `bridge_artifact_paths` | `types`, optional `feature`, `module`, `task`, `inspect` | Read-only semantic artifact path resolution/bounded inspection; no source approval or write permission |
 | `bridge_health` | — | Adapters (path, version), Codex login, active tasks, remaining quota per account |
 | `bridge_list_agents` | — | Agents, roles, capabilities, availability, stages, quota fallback |
@@ -63,6 +64,7 @@ exposes these tools.
 
 | Command | Description |
 |---|---|
+| `verification list / plan FEATURE / evidence FEATURE --task-id ID` | [Project verification map](verification/README.md); read-only selection and recorded evidence. |
 | `artifacts resolve TYPES... [--feature NAME] [--module NAME] [--task ID] [--json]` | Resolve selected owner-configured artifact directories |
 | `artifacts inspect TYPES... [--feature NAME] [--module NAME] [--task ID] [--json]` | Inspect configured and conventional locations without choosing or creating files |
 | `doctor` | Project-independent platform capability preflight; no provider login or execution is attempted |

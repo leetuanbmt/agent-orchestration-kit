@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "artifact-layout",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/artifact-layout.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Use AOK locked Python environment and disposable test project; no provider authentication or production access."
+  ],
+  "cases": [
+    {
+      "id": "resolve",
+      "kind": "normal",
+      "surface": "CLI / local integration",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok artifacts resolve",
+      "steps": [
+        "Select configured semantic artifact types and exact scope through actual CLI/MCP/SDK."
+      ],
+      "expected": "Paths match existing configuration; no write authority granted.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/unit/test_artifact_layout.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_artifact_layout.py::test_lead_artifacts_preserve_owner_paths_across_entrypoints"
+    },
+    {
+      "id": "path-refusal",
+      "kind": "security",
+      "surface": "CLI / local integration",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok artifacts resolve",
+      "steps": [
+        "Request protected or symlinked path."
+      ],
+      "expected": "Unsafe path refused without creating directories.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/unit/test_artifact_layout.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_artifact_layout.py::test_symlink_and_protected_template_resolution"
+    },
+    {
+      "id": "brownfield-conflict",
+      "kind": "alternative",
+      "surface": "CLI / local integration",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok artifacts inspect",
+      "steps": [
+        "Inspect competing existing locations."
+      ],
+      "expected": "Conflict reported; no silent fallback.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/unit/test_artifact_layout.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_artifact_layout.py::test_inspect_brownfield_conflict_and_missing_configured"
+    }
+  ]
+}

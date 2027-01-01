@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "business-proof",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/harness/business-understanding.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Use AOK locked Python environment and disposable test project; no provider authentication or production access."
+  ],
+  "cases": [
+    {
+      "id": "source-drift",
+      "kind": "recovery",
+      "surface": "CLI / local integration",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "AOK task review",
+      "steps": [
+        "Run deterministic fixture verification; change authoritative acceptance at same path."
+      ],
+      "expected": "Old green receipt remains historical, changed source prevents approval.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/integration/test_business_understanding.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_business_understanding.py::test_current_business_source_drift_retains_historical_green"
+    },
+    {
+      "id": "malformed-proof",
+      "kind": "negative",
+      "surface": "CLI / local integration",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok create",
+      "steps": [
+        "Give owner-pinned but invalid assessment."
+      ],
+      "expected": "Refused before provider invocation.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/integration/test_business_understanding.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_business_understanding.py::test_owner_pin_alone_never_accepts_defective_response"
+    },
+    {
+      "id": "native-provider",
+      "kind": "alternative",
+      "surface": "CLI / local integration",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Native model with approved auth",
+      "steps": [
+        "Run independently on native provider."
+      ],
+      "expected": "Actual semantic competence measured against independent oracle.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "blocked_reason": "Authorized native provider inference not available in this fixture."
+    }
+  ]
+}

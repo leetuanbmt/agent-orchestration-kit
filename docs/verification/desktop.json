@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "desktop",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/design/desktop.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Use AOK locked Python environment and disposable test project; no provider authentication or production access."
+  ],
+  "cases": [
+    {
+      "id": "launch-help",
+      "kind": "normal",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok desktop --help",
+      "steps": [
+        "Invoke actual CLI without optional renderer."
+      ],
+      "expected": "Help is usable without renderer dependency.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/integration/test_desktop.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_desktop.py::test_desktop_help_is_available_without_renderer"
+    },
+    {
+      "id": "headless-refusal",
+      "kind": "negative",
+      "surface": "Desktop launcher",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok desktop",
+      "steps": [
+        "Test missing display and dependency."
+      ],
+      "expected": "No server bound, clear refusal.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "driver": "tests/integration/test_desktop.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_desktop.py::test_missing_dependency_and_headless_fail_without_binding"
+    },
+    {
+      "id": "native-desktop",
+      "kind": "alternative",
+      "surface": "Native Desktop",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok desktop",
+      "steps": [
+        "Use real native graphical desktop and exercise user path."
+      ],
+      "expected": "Actual window, keyboard, renderer and close/recovery verified.",
+      "evidence": [
+        "actual assertions and subprocess exit; no skipped test counted"
+      ],
+      "blocked_reason": "Physical macOS/Windows/Linux graphical session not available in local fixture."
+    }
+  ]
+}

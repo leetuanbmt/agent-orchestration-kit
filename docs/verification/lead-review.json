@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "lead-review",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/fde-leadership.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Install locked AOK test dependencies. Disposable fixture only; no production data or provider credentials. Browser cases require actual pinned browser and Node fixtures."
+  ],
+  "cases": [
+    {
+      "id": "stacked",
+      "kind": "normal",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok branch-review",
+      "steps": [
+        "Inspect exact stacked branch base and head."
+      ],
+      "expected": "Scope correct and no mutation.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_fde_lead.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_fde_lead.py::test_stacked_branch_review_exact_range_and_no_mutation"
+    },
+    {
+      "id": "planted",
+      "kind": "negative",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok branch-review",
+      "steps": [
+        "Plant whitespace and protected file change."
+      ],
+      "expected": "Real finding recorded.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_fde_lead.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_fde_lead.py::test_branch_review_planted_whitespace_and_protected_change"
+    },
+    {
+      "id": "handoff",
+      "kind": "persistence",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Lead member handoff",
+      "steps": [
+        "Transfer ownership with existing evidence."
+      ],
+      "expected": "Contract and evidence preserved.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_fde_lead.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_fde_lead.py::test_handoff_preserves_existing_verification_and_review_evidence"
+    }
+  ]
+}

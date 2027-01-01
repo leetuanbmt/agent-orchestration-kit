@@ -1,0 +1,29 @@
+TAP version 13
+# Subtest: price validates sku and quantity and uses integer cents
+ok 1 - price validates sku and quantity and uses integer cents
+  ---
+  duration_ms: 4.846257
+  type: 'test'
+  ...
+# Subtest: reservation is atomic and repeated lines aggregate demand
+ok 2 - reservation is atomic and repeated lines aggregate demand
+  ---
+  duration_ms: 0.919573
+  type: 'test'
+  ...
+# Subtest: v1 importer validates records and does not mutate raw input
+ok 3 - v1 importer validates records and does not mutate raw input
+  ---
+  duration_ms: 0.357729
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 271.160048
+
