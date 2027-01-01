@@ -20,7 +20,7 @@
         };
         A00000000000000000000002 = { isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000C, A0000000000000000000000D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
         A00000000000000000000003 = { isa = PBXGroup; children = (A00000000000000000000004, A00000000000000000000005, A00000000000000000000019); sourceTree = "<group>"; };
-        A00000000000000000000004 = { isa = PBXGroup; path = AOKCompanion; children = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012, A00000000000000000000013); sourceTree = "<group>"; };
+        A00000000000000000000004 = { isa = PBXGroup; path = AOKCompanion; children = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012, A00000000000000000000013, A00000000000000000000024); sourceTree = "<group>"; };
         A00000000000000000000005 = { isa = PBXGroup; name = Products; children = (A00000000000000000000014, A0000000000000000000001A); sourceTree = "<group>"; };
         A00000000000000000000006 = {
             isa = PBXNativeTarget;
@@ -34,7 +34,7 @@
             productType = "com.apple.product-type.application";
         };
         A00000000000000000000007 = { isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000E, A0000000000000000000000F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-        A00000000000000000000008 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000015, A00000000000000000000016); runOnlyForDeploymentPostprocessing = 0; };
+        A00000000000000000000008 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000015, A00000000000000000000016, A00000000000000000000025); runOnlyForDeploymentPostprocessing = 0; };
         A00000000000000000000009 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
         A0000000000000000000000A = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000017); runOnlyForDeploymentPostprocessing = 0; };
         A0000000000000000000000C = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
@@ -71,6 +71,8 @@
         A00000000000000000000021 = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.aok.companion.uitests; PRODUCT_NAME = AOKCompanionUITests; TEST_TARGET_NAME = AOKCompanion; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
         A00000000000000000000022 = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.aok.companion.uitests; PRODUCT_NAME = AOKCompanionUITests; TEST_TARGET_NAME = AOKCompanion; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
         A00000000000000000000023 = { isa = PBXBuildFile; fileRef = A00000000000000000000020; };
+        A00000000000000000000024 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionClient.swift; sourceTree = "<group>"; };
+        A00000000000000000000025 = { isa = PBXBuildFile; fileRef = A00000000000000000000024; };
 
     };
     rootObject = A00000000000000000000001;
