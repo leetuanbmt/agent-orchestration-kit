@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "artifact-layout",
+      "title": "Project artifact discovery and scope"
+    },
+    {
+      "id": "business-proof",
+      "title": "Business understanding and stale acceptance evidence"
+    },
+    {
+      "id": "desktop",
+      "title": "Local desktop startup and authority"
+    },
+    {
+      "id": "operator-web",
+      "title": "Authenticated local Web workspace"
+    },
+    {
+      "id": "terminal-workspace",
+      "title": "Interactive terminal task and recovery flow"
+    },
+    {
+      "id": "external-effect",
+      "title": "Uncertain external effects and crash recovery"
+    },
+    {
+      "id": "installation",
+      "title": "Workspace install upgrade and recovery"
+    },
+    {
+      "id": "lead-review",
+      "title": "Read-only Lead review and handoff"
+    },
+    {
+      "id": "provider-management",
+      "title": "Optional provider discovery and onboarding"
+    }
+  ]
+}

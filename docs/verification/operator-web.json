@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "id": "operator-web",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/design/web-dashboard.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Install locked AOK test dependencies. Disposable fixture only; no production data or provider credentials. Browser cases require actual pinned browser and Node fixtures."
+  ],
+  "cases": [
+    {
+      "id": "shell",
+      "kind": "normal",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Open desktop and phone shell and navigate."
+      ],
+      "expected": "Actual browser navigation, reachable controls and no horizontal page overflow.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_browser[shell]"
+    },
+    {
+      "id": "operator",
+      "kind": "alternative",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Use scoped operator next action and evidence drawer."
+      ],
+      "expected": "Correct project/task state and action authority.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_browser[operator]"
+    },
+    {
+      "id": "no-session",
+      "kind": "security",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Try to reach a dashboard without session."
+      ],
+      "expected": "Unauthenticated access denied.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_browser[no_token]"
+    },
+    {
+      "id": "offline",
+      "kind": "recovery",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Interrupt API and observe current UI state."
+      ],
+      "expected": "Stale state preserved and offline displayed.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_browser[offline]"
+    },
+    {
+      "id": "a11y",
+      "kind": "accessibility",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Audit all views and drawer at both widths."
+      ],
+      "expected": "Required axe checks pass without skips.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_axe"
+    }
+  ]
+}

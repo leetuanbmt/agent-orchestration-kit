@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "provider-management",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/cli-reference.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Install locked AOK test dependencies. Disposable fixture only; no production data or provider credentials. Browser cases require actual pinned browser and Node fixtures."
+  ],
+  "cases": [
+    {
+      "id": "list",
+      "kind": "normal",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok provider list",
+      "steps": [
+        "Discover names and doctor status."
+      ],
+      "expected": "No real login required; correct data.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/unit/test_provider_cli.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_provider_cli.py::test_provider_names_and_doctor_json"
+    },
+    {
+      "id": "auth-unavailable",
+      "kind": "negative",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok provider auth",
+      "steps": [
+        "Attempt without authorized human/installed executable."
+      ],
+      "expected": "No false login or mutation.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/unit/test_provider_cli.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_provider_cli.py::test_auth_requires_human_and_installed_executable"
+    },
+    {
+      "id": "native-auth",
+      "kind": "alternative",
+      "surface": "Native provider",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok provider auth",
+      "steps": [
+        "Perform official human authentication and live native inference."
+      ],
+      "expected": "Actual successful provider login/run on supported host.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "blocked_reason": "No authorized native provider credentials or real native model run in fixture."
+    }
+  ]
+}

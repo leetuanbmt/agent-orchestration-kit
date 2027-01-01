@@ -85,3 +85,10 @@ def test_every_example_is_in_configuration_doc():
     missing = [n for n in names if f"`{n}`" not in text]
     assert not missing, (f"docs/configuration.md lacks shipped examples: {', '.join(missing)}; "
                          "add each to the Shipped examples table in docs/configuration.md")
+
+
+def test_mcp_reference_matches_independent_qa_surface_contract():
+    """Catch a documented MCP addition/removal before spending hosted E2E CI."""
+    from tests.qa.test_e2e_mcp import DOCUMENTED
+    documented = set(re.findall(r"^\| `(bridge_[a-z_]+)` \|", CLI_DOC.read_text(), re.M))
+    assert documented == DOCUMENTED

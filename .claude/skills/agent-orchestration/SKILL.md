@@ -17,6 +17,8 @@ For materially unfamiliar features or architecture, research relevant OSS and ex
 
 For artifact-related work, first use `bridge_artifact_paths` for only the relevant semantic types and explicit feature/module/task scope (host controller: inspect existing layouts, then resolve owner-confirmed paths). Read the chosen existing docs; do not silently fallback to another same-named file or create a fixed tree. For new docs select only needed [engineering artifact templates](references/engineering-artifacts/README.md), with reviewed write scope. Direct authorized CLI workflow: `aok artifacts inspect|resolve`. Paths are not source approval or write permission. Pass the selected paths and stable IDs in task context, not all settings/templates. Executors must not recursively call AOK.
 
+For user-journey verification in a project with a verification map, use the project-local verification skill and `aok verification list|plan|evidence` (MCP: `bridge_verification_map`). If missing, see the [project skill starter](references/project-verification/project-skill.md); select only affected paths. The map never grants execution authority.
+
 Read just the applicable detailed reference: [routing/recovery](references/orchestration.md), [task/review](references/delegation.md), [security/provider boundaries](references/security.md). The rules kernel and runtime gates take precedence over obsolete examples; do not copy an entire reference into agent prompts.
 
 ## Host setup and integration

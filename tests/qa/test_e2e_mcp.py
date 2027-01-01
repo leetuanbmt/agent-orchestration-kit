@@ -14,7 +14,7 @@ from mcp.client.stdio import stdio_client
 from tests.qa.conftest import BIN, Sandbox
 
 DOCUMENTED = {
-    "bridge_artifact_paths",
+    "bridge_artifact_paths", "bridge_verification_map",
     "bridge_health", "bridge_list_agents", "bridge_list_accounts", "bridge_account_usage",
     "bridge_create_task", "bridge_execute_task", "bridge_task_status", "bridge_task_result",
     "bridge_review_task", "bridge_resume_task", "bridge_cancel_task", "bridge_list_tasks",
@@ -54,7 +54,7 @@ async def call(client: ClientSession, name: str, **args: Any) -> tuple[bool, Any
 # @pt.id QA-E2E-060-mcp-tools
 # @pt.item The MCP surface Claude Code sees
 # @pt.condition the server started from the project's .mcp.json
-# @pt.expected exactly the 16 documented tools; none can approve, reassign or manage accounts
+# @pt.expected exactly the 17 documented tools; none can approve, reassign or manage accounts
 # @pt.target bridge.server
 # @pt.method e2e
 # @pt.legacy none

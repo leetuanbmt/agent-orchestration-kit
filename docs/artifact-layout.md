@@ -71,7 +71,7 @@ wildcards, protected control paths, symlink/junction components and unknown plac
 are refused. Provider-specific write rule restrictions can still deny a directory which
 the read-only resolver finds safe. Never relax those permissions to force an artifact write.
 
-## 32 semantic types
+## 33 semantic types
 
 Types represent information and deliverables, not dedicated agents. One file can cover
 multiple types if the existing project convention provides equivalent traceable evidence.
@@ -82,7 +82,7 @@ multiple types if the existing project convention provides equivalent traceable 
 | Requirements & business analysis | `requirements`, `user_stories`, `detail_design`, `traceability`, `business_understanding`, `business_challenges` |
 | Architecture / solution / design | `architecture`, `adr`, `api_design`, `data_design`, `ui_design` |
 | Development | `frontend_common`, `backend_common`, `module_plan`, `task_plan` |
-| QC / verification | `test_plan`, `testcase`, `test_data`, `test_results`, `e2e_evidence`, `regression_evidence` |
+| QC / verification | `test_plan`, `testcase`, `test_data`, `test_results`, `e2e_evidence`, `regression_evidence`, `verification_map` |
 | Engineering leadership | `lead_review`, `lead_handoff` |
 | DevOps / SRE / lifecycle | `devops`, `runbook`, `release`, `incident` |
 | Security | `security` |

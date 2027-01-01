@@ -68,6 +68,30 @@ async def bridge_artifact_paths(types: list[ArtifactType], feature: str | None =
 
 
 @mcp.tool()
+async def bridge_verification_map(action: Literal["list", "plan", "evidence"],
+                                  feature_id: str | None = None, task_id: str | None = None,
+                                  scope_feature: str | None = None, module: str | None = None) -> dict[str, Any]:
+    """Read project-authored feature index, one scoped plan, or recorded command evidence.
+    Never runs a command, authorizes scope, approves or declares current verification."""
+    from .verification_map import list_features, plan_feature, recorded_coverage
+
+    async def inspect() -> dict[str, Any]:
+        scope = {"scope_feature": scope_feature, "module": module}
+        if action == "list":
+            if feature_id is not None or task_id is not None:
+                raise ValueError("list accepts scope only")
+            return await asyncio.to_thread(list_features, None, **scope)
+        if not feature_id or (action == "evidence") != bool(task_id):
+            raise ValueError("plan needs feature_id; evidence also needs task_id")
+        plan = await asyncio.to_thread(plan_feature, None, feature_id, **scope)
+        if action == "plan":
+            return plan
+        return recorded_coverage(plan, await Bridge(create=False).task_result(task_id))
+
+    return await _safe(inspect())
+
+
+@mcp.tool()
 async def bridge_list_accounts() -> dict[str, Any]:
     """List accounts, login state and quota (Codex rollouts or the last run's reported limits;
     otherwise UNKNOWN)."""

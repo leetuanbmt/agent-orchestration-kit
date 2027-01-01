@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "terminal-workspace",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/design/operator-workspace/terminal.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Install locked AOK test dependencies. Disposable fixture only; no production data or provider credentials. Browser cases require actual pinned browser and Node fixtures."
+  ],
+  "cases": [
+    {
+      "id": "keyboard",
+      "kind": "normal",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Run keyboard review and resume journey."
+      ],
+      "expected": "Actual keyboard state and action review/resume correct.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_tui_real_journeys.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_tui_real_journeys.py::test_real_keyboard_run_review_and_resume"
+    },
+    {
+      "id": "observer",
+      "kind": "security",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Observe patch without mutation."
+      ],
+      "expected": "Read-only access maintained.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_tui_real_journeys.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_tui_real_journeys.py::test_observer_can_read_existing_patch_with_no_mutation"
+    },
+    {
+      "id": "quit",
+      "kind": "recovery",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Quit with an owned hanging run."
+      ],
+      "expected": "Run safely parked.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_tui_real_journeys.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_tui_real_journeys.py::test_quit_parks_tui_owned_hanging_run"
+    }
+  ]
+}

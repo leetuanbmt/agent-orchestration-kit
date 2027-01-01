@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "installation",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/artifact-layout.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Install locked AOK test dependencies. Disposable fixture only; no production data or provider credentials. Browser cases require actual pinned browser and Node fixtures."
+  ],
+  "cases": [
+    {
+      "id": "install",
+      "kind": "normal",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok init",
+      "steps": [
+        "Install actual managed files in fixture."
+      ],
+      "expected": "Portable paths and private backups.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_platform_installer.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_platform_installer.py::test_private_backup_and_portable_paths"
+    },
+    {
+      "id": "interrupted",
+      "kind": "recovery",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok init",
+      "steps": [
+        "Interrupt file replacement."
+      ],
+      "expected": "Originals restored.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_platform_installer.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_platform_installer.py::test_interrupted_file_replace_restores_originals"
+    },
+    {
+      "id": "conflict",
+      "kind": "negative",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok init",
+      "steps": [
+        "Provide competing legacy and current source."
+      ],
+      "expected": "No unsafe mutation.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_platform_installer.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_platform_installer.py::test_init_refuses_both_config_sources_without_writes"
+    }
+  ]
+}

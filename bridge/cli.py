@@ -991,6 +991,16 @@ def _provider_update(cfg: BridgeConfig, root: Path | None, provider: str | None)
 
 
 async def _run(args: argparse.Namespace) -> Any:
+    if args.cmd == "verification":
+        from .verification_map import list_features, plan_feature, recorded_coverage
+        scope = {"scope_feature": args.scope_feature, "module": args.module}
+        if args.verification_cmd == "list":
+            return list_features(None, **scope)
+        plan = plan_feature(None, args.feature_id, **scope)
+        if args.verification_cmd == "plan":
+            return plan
+        result = await Bridge(create=False).task_result(args.task_id)
+        return recorded_coverage(plan, result)
     if args.cmd == "artifacts":
         from .artifact_layout import resolve_artifact_paths, inspect_artifact_paths
         resolver = inspect_artifact_paths if args.artifact_cmd == "inspect" else resolve_artifact_paths
@@ -1380,6 +1390,19 @@ def main(argv: list[str] | None = None) -> None:
         cmd.add_argument("--feature")
         cmd.add_argument("--module")
         cmd.add_argument("--task")
+        cmd.add_argument("--json", action="store_true", help="print JSON")
+    verification = sub.add_parser("verification", help="read project feature maps and recorded verification coverage")
+    verification_commands = verification.add_subparsers(dest="verification_cmd", required=True)
+    for name, description in (("list", "list feature IDs without loading case files"),
+                              ("plan", "read one feature's verification plan; do not execute it"),
+                              ("evidence", "compare one feature with an existing AOK task receipt")):
+        cmd = verification_commands.add_parser(name, help=description)
+        if name != "list":
+            cmd.add_argument("feature_id")
+        if name == "evidence":
+            cmd.add_argument("--task-id", required=True)
+        cmd.add_argument("--scope-feature")
+        cmd.add_argument("--module")
         cmd.add_argument("--json", action="store_true", help="print JSON")
     sub.add_parser("doctor", help="report host capabilities and execution prerequisites (no project or login required)")
     sub.choices["doctor"].add_argument("--no-auth", action="store_true",

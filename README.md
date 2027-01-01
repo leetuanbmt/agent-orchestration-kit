@@ -51,6 +51,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 - [Quick start](#quick-start)
 - [AOK Prompt Book (Vietnamese)](docs/prompt-book/README.md)
 - [Project artifact layout](docs/artifact-layout.md)
+- [Project-local verification skill and feature map](docs/verification/README.md)
 - [Configuration](#configuration)
 - [Roles, adapters and providers](#roles-adapters-and-providers)
 - [Workflow lifecycle](#workflow-lifecycle)

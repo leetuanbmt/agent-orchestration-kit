@@ -16,7 +16,7 @@ ArtifactType = Literal[
     "business_understanding", "business_challenges", "data_design",
     "test_data", "regression_evidence", "fde_discovery", "uat", "lead_handoff",
     "runbook", "release", "incident",
-    "project_overview", "frontend_common", "backend_common",
+    "project_overview", "frontend_common", "backend_common", "verification_map",
 ]
 ARTIFACT_TYPES = get_args(ArtifactType)
 DEFAULT_PATHS = {
@@ -33,6 +33,7 @@ DEFAULT_PATHS = {
     "project_overview": "docs/project",
     "frontend_common": "docs/common/frontend",
     "backend_common": "docs/common/backend",
+    "verification_map": "docs/verification",
 }
 _PLACEHOLDERS = {"${feature}": "feature", "${module}": "module", "${task}": "task"}
 _RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),

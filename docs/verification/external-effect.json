@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "external-effect",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/design/operator-workspace/acceptance.md"
+    },
+    {
+      "id": "driver-wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Install locked AOK test dependencies. Disposable fixture only; no production data or provider credentials. Browser cases require actual pinned browser and Node fixtures."
+  ],
+  "cases": [
+    {
+      "id": "lost-response",
+      "kind": "recovery",
+      "surface": "Local CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok execute",
+      "steps": [
+        "Inject durable side effect and response loss."
+      ],
+      "expected": "No automated replay of committed operation.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_external_effect.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_external_effect.py::test_committed_lost_response_never_replayed"
+    },
+    {
+      "id": "not-applied",
+      "kind": "alternative",
+      "surface": "Local CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok resume",
+      "steps": [
+        "Reconcile outcome as not applied before explicit resume."
+      ],
+      "expected": "Only authorized explicit resume allowed.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_external_effect.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_external_effect.py::test_authoritatively_not_applied_allows_one_explicit_resume"
+    },
+    {
+      "id": "timeout",
+      "kind": "recovery",
+      "surface": "Local CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok execute",
+      "steps": [
+        "Timeout after durable side effect."
+      ],
+      "expected": "Do not duplicate effect.",
+      "evidence": [
+        "actual assertion, exit and applicable user-surface evidence"
+      ],
+      "driver": "tests/integration/test_external_effect.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_external_effect.py::test_timeout_after_durable_effect_never_auto_repeats"
+    }
+  ]
+}
