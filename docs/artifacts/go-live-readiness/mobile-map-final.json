@@ -1,0 +1,196 @@
+{
+  "status": "PLAN_ONLY",
+  "feature": {
+    "id": "mobile-companion",
+    "title": "Native mobile client pairing and lifecycle"
+  },
+  "source_sha256": {
+    "docs/verification/mobile-companion.json": "b4f4ccc17efec5ed801a29094682f77ed1f35516305b84b442d7a72d33f5d0c9",
+    "docs/design/native-companion-product-design.md": "d529e3cdc135a9888b6e5665a7579e6fc344a73cf458921978f0dace18b326f2",
+    "mobile/README.md": "5aea64a1d02b4b52ddf54b55534dd627f413a772e2da9e4eff79af3188621028",
+    "mobile/android/src/main/kotlin/dev/aok/companion/MainActivity.kt": "2133f2e3160bb1de23650ecefea8e5d9f805706ae610e0fa408893bfbd7b970b",
+    "mobile/android/src/main/kotlin/dev/aok/companion/CompanionClient.kt": "37744303f52a34f7ad7bfb35fa0f3d9ce7ea17ec0f87c8d282a13eae92206d61",
+    "mobile/android/src/main/kotlin/dev/aok/companion/ObserverModels.kt": "8c20933d43ca76f60286d758577c3b72b3154148f8c97ccb2474164c47659179",
+    "mobile/ios/AOKCompanion/App.swift": "d5409f1abdc51c15fdf9b630aae6fc9b8d5090e0d7ca66fb3de0b0b38b30841a",
+    "mobile/ios/AOKCompanion/CompanionClient.swift": "f5daa70fdcbba44847c85da84373964987cebd2bdbe49b31aa9be3bc99140880",
+    "bridge/progress.py": "350c03b3a2dddbbea02e78dc2cfb1c750c65ce0661512e032805a31cf70a4c08",
+    "mobile/android/src/main/kotlin/dev/aok/companion/Origin.kt": "90fb80d66df7f8a81b15a19503924378c9db2fe5dc55c57863d851434abb5e7d",
+    "mobile/android/tests/kotlin/dev/aok/companion/TransportJourney.kt": "f179fc07dd73f262e1bc530f88e47452a332e8b682081ca93017f3ba1a74c9ea",
+    "mobile/scripts/android-native-transport-e2e.py": "4fb8a2f07d7eb04294d2b85a76a7846d8a7a5c065942dd54596642acd3c1e427",
+    "mobile/scripts/android_fixture.py": "fbf9d4803b8bca691e37eef647367341cd388ac4c9c1eff658ce3084d1f484c2",
+    "mobile/ios/AOKCompanion/Origin.swift": "844e89b7e3bd36db1a0e8bfe2814eb76ddd282b17e309ddc1f049ea4ca29621c",
+    "mobile/ios/tests/main.swift": "942cc27c9438668ca905a7b766b9fe0b30c6978728e614bad53dcb4b01b2e6ff",
+    "mobile/ios/tests/TransportTests.swift": "998336a35a9640eba04ffa3d58951836e612d4b5dbcbe0eb09aa268c10629fab",
+    "mobile/ios/AOKCompanionUITests/CompanionUITests.swift": "d2131852c9f1db826418a2d25edb27a7b6060783ab27053db0f1f162400df28e",
+    "mobile/scripts/companion_fixture.py": "fa91fbbdf7273b112ce9779391d6623b8445ac87aebe06637a67790daf2d4724",
+    "mobile/scripts/native_transport_checks.py": "63a9cbf82def6d4bf4080d07c978f9aa60ff443f4a7e672a8895713f1e2733dc",
+    "mobile/scripts/android-e2e.py": "f7c4fb587060177491cc20387c13f5f9c5386cd69125c0cf6b8344d7ea7d6d3d",
+    "mobile/scripts/ios-e2e.py": "6e88d7b39f26019c74fe863ac1daea8737caf4398023d5b538ff2f8a04daa060"
+  },
+  "cases": [
+    {
+      "id": "android-transport",
+      "kind": "security",
+      "surface": "Kotlin/JVM native transport",
+      "requirements": [
+        "AC-1",
+        "android-transport",
+        "android-models",
+        "host-contract",
+        "android-origin",
+        "android-journey",
+        "android-harness",
+        "android-fixture",
+        "shared-tls-fixture"
+      ],
+      "entry": "Production Kotlin client compiled in desktop JVM",
+      "steps": [
+        "Run actual AOK TLS fixtures with two selected projects, duplicate task IDs, full workflow, correct and incorrect TLS/code, expiry, disconnect and scoped 404."
+      ],
+      "expected": "Read only, exact project and workflow scope, no replay or leaked credentials; independent task, source and Git state unchanged.",
+      "evidence": [
+        "Actual CLI-backed transport receipt, independent fixture invariants, no emulator or visual PASS."
+      ],
+      "driver": "mobile/scripts/native_transport_checks.py",
+      "command": "python mobile/scripts/native_transport_checks.py android",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ios-transport-policy",
+      "kind": "security",
+      "surface": "Swift Foundation native transport",
+      "requirements": [
+        "AC-1",
+        "ios-transport",
+        "host-contract",
+        "ios-origin",
+        "ios-origin-test",
+        "ios-journey",
+        "shared-tls-fixture"
+      ],
+      "entry": "Production Swift transport policy",
+      "steps": [
+        "Compile origin and actual transport sources; verify cookie, observer scope and read-only command constraints."
+      ],
+      "expected": "No unscoped account/ID or mutation command accepted.",
+      "evidence": [
+        "Swift compiler result and policy assertions; no SwiftUI or simulator claim."
+      ],
+      "driver": "mobile/scripts/native_transport_checks.py",
+      "command": "python mobile/scripts/native_transport_checks.py ios-policy",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ios-linux-live-transport",
+      "kind": "security",
+      "surface": "Swift Foundation Linux TLS",
+      "requirements": [
+        "AC-1",
+        "ios-transport",
+        "host-contract",
+        "ios-origin",
+        "ios-origin-test",
+        "ios-journey",
+        "shared-tls-fixture"
+      ],
+      "entry": "Actual Foundation native transport against scoped TLS fixture",
+      "steps": [
+        "Use disposable CA in isolated namespace, real AOK CLI review and blocked tasks, exact scope, certificate negatives, expiry and disconnect."
+      ],
+      "expected": "Actual selected tasks and verification scope; no auto pairing replay, unchanged system trust and fixture state.",
+      "evidence": [
+        "Actual TLS receipt; Linux Foundation, not installed iOS or native visual."
+      ],
+      "driver": "mobile/scripts/native_transport_checks.py",
+      "command": "python mobile/scripts/native_transport_checks.py ios-linux-live",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "android-native",
+      "kind": "normal",
+      "surface": "Android emulator",
+      "requirements": [
+        "AC-1",
+        "android-source",
+        "android-transport",
+        "android-models",
+        "android-origin",
+        "android-fixture",
+        "shared-tls-fixture"
+      ],
+      "entry": "Android Companion APK",
+      "steps": [
+        "Install actual Kotlin APK, reject untrusted/incorrect TLS, pair, inspect native attention/project, workflow and evidence, disconnect/restart and uninstall."
+      ],
+      "expected": "Actual native UI, project/workflow identity, no remote action, state and source invariant; no physical-device claim.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "mobile/scripts/android-e2e.py",
+      "command": "python mobile/scripts/android-e2e.py",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ios-native",
+      "kind": "normal",
+      "surface": "iOS Simulator",
+      "requirements": [
+        "AC-1",
+        "ios-source",
+        "ios-transport",
+        "ios-ui-test",
+        "ios-origin",
+        "shared-tls-fixture"
+      ],
+      "entry": "iOS Companion",
+      "steps": [
+        "Build and run installed SwiftUI XCTest: reject origin/certificate mismatch, pair, review and scope-blocked evidence for duplicate task IDs, disconnect and one-use refusal."
+      ],
+      "expected": "Actual installed simulator UI and state invariants; no physical-device claim.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "mobile/scripts/ios-e2e.py",
+      "command": "python mobile/scripts/ios-e2e.py",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "store-release",
+      "kind": "security",
+      "surface": "Signed mobile APK/IPA",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Production install",
+      "steps": [
+        "Sign with actual publisher; install physical Android/iOS and verify trust and recovery."
+      ],
+      "expected": "No debug certificate or signing bypass; verified production install.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "No release signing identity, iOS distribution provisioning or physical devices.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "native-visual",
+      "kind": "alternative",
+      "surface": "Installed native Android/iOS UI",
+      "requirements": [
+        "AC-1",
+        "android-source",
+        "ios-source"
+      ],
+      "entry": "Independent visual review of installed app captures",
+      "steps": [
+        "Review actual native attention, scope-blocked evidence, long title, connection loss, navigation, accessibility and light/dark; do not use responsive Web proxy."
+      ],
+      "expected": "Reviewer verifies native product hierarchy and observed user journeys; owner visual acceptance separate.",
+      "evidence": [
+        "Fresh exact-build native screenshots and independent reviewer findings."
+      ],
+      "blocked_reason": "No current installed native emulator/simulator screenshots; Foundation/JVM, source audit and old WebView evidence do not qualify.",
+      "status": "BLOCKED"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "independent_final_database_read": {
+    "preserved_original": {
+      "integrity": "ok",
+      "states": [
+        {
+          "task_id": "T0001",
+          "state": "DONE",
+          "effect": null
+        },
+        {
+          "task_id": "T0002",
+          "state": "APPROVED",
+          "effect": null
+        },
+        {
+          "task_id": "T0003",
+          "state": "PAUSED",
+          "effect": "UNKNOWN"
+        },
+        {
+          "task_id": "T0004",
+          "state": "READY",
+          "effect": null
+        }
+      ],
+      "events": 27,
+      "attempts": 3
+    },
+    "forward_recovery_clone": {
+      "integrity": "ok",
+      "states": [
+        {
+          "task_id": "T0001",
+          "state": "DONE",
+          "effect": null
+        },
+        {
+          "task_id": "T0002",
+          "state": "APPROVED",
+          "effect": null
+        },
+        {
+          "task_id": "T0003",
+          "state": "PAUSED",
+          "effect": "COMMITTED"
+        },
+        {
+          "task_id": "T0004",
+          "state": "READY",
+          "effect": null
+        }
+      ],
+      "events": 28,
+      "attempts": 3
+    }
+  },
+  "external_ledger": {
+    "requests": 1,
+    "applied": 1
+  },
+  "accounts_db_unchanged_during_upgrade": true,
+  "14_evidence_files_unchanged_during_upgrade": true,
+  "tested_driver_sha256": "ef2205acd40950a0b1d39b5e37020bb6eac1c0e330a03ff7e770d6cf89a24e00",
+  "receipt_sha256": "1bd1e06f32bd7162517531c4c3ab1fb2d30945555f031eec94b5a56604b07d22"
+}

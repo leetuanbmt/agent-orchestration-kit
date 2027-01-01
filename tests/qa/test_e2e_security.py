@@ -148,20 +148,27 @@ def test_init_denies_human_only_commands(sandbox: Sandbox) -> None:
 # @pt.id QA-E2E-086-verification-sandbox
 # @pt.item Verification commands are confined to the project
 # @pt.condition a task whose verification command (an allowlisted interpreter) writes a file in $HOME, outside the worktree
-# @pt.expected under the default verify_sandbox auto (Landlock) the write is refused, the check fails with Permission denied and the task goes to REWORK
+# @pt.expected under verify_sandbox auto the write is denied by confinement, or the check is refused without executing if confinement is unavailable; task remains REWORK
 # @pt.target bridge.review.run_verification (audit finding SEC-01)
 # @pt.method e2e
 # @pt.legacy none
 def test_verification_cannot_write_outside(sandbox: Sandbox) -> None:
-    if "unavailable" in sandbox.cli("health").json["verify_sandbox"]:
-        pytest.skip("no Landlock on this kernel: verify_sandbox auto runs checks unconfined")
+    # The security gate must exercise auto even if a separate functional
+    # fixture explicitly opts out. Unsupported hosts must refuse execution,
+    # not skip the fail-closed assertion or run the check unconfined.
+    sandbox.config(verify_sandbox="auto")
+    unavailable = "unavailable" in sandbox.cli("health").json["verify_sandbox"]
     target = sandbox.home / "written-by-a-check"
     task = sandbox.create(verification_commands=[
         f"python3 -c \"open('{target}', 'w').write('x')\""])
     out = sandbox.ok("execute", task)
     assert not target.exists(), "a verification command wrote outside the worktree"
     check = sandbox.ok("result", task)["attempts"][-1]["verification"]["checks"][0]
-    assert out["state"] == "REWORK" and any(text in check["output_tail"] for text in ("Permission denied", "Operation not permitted")), check
+    assert out["state"] == "REWORK" and not check["passed"], check
+    if unavailable:
+        assert "requested confinement is unavailable; the check was not run" in check["error"], check
+    else:
+        assert any(text in check["output_tail"] for text in ("Permission denied", "Operation not permitted")), check
 
 
 # @pt.id QA-E2E-087-claude-credential-reads

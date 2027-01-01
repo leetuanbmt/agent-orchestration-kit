@@ -28,9 +28,6 @@ if [[ ! -f "$json_jar" ]]; then
 fi
 verify "$json_jar"
 export AOK_ANDROID_JSON_TEST_JAR="$json_jar"
-export AOK_ANDROID_TRANSPORT_JAR="$tmp/transport.jar"
-"$KOTLINC" src/main/kotlin/dev/aok/companion/{Origin,CompanionClient,ObserverModels}.kt \
-  tests/kotlin/dev/aok/companion/TransportJourney.kt -classpath "$json_jar" -include-runtime \
-  -jvm-target 1.8 -d "$AOK_ANDROID_TRANSPORT_JAR"
+export KOTLIN_HOME
 cd "$root"
-"$(dirname "$AOK")/python" mobile/scripts/android-native-transport-e2e.py
+"$(dirname "$AOK")/python" mobile/scripts/native_transport_checks.py android

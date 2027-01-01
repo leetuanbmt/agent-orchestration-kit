@@ -1,0 +1,51 @@
+diff --git a/tests/integration/test_evidence_window.py b/tests/integration/test_evidence_window.py
+index 85d9d39..373cacc 100644
+--- a/tests/integration/test_evidence_window.py
++++ b/tests/integration/test_evidence_window.py
+@@ -29,0 +30 @@ workflow:
++  verify_sandbox: none
+diff --git a/tests/integration/test_interruptions.py b/tests/integration/test_interruptions.py
+index bd11962..51fb34c 100644
+--- a/tests/integration/test_interruptions.py
++++ b/tests/integration/test_interruptions.py
+@@ -24 +24 @@ def _cli_runner(repo: Path, fake_codex: Path, *args: str) -> subprocess.Popen:
+-    write_runtime_settings(repo, lock_dir=str(fake_codex.parent / "locks"))
++    write_runtime_settings(repo, lock_dir=str(fake_codex.parent / "locks"), verify_sandbox="none")
+diff --git a/tests/integration/test_master_contract.py b/tests/integration/test_master_contract.py
+index e70f25a..ceba49f 100644
+--- a/tests/integration/test_master_contract.py
++++ b/tests/integration/test_master_contract.py
+@@ -24 +24 @@ roles: {executor: codex}
+-workflow: {stages: [execute, test]}
++workflow: {stages: [execute, test], verify_sandbox: none}
+diff --git a/tests/integration/test_recover_verification.py b/tests/integration/test_recover_verification.py
+index ecd23fa..04b118b 100644
+--- a/tests/integration/test_recover_verification.py
++++ b/tests/integration/test_recover_verification.py
+@@ -38 +38 @@ def test_recover_kills_orphaned_verification(repo, fake_codex, tmp_path, monkeyp
+-    b = Bridge(repo, BridgeConfig(retry_backoff_s=0, lock_dir=locks))
++    b = Bridge(repo, BridgeConfig(retry_backoff_s=0, lock_dir=locks, verify_sandbox="none"))
+@@ -42 +42 @@ def test_recover_kills_orphaned_verification(repo, fake_codex, tmp_path, monkeyp
+-        f"b = Bridge(sys.argv[1], BridgeConfig(retry_backoff_s=0, lock_dir={locks!r})); "
++        f"b = Bridge(sys.argv[1], BridgeConfig(retry_backoff_s=0, lock_dir={locks!r}, verify_sandbox='none')); "
+@@ -54 +54 @@ def test_recover_kills_orphaned_verification(repo, fake_codex, tmp_path, monkeyp
+-    fresh = Bridge(repo, BridgeConfig(retry_backoff_s=0, lock_dir=locks))
++    fresh = Bridge(repo, BridgeConfig(retry_backoff_s=0, lock_dir=locks, verify_sandbox="none"))
+diff --git a/tests/integration/test_review_record.py b/tests/integration/test_review_record.py
+index 27d3344..247ca24 100644
+--- a/tests/integration/test_review_record.py
++++ b/tests/integration/test_review_record.py
+@@ -17 +17 @@ def ready(repo, fake_codex, monkeypatch, **options):
+-    bridge = Bridge(repo, BridgeConfig(retry_backoff_s=0,
++    bridge = Bridge(repo, BridgeConfig(retry_backoff_s=0, verify_sandbox="none",
+diff --git a/tests/integration/test_sdk.py b/tests/integration/test_sdk.py
+index c53bcfb..681bec6 100644
+--- a/tests/integration/test_sdk.py
++++ b/tests/integration/test_sdk.py
+@@ -7 +7 @@ from bridge.sdk import BridgeClient, ReviewDecision, State, TaskSpec
+-from tests.conftest import run, spec
++from tests.conftest import run, spec, write_runtime_settings
+@@ -10,0 +11 @@ def test_sdk_execute_and_review(repo, fake_codex, monkeypatch):
++    write_runtime_settings(repo, verify_sandbox="none")
+@@ -36,0 +38 @@ def test_sdk_requires_human_for_high_risk(repo, fake_codex, monkeypatch):
++    write_runtime_settings(repo, verify_sandbox="none")

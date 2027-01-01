@@ -7,7 +7,9 @@ on:
       - 'mobile/**'
       - 'bridge/companion.py'
       - 'bridge/webui.py'
-      - 'bridge/static/**'
+      # Native clients consume the companion API, not the Web dashboard CSS/JS.
+      - 'bridge/progress.py'
+      - 'bridge/static/pair.html'
       - '.github/workflows/mobile-native.yml'
 
 permissions:
@@ -131,11 +133,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
       - name: iOS HTTPS origin and native transport policy
-        run: |
-          swiftc mobile/ios/AOKCompanion/Origin.swift mobile/ios/tests/main.swift -o "$RUNNER_TEMP/aok-origin-test"
-          "$RUNNER_TEMP/aok-origin-test"
-          swiftc -swift-version 5 mobile/ios/AOKCompanion/Origin.swift mobile/ios/AOKCompanion/CompanionClient.swift mobile/ios/tests/TransportTests.swift -o "$RUNNER_TEMP/aok-native-transport-test"
-          "$RUNNER_TEMP/aok-native-transport-test"
+        run: uv run --frozen python mobile/scripts/native_transport_checks.py ios-policy
       - name: Native simulator build and installed XCTest journey
         shell: bash
         run: |

@@ -44,6 +44,8 @@ Release trusts the OS system CA store only. Debug builds optionally trust a devi
 Open `mobile/ios/AOKCompanion.xcodeproj` in Xcode on macOS. The app uses a native SwiftUI interface hosted by UIKit, an ephemeral URLSession with an explicit memory-only session cookie, same-origin requests, redirect refusal, and OS-default App Transport Security. Minimum target iOS 15, phone/tablet. For simulator:
 
 ```sh
+# Native Foundation policy; does not require a simulator
+python mobile/scripts/native_transport_checks.py ios-policy
 mobile/scripts/build-ios.sh
 xcrun simctl install booted mobile/ios/build/Build/Products/Debug-iphonesimulator/AOKCompanion.app
 xcrun simctl launch booted dev.aok.companion

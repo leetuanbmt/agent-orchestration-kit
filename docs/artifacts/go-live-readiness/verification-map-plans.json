@@ -1,0 +1,80 @@
+[
+  {
+    "feature": "artifact-layout",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "business-proof",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 1
+  },
+  {
+    "feature": "desktop",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 1
+  },
+  {
+    "feature": "operator-web",
+    "result": "PLAN_ONLY",
+    "cases": 10,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "terminal-workspace",
+    "result": "PLAN_ONLY",
+    "cases": 5,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "external-effect",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "installation",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "lead-review",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "provider-management",
+    "result": "PLAN_ONLY",
+    "cases": 3,
+    "blocked_cases": 1
+  },
+  {
+    "feature": "investigation-context",
+    "result": "PLAN_ONLY",
+    "cases": 10,
+    "blocked_cases": 0
+  },
+  {
+    "feature": "companion-observer",
+    "result": "PLAN_ONLY",
+    "cases": 5,
+    "blocked_cases": 1
+  },
+  {
+    "feature": "native-distribution",
+    "result": "PLAN_ONLY",
+    "cases": 5,
+    "blocked_cases": 2
+  },
+  {
+    "feature": "mobile-companion",
+    "result": "PLAN_ONLY",
+    "cases": 7,
+    "blocked_cases": 2
+  }
+]

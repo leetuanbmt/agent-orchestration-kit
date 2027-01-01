@@ -1,0 +1,34 @@
+{
+  "host": "Linux",
+  "previous_ref": "abdf62ee9ae896428cd1335c4b23f1c15b6bc990",
+  "candidate": "5aec19c9164706a0a86db7f53465e19f896c6de0",
+  "working_tree_dirty": false,
+  "checks": {
+    "wheel_build_both": "PASS",
+    "previous_wheel_install_init": "PASS",
+    "aok_only_entrypoint_mcp_migration": "PASS",
+    "candidate_wheel_idempotent_init": "PASS",
+    "wheel_upgrade_idempotent_init": "PASS",
+    "runtime_inventory_no_login": "PASS",
+    "unselected_integration_export_refusal": "PASS",
+    "installed_integration_export": "PASS",
+    "cli_mcp_sdk_surface": "PASS",
+    "loopback_http_observer": "PASS",
+    "uninstall_preserves_owner_files": "PASS"
+  },
+  "native_provider_execution": "NOT_RUN",
+  "capabilities": {
+    "project_setup": "AVAILABLE",
+    "local_dashboard": "AVAILABLE",
+    "mcp_stdio": "AVAILABLE",
+    "cli": "AVAILABLE",
+    "python_sdk": "AVAILABLE",
+    "skills_and_plugin_exports": "AVAILABLE",
+    "execution": "BLOCKED_DEFAULT_VERIFICATION",
+    "verification_auto": "BLOCKED",
+    "verification_strict": "BLOCKED",
+    "agent_recovery": "AVAILABLE",
+    "remote_browser_execution": "LOCAL_HOST_REQUIRED",
+    "private_https_companion": "REQUIRES_TRUSTED_TLS_READ_ONLY"
+  }
+}

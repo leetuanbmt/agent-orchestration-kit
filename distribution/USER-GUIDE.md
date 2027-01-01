@@ -49,3 +49,18 @@ not a directory wipe. Remove an obsolete PATH entry yourself if you added it.
 Project setup, user-owned settings, task history and official provider accounts
 are retained. To remove project-specific AOK files use `aok uninstall` inside
 the project before removing the last runtime.
+
+### State-preserving fallback
+
+Keeping old binaries beside new ones does not prove that an old binary can
+safely open shared state after new tasks, schema migrations or external effects.
+Before an update, quiesce every writer and preserve a coherent SQLite backup
+(using SQLite's backup API, not a blind copy of a live WAL database), the
+associated evidence, project settings and exact checkout identity. Keep the
+post-update state intact. Rehearse any fallback on a disposable clone with the
+actual old and new builds; check history, human approval holds and unresolved
+external-effect latches before permitting a version switch. If compatibility
+cannot be established, refuse downgrade and use forward recovery with the
+new ledger. Never restore an older snapshot that silently hides new events or
+retry an UNKNOWN/COMMITTED effect. `aok storage rollback` handles a particular
+storage migration; it is not a general application-version rollback.

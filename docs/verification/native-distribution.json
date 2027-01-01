@@ -5,6 +5,10 @@
     {
       "id": "AC-1",
       "path": "distribution/USER-GUIDE.md"
+    },
+    {
+      "id": "stateful-release-QC",
+      "path": "docs/artifacts/go-live-readiness/stateful-upgrade/README.md"
     }
   ],
   "preconditions": [
@@ -46,6 +50,25 @@
       ],
       "driver": "distribution/smoke.py",
       "command": "python distribution/smoke.py --artifacts /tmp/aok-desktop-map-build --work /tmp/aok-desktop-map-smoke --evidence /tmp/aok-desktop-map-evidence.json"
+    },
+    {
+      "id": "stateful-wheel-recovery",
+      "kind": "recovery",
+      "surface": "Local POSIX two-wheel state compatibility",
+      "requirements": [
+        "AC-1",
+        "stateful-release-QC"
+      ],
+      "entry": "Installed predecessor/candidate wheels with shared synthetic state",
+      "steps": [
+        "Quiesce isolated writers; save coherent state, evidence and settings; seed DONE/human hold/unresolved external effect; candidate appends one controlled event; fallback in clone; forward recovery without replay."
+      ],
+      "expected": "Exact state/evidence retained, unsafe replay and tampered approval refused, original snapshot untouched; wheel compatibility for pinned pair only.",
+      "evidence": [
+        "Actual separate wheel receipts, independent SQLite integrity and event counts, durable effect ledger. No signed/native installer rollback claim."
+      ],
+      "driver": "scripts/stateful_upgrade_smoke.py",
+      "command": "python scripts/stateful_upgrade_smoke.py --repo . --previous-ref abdf62ee9ae896428cd1335c4b23f1c15b6bc990 --candidate-ref HEAD --work /tmp/aok-stateful-map-work --evidence /tmp/aok-stateful-map-receipt.json --offline"
     },
     {
       "id": "signed-release-update",
