@@ -7,8 +7,10 @@
   entry unreadable (probed with `codex sandbox` on Codex 0.169, macOS and Linux bwrap).
 - **Claude CLI** uses `--strict-mcp-config` (no MCP servers), `--setting-sources ""`
   (no user/project settings) and `--permission-mode dontAsk`. Read/Glob/Grep and scoped
-  Edit/Write keep their existing permission rules, including credential read denies and
-  protected write denies. A probe showed unscoped Write reaching files outside the worktree,
+  file-editing tools obey canonical path-scoped `Edit(...)` rules, including the
+  Write tool; `Write(path)` never matches file permission checks in current Claude Code.
+  Credential read and protected write denies remain. Upgrade removes obsolete AOK-owned
+  rules without rewriting owner settings. A probe showed unscoped Write reaching files outside the worktree,
   while scoped rules refused those writes. Every rule names the absolute project root
   (`//<root>/src/**`): Claude resolves `./` rules against the Bash cwd, which a `cd` moves, so
   `./` rules refused in-scope writes and let deny rules miss after a `cd` (probed on 2.1.322).

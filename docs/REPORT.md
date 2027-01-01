@@ -1,5 +1,7 @@
 # Build report: agent-orchestration-kit
 
+> Historical build report (legacy bridge naming). Current capabilities, commands and release verification: [README](../README.md) and [current release QC](qa/current-release-qc.md). The original delivery evidence below is not a current PASS.
+
 Status at delivery: all automated checks green (see *Verification*), real Codex runs end to end
 through the bridge, including two accounts in parallel.
 
@@ -182,7 +184,7 @@ wrote only its own plan artifact outside the worktree. Isolating opencode by XDG
   refused the other two. Every project rule is therefore anchored at the absolute root. The same
   probe found that the Write tool obeys only `Edit(...)` rules: `Edit(./src/**)` alone allowed it,
   `Write(./src/**)` alone did not, and a `Write(./src/a.txt)` deny did not stop it while an
-  `Edit(./src/a.txt)` deny did. The adapter emits both, so its Edit denies are the ones that hold. Read tools still read anything the
+  `Edit(./src/a.txt)` deny did. The adapter now emits only the canonical Edit rules for both Edit and Write tools. Read tools still read anything the
   user can subject to credential denies. With `allow_bash`, Bash and its children now run in
   Claude Code’s OS sandbox: credential reads denied, writes only to the working directory and
   `$TMPDIR`, no network, no unsandboxed retries, and failure if the sandbox is unavailable.

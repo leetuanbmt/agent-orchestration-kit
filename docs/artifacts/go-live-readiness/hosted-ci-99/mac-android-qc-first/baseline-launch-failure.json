@@ -1,0 +1,50 @@
+{
+  "selector": "AOK Companion",
+  "polls": 19,
+  "last_hierarchy_error": "clear: RuntimeError",
+  "visible_nodes": [
+    {
+      "package": "com.google.android.apps.nexuslauncher",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "com.google.android.apps.nexuslauncher",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "com.google.android.apps.nexuslauncher",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "android:id/content",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "com.google.android.apps.nexuslauncher",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "com.google.android.apps.nexuslauncher",
+      "class": "android.widget.ProgressBar",
+      "resource-id": "",
+      "bounds": "[468,1128][609,1269]",
+      "enabled": "true",
+      "password": "false"
+    }
+  ],
+  "resumed_activity": [
+    "com.google.android.apps.nexuslauncher/.NexusLauncherActivity"
+  ]
+}

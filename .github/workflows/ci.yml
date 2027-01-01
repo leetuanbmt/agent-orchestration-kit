@@ -90,8 +90,14 @@ jobs:
         run: |
           uv sync --locked
           npm install --global playwright@1.63.0 axe-core@4.10.3
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/aok-playwright"
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
           npx --yes playwright@1.63.0 install --with-deps chromium
           command -v certutil >/dev/null || (sudo apt-get update && sudo apt-get install -y libnss3-tools)
+      - name: Preflight Chromium with isolated TLS HOME
+        run: |
+          export NODE_PATH="$(npm root --global)"
+          uv run --frozen python scripts/companion_dogfood.py --preflight
       - name: Test suite with the end-to-end tests (real CLI, MCP server, dashboard in Chromium)
         run: |
           export NODE_PATH="$(npm root --global)"

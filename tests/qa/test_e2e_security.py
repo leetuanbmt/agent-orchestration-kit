@@ -123,7 +123,8 @@ workflow: {stages: [execute, test]}
     allowed = argv[argv.index("--allowedTools") + 1]
     assert f"Edit({root}/src/**)" in allowed and "Bash" not in allowed, allowed
     denied = argv[argv.index("--disallowedTools") + 1]
-    assert "Read(~/.codex/auth.json)" in denied and f"Write({root}/.env)" in denied, denied
+    assert "Read(~/.codex/auth.json)" in denied and f"Edit({root}/.env)" in denied, denied
+    assert "Write(" not in allowed and "Write(" not in denied
     assert "danger" not in joined
 
 

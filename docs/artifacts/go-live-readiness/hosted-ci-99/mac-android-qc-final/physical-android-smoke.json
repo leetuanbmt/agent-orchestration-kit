@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "physical_only": true,
+  "system_ca_changed": false,
+  "existing_apps_updated": false,
+  "pairing_attempted": false,
+  "lan_exposed": false,
+  "checks": [
+    "authorized physical non-QEMU device; target package absent",
+    "fresh normal signed debug APK installed; no replace",
+    "am start -W Status ok",
+    "native AOK Host HTTPS input resource-id observed"
+  ],
+  "api": "33",
+  "abi": "arm64-v8a",
+  "apk_sha256": "8eae92c6ab7effc432f840ec018fb6dd9d3c2ba519d4f9bf8f92bb71c698cc42",
+  "application_left_installed": true
+}

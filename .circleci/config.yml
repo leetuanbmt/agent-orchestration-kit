@@ -126,7 +126,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             uv cache prune --ci
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py tests/unit/test_provider_cli.py tests/integration/test_fde_lead.py::test_stacked_branch_review_exact_range_and_no_mutation tests/integration/test_fde_lead.py::test_branch_review_preserves_repository_crlf_whitespace_policy tests/integration/test_fde_lead.py::test_branch_review_planted_whitespace_and_protected_change tests/integration/test_fde_lead.py::test_branch_review_no_changes_invalid_and_divergence tests/integration/test_fde_lead.py::test_branch_review_default_protected_paths_cannot_be_removed --junitxml=../aok-test-results/windows.xml
+            uv run --frozen pytest -q tests/platform/test_runtime_capability.py tests/integration/test_platform_installer.py tests/unit/test_process_identity.py tests/integration/test_integration_exports.py tests/unit/test_runtime_trust.py tests/unit/test_provider_cli.py tests/integration/test_operator_entrypoints.py "tests/integration/test_desktop.py::test_real_server_session_authority_and_close[windows-False-False]" tests/integration/test_fde_lead.py::test_stacked_branch_review_exact_range_and_no_mutation tests/integration/test_fde_lead.py::test_branch_review_preserves_repository_crlf_whitespace_policy tests/integration/test_fde_lead.py::test_branch_review_planted_whitespace_and_protected_change tests/integration/test_fde_lead.py::test_branch_review_no_changes_invalid_and_divergence tests/integration/test_fde_lead.py::test_branch_review_default_protected_paths_cannot_be_removed --junitxml=../aok-test-results/windows.xml
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           no_output_timeout: 15m
       - store_test_results:
@@ -178,11 +178,22 @@ jobs:
       - unix-browser:
           linux-deps: true
       - run:
+          name: Preflight Chromium with isolated TLS HOME
+          command: |
+            command -v certutil >/dev/null || (sudo apt-get update && sudo apt-get install -y libnss3-tools)
+            uv run --frozen python scripts/companion_dogfood.py --preflight
+      - run:
           name: All Chromium browser and visual QA cases
           command: timeout 30m scripts/check.sh --e2e tests/qa/test_e2e_web.py --junitxml=../aok-test-results/browser.xml
           no_output_timeout: 15m
       - store_test_results:
           path: ../aok-test-results
+      - run:
+          name: Actual HTTPS companion browser dogfood
+          command: uv run --frozen python scripts/companion_dogfood.py --output ../aok-companion-evidence
+          no_output_timeout: 15m
+      - store_artifacts:
+          path: ../aok-companion-evidence
 
 workflows:
   aok-pr-pilot:

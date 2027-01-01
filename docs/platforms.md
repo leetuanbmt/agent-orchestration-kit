@@ -20,7 +20,10 @@ Go workload is a research artifact, not a production dependency.
 
 A capability is a preflight or implementation description, not a claim of verification across every
 provider/host. See [architecture audit](artifacts/platform-capability.md) and
-[implementation evidence](artifacts/platform-implementation.md).
+[implementation evidence](artifacts/platform-implementation.md). Current exact-snapshot status:
+[release capability matrix](artifacts/go-live-readiness/README.md). The published PR #99 CI
+verified macOS/Linux core, Windows observer and three native QC distributions; neither public
+signing nor current Android full installed E2E is verified.
 
 ## 1. Install
 
@@ -34,6 +37,9 @@ aok doctor
 ```
 
 For development, `uv sync --locked` in the kit checkout and `uv run aok ...`.
+For local E2E, use a disposable checkout under the repository's ignored `.workspace/`; keep
+implementation/commits and test execution separate when using a local QC-only machine.
+See [local E2E runbook](qa/local-e2e.md).
 For a built wheel, `uv tool install /path/to/agent_orchestration_kit-0.1.0-py3-none-any.whl`.
 Only install official provider CLIs you intend to use; authenticate using the provider's own
 supported login flow on the execution host. The kit never needs a key pasted into project config.
@@ -98,7 +104,8 @@ kernel, network topology, provider CLIs and user authentication.
 Finish or stop active runs first. Install a reviewed newer wheel/ref, e.g.
 `uv tool install --force "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@<new-audited-ref>"`.
 Then run `aok init` in the project to refresh unchanged managed assets; user-owned edits
-are preserved or reported as conflicts. Do not use `--force` to overwrite an unreviewed conflict.
+are preserved or reported as conflicts. This also removes obsolete AOK-owned Claude
+`Write(path)` permission rules while retaining canonical `Edit(path)` and owner rules. Do not use `--force` to overwrite an unreviewed conflict.
 Interrupted managed-file installation uses a journal and verifies bytes before restoring or finishing;
 an independent edit blocks automatic recovery instead of being overwritten. POSIX backups are
 restricted to owner permissions; native Windows ACL isolation is not certified.
@@ -146,4 +153,6 @@ project's tasks, evidence and checkout metadata are visible to the paired owner;
 raw attempt logs and account inventory are unavailable. No execution, account
 mutation, terminal access, remote human approval, or multi-tenant/team authority.
 Native Windows stays observer-only. This private single-device viewer is not the
-public hosted service or a cloud runtime.
+public hosted service or a cloud runtime. Current Android/iOS native E2E uses localhost,
+ADB reverse or simulator TLS. Real private Wi-Fi phone onboarding and iOS Local Network
+permission Allow/Deny/recovery remain [separate release gates](artifacts/go-live-readiness/hosted-ci-99/mobile-private-lan-gate.md).

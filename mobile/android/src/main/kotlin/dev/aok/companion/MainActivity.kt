@@ -496,6 +496,9 @@ class MainActivity : Activity() {
         detailScroll = null
         hostField = null
         codeField = null
+        // Install the decor before asking PhoneWindow for its insets controller.
+        val root = base()
+        setContentView(root)
         if (Build.VERSION.SDK_INT >= 30) {
             val icons = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
@@ -504,8 +507,6 @@ class MainActivity : Activity() {
             window.decorView.systemUiVisibility = if (dark) 0 else
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         }
-        val root = base()
-        setContentView(root)
         if (phase != Phase.OBSERVER) {
             renderPairing(root)
         } else {
@@ -529,7 +530,7 @@ class MainActivity : Activity() {
             space(wrap, 8)
             add(wrap, "Use the HTTPS origin printed by Companion on your execution host. The certificate is verified before you enter a code.", 15f, muted)
             space(wrap, 16)
-            val host = input("https://host.example:8766", "Host HTTPS origin")
+            val host = input("https://host.example:8766", "Host HTTPS origin").apply { id = R.id.host_origin }
             host.setText(originText)
             host.isEnabled = phase == Phase.HOST
             hostField = host
@@ -553,7 +554,7 @@ class MainActivity : Activity() {
             add(wrap, originText, 14f, muted)
             add(wrap, "Enter the one-time pairing code exactly as shown on the host. Codes expire after ten minutes.", 15f, muted)
             space(wrap, 16)
-            val code = input("One-time code", "Pairing code", true)
+            val code = input("One-time code", "Pairing code", true).apply { id = R.id.pairing_code }
             codeField = code
             code.isEnabled = phase == Phase.CODE
             wrap.addView(code, LinearLayout.LayoutParams(-1, -2))

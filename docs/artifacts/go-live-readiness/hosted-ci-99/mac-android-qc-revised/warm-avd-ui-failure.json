@@ -1,0 +1,162 @@
+{
+  "selector": "Companion \u00b7 selected projects \u00b7 view only",
+  "polls": 23,
+  "last_hierarchy_error": null,
+  "visible_nodes": [
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "android:id/content",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "",
+      "bounds": "[0,0][1080,2400]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.ScrollView",
+      "resource-id": "",
+      "bounds": "[0,128][1080,2337]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "",
+      "bounds": "[0,128][1080,1331]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.view.View",
+      "resource-id": "",
+      "bounds": "[63,191][1017,254]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.TextView",
+      "resource-id": "",
+      "bounds": "[63,254][1017,349]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.TextView",
+      "resource-id": "",
+      "bounds": "[63,349][1017,402]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.view.View",
+      "resource-id": "",
+      "bounds": "[63,402][1017,491]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.TextView",
+      "resource-id": "",
+      "bounds": "[63,491][1017,565]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.view.View",
+      "resource-id": "",
+      "bounds": "[63,565][1017,586]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.TextView",
+      "resource-id": "",
+      "bounds": "[63,586][1017,635]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.TextView",
+      "resource-id": "",
+      "bounds": "[63,635][1017,740]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.view.View",
+      "resource-id": "",
+      "bounds": "[63,740][1017,782]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.EditText",
+      "resource-id": "dev.aok.companion:id/pairing_code",
+      "bounds": "[63,782][1017,919]",
+      "enabled": "true",
+      "password": "true"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.TextView",
+      "resource-id": "",
+      "bounds": "[63,919][1017,1016]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.Button",
+      "resource-id": "",
+      "bounds": "[63,1016][1017,1142]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "dev.aok.companion",
+      "class": "android.widget.Button",
+      "resource-id": "",
+      "bounds": "[63,1142][1017,1268]",
+      "enabled": "true",
+      "password": "false"
+    }
+  ],
+  "resumed_activity": [
+    "dev.aok.companion/.MainActivity"
+  ]
+}

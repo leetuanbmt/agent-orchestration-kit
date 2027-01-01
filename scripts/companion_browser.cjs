@@ -6,6 +6,10 @@ const assert = require('node:assert/strict');
   const cfg = JSON.parse(fs.readFileSync(0, 'utf8'));
   const browser = await chromium.launch(cfg.chrome ? {executablePath: cfg.chrome} : {});
   try {
+    if (cfg.preflight) {
+      console.log(JSON.stringify({result:'BROWSER_LAUNCH_VERIFIED',browser:browser.version()}));
+      return;
+    }
     const context = await browser.newContext({viewport:{width:1280,height:900}, locale:'en-US'});
     const page = await context.newPage();
     const errors = [];

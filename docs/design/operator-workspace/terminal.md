@@ -35,3 +35,9 @@ for earlier tasks. Use `aok list --state STATE --limit N` or an exact task ID fo
 No status is presented as a proof of correct behavior; the independent recorded checks and
 review are separate. For a complete evidence payload (patch, all attempts, commands and hashes),
 use `aok result ID --json`. A REVIEW with a running reviewer does not advertise competing review.
+
+## Current runtime evidence
+
+[Fresh Textual and CLI captures](../../artifacts/documentation-backfill/README.md) use the actual
+candidate and disposable scripted fixtures. F1/F2/F3 preserve task identity across resizing;
+recorded account routing is not live provider authentication. No owner visual approval is inferred.

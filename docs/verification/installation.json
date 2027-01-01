@@ -9,6 +9,14 @@
     {
       "id": "driver-wrapper",
       "path": "scripts/verify_project_checks.py"
+    },
+    {
+      "id": "claude-permission-template",
+      "path": "templates/claude-settings.json"
+    },
+    {
+      "id": "claude-permission-adapter",
+      "path": "bridge/executor.py"
     }
   ],
   "preconditions": [
@@ -68,6 +76,26 @@
       ],
       "driver": "tests/integration/test_platform_installer.py",
       "command": "python scripts/verify_project_checks.py tests/integration/test_platform_installer.py::test_init_refuses_both_config_sources_without_writes"
+    },
+    {
+      "id": "claude-permission-upgrade",
+      "kind": "security",
+      "surface": "Claude workspace settings and adapter flags",
+      "requirements": [
+        "AC-1",
+        "claude-permission-template",
+        "claude-permission-adapter"
+      ],
+      "entry": "aok init and scoped Claude executor construction",
+      "steps": [
+        "Fresh managed settings and upgrade historical AOK-owned Write(path) rules. Exercise canonical Edit(path) allow/deny on a disposable scripted agent fixture; preserve user-owned rules."
+      ],
+      "expected": "No AOK-generated inert Write(path) rule; existing canonical deny and exact absolute path scope retained; owner settings and uninstall preserved.",
+      "evidence": [
+        "Actual installer and scripted adapter assertions; native Claude startup and live inference are separate."
+      ],
+      "driver": "tests/integration/test_platform_installer.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_platform_installer.py::test_upgrade_removes_only_aok_owned_inert_claude_write_rules tests/unit/test_claude_sandbox.py::test_canonical_edit_rule_covers_write_with_protected_paths"
     }
   ]
 }

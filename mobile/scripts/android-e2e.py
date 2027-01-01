@@ -27,6 +27,18 @@ AOK = str(Path(os.environ.get("AOK", shutil.which("aok") or "aok")).resolve())
 ADB = ["adb", "-s", SERIAL]
 REPORT = Path(os.environ.get("AOK_MOBILE_EVIDENCE", MOBILE / "android/build/evidence")).resolve()
 REPORT.mkdir(parents=True, exist_ok=True)
+SUBMISSION_OBSERVATIONS = []
+# Map only known, constant native messages to codes. Never retain arbitrary UI text.
+APP_ERROR_CODES = {
+    "Enter the code printed on the host.": "PAIRING_EMPTY",
+    "Pairing code rejected, used or expired. Check it, or restart Companion on the host.": "PAIRING_REJECTED",
+    "Pairing response lost. The code may have been consumed. Restart Companion on the host; no code was resent.": "PAIRING_UNCERTAIN",
+    "Pairing interrupted. Restart Companion on the host before pairing again.": "PAIRING_INTERRUPTED",
+    "Certificate verification failed. Check the HTTPS host and its trusted certificate.": "TLS_REJECTED",
+    "Connection expired or was revoked. Restart Companion on the host and pair again.": "CONNECTION_EXPIRED",
+    "Host unavailable. Check the network and Companion server.": "HOST_UNAVAILABLE",
+    "Host response does not match AOK's read-only Companion contract. Reconnect to a trusted host.": "PROTOCOL_ERROR",
+}
 
 
 
@@ -35,33 +47,83 @@ def adb(*args, timeout=90, secret=False):
     return run([*ADB, *args], timeout=timeout, secret=secret)
 
 
+class HierarchyError(RuntimeError):
+    """Only safe stage/type metadata, never raw device output."""
+
+
 def nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/aok-ui.xml", timeout=20)
-    return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/aok-ui.xml", timeout=10)).iter("node"))
+    # A failed dump can leave the old file intact. Never inspect a stale hierarchy.
+    stage = "clear"
+    try:
+        adb("shell", "rm", "-f", "/sdcard/aok-ui.xml", timeout=10)
+        stage = "dump"
+        adb("shell", "uiautomator", "dump", "/sdcard/aok-ui.xml", timeout=20)
+        stage = "read"
+        data = adb("exec-out", "cat", "/sdcard/aok-ui.xml", timeout=10)
+        stage = "parse"
+        return list(ET.fromstring(data).iter("node"))
+    except (RuntimeError, ET.ParseError, subprocess.TimeoutExpired) as exc:
+        raise HierarchyError(f"{stage}: {type(exc).__name__}") from None
+
+
+def record_ui_failure(description, polls, scanned, last_error):
+    # Fixture-only diagnostics: no text, content-description, tokens, raw hierarchy,
+    # raw logcat or post-credential screenshots. The saved setup frame is pre-input.
+    def safe_attr(value):
+        return value if re.fullmatch(r"[A-Za-z0-9_.$:/\[\],-]{0,160}", value) else ""
+    errors = sorted({APP_ERROR_CODES[n.attrib.get("text", "")] for n in scanned
+                     if n.attrib.get("package") == PACKAGE and n.attrib.get("text", "") in APP_ERROR_CODES})
+    summary = {"selector": description, "polls": polls, "last_hierarchy_error": last_error,
+               "known_app_errors": errors,
+               "pairing_submissions": list(SUBMISSION_OBSERVATIONS),
+               "visible_nodes": [{k: safe_attr(n.attrib.get(k, "")) for k in
+                                  ("package", "class", "resource-id", "bounds", "enabled", "password")}
+                                 for n in scanned[:150]]}
+    try:
+        state = adb("shell", "dumpsys", "activity", "activities", timeout=10).decode(errors="replace")
+        summary["resumed_activity"] = re.findall(
+            r"(?:mResumedActivity|topResumedActivity)[^\n]*?([A-Za-z0-9_.$]+/[A-Za-z0-9_.$]+)", state)[:5]
+    except (RuntimeError, subprocess.TimeoutExpired) as exc:
+        summary["resumed_activity_error"] = type(exc).__name__
+    (REPORT / "android-ui-failure.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
 def find(predicate, description, scroll=False):
     polls = 0
+    scanned = []
+    last_error = None
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         try:
-            matches = [n for n in nodes() if predicate(n.attrib)]
+            scanned = nodes()
+            matches = [n for n in scanned if n.attrib.get("package") == PACKAGE and predicate(n.attrib)]
             for item in matches:
                 bounds = item.attrib.get("bounds", "")
                 if bounds and bounds != "[0,0][0,0]":
                     return item.attrib
-        except (RuntimeError, ET.ParseError, subprocess.TimeoutExpired):
-            pass
+        except HierarchyError as exc:
+            last_error = str(exc)
         polls += 1
         if scroll and polls % 3 == 0:
-            # Real native list scrolling; the accessibility row may be below
-            # the first viewport (e.g. workflow before standalone tasks).
-            sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())
-            if sizes:
-                width, height = map(int, sizes[-1])
-                adb("shell", "input", "swipe", str(width // 2), str(height * 7 // 10),
-                    str(width // 2), str(height * 3 // 10), "350")
+            # Stay inside an actual app ScrollView, not the screen/soft keyboard.
+            # This also handles forms resized by the IME without pressing Back.
+            scrolls = []
+            for item in scanned:
+                a = item.attrib
+                if a.get("package") != PACKAGE or a.get("class") != "android.widget.ScrollView":
+                    continue
+                bounds = re.findall(r"\d+", a.get("bounds", ""))
+                if len(bounds) == 4:
+                    x1, y1, x2, y2 = map(int, bounds)
+                    if x2 > x1 and y2 > y1:
+                        scrolls.append((x1, y1, x2, y2))
+            if scrolls:
+                x1, y1, x2, y2 = max(scrolls, key=lambda b: (b[2]-b[0]) * (b[3]-b[1]))
+                x = str((x1 + x2) // 2)
+                adb("shell", "input", "swipe", x, str(y1 + (y2-y1)*7//10),
+                    x, str(y1 + (y2-y1)*3//10), "350")
         time.sleep(2)
+    record_ui_failure(description, polls, scanned, last_error)
     raise AssertionError(f"UI not observed: {description}")
 
 
@@ -69,9 +131,9 @@ def text_node(value):
     return find(lambda a: value in a.get("text", "") or value in a.get("content-desc", ""), value)
 
 
-def button_node(value):
+def button_node(value, *, scroll=False):
     return find(lambda a: a.get("class") == "android.widget.Button" and a.get("text") == value,
-                f"native button {value}")
+                f"native button {value}", scroll=scroll)
 
 
 def row_node(value):
@@ -90,14 +152,53 @@ def input_text(value, *, secret=False):
     adb("shell", "input", "text", value, secret=secret)
 
 
-def hide_keyboard():
-    state = adb("shell", "dumpsys", "input_method").decode(errors="replace")
-    if re.search(r"(?:mInputShown|mIsInputViewShown|isInputViewShown)=true", state):
-        adb("shell", "input", "keyevent", "4")
+def observe_password(value, field_text):
+    """Return only length/equality metadata, never the entry itself."""
+    if not field_text or field_text == "One-time code":
+        return {"kind": "not_exposed", "observed_length": None, "matches": None}
+    if any(ch in field_text for ch in "•●*"):
+        return {"kind": "masked", "observed_length": len(field_text), "matches": None}
+    return {"kind": "visible", "observed_length": len(field_text), "matches": field_text == value}
+
+
+def submit_field(field, value, button, *, secret=False, issued_at=None):
+    # The native action itself hides the keyboard. Global Back can escape the
+    # pairing screen if IME visibility changes between observation and input.
+    tap(field)
+    input_text(value, secret=secret)
+    observation = None
+    if secret:
+        observation = {"expected_length": len(value), "tap_completed": False,
+                       "seconds_since_issued": round(time.monotonic() - issued_at, 2)
+                       if issued_at is not None else None}
+        SUBMISSION_OBSERVATIONS.append(observation)
+        # Inspect the real field before submitting. UIAutomator can mask or omit
+        # password text; an unexposed or masked value never proves equality.
+        fresh = find(lambda a: a.get("password") == "true" and
+                     a.get("resource-id") == PACKAGE + ":id/pairing_code",
+                     "native password field immediately before submission")
+        observation.update(observe_password(value, fresh.get("text", "")))
+        if (observation["matches"] is False or
+                (observation["observed_length"] is not None and
+                 observation["observed_length"] != len(value))):
+            record_ui_failure("pairing input mismatch", 1, [], None)
+            raise AssertionError("Pairing field does not match the expected input metadata")
+    control = button_node(button, scroll=True)
+    if observation is not None:
+        observation["seconds_since_issued_at_submit"] = (
+            round(time.monotonic() - issued_at, 2) if issued_at is not None else None)
+    tap(control)
+    if observation is not None:
+        observation["tap_completed"] = True
+        (REPORT / "android-pairing-submissions.json").write_text(
+            json.dumps(SUBMISSION_OBSERVATIONS, indent=2) + "\n")
 
 
 def launch():
-    adb("shell", "am", "start", "-n", PACKAGE + "/.MainActivity")
+    result = adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity").decode(errors="replace")
+    if "Status: ok" not in result or "Error:" in result:
+        record_ui_failure("foreground native launch", 0, [], "ActivityStartFailed")
+        raise AssertionError("native MainActivity did not start successfully")
     text_node("AOK Companion")
 
 
@@ -107,13 +208,11 @@ def reset_process():
 
 
 def connect(url):
-    field = find(lambda a: a.get("content-desc") == "Host HTTPS origin", "host input")
+    field = find(lambda a: a.get("resource-id") == PACKAGE + ":id/host_origin"
+                 and a.get("class") == "android.widget.EditText", "host input")
     # Setup field is empty on process restart; explicit Disconnect may retain origin.
     assert not field.get("text") or field.get("text") == "https://host.example:8766", "old endpoint should not be restored"
-    tap(field)
-    input_text(url)
-    hide_keyboard()
-    tap(button_node("Connect"))
+    submit_field(field, url, "Connect")
 
 
 def screenshot(name):
@@ -156,6 +255,7 @@ def main():
             if not port_match or not code_match:
                 raise RuntimeError("AOK companion did not start with the expected pairing contract")
             port, code = port_match[1], code_match[1]
+            code_issued_at = time.monotonic()
             endpoint = "https://localhost:" + port
             adb("reverse", "tcp:" + port, "tcp:" + port)
 
@@ -180,20 +280,14 @@ def main():
             reset_process()
             connect(endpoint)
             text_node("Connect to your workspace")
-            password = find(lambda a: a.get("password") == "true" and a.get("content-desc") == "Pairing code",
+            password = find(lambda a: a.get("password") == "true" and a.get("resource-id") == PACKAGE + ":id/pairing_code",
                             "native pairing code field")
-            tap(password)
-            input_text("invalid-token", secret=True)
-            hide_keyboard()
-            tap(button_node("Pair"))
+            submit_field(password, "invalid-token", "Pair", secret=True, issued_at=code_issued_at)
             text_node("Pairing code rejected")
             checks.append("wrong pairing code rejected by actual AOK server")
-            password = find(lambda a: a.get("password") == "true" and a.get("content-desc") == "Pairing code",
+            password = find(lambda a: a.get("password") == "true" and a.get("resource-id") == PACKAGE + ":id/pairing_code",
                             "native pairing code field after rejection")
-            tap(password)
-            input_text(code, secret=True)
-            hide_keyboard()
-            tap(button_node("Pair"))
+            submit_field(password, code, "Pair", secret=True, issued_at=code_issued_at)
             text_node("Companion · selected projects · view only")
             text_node("1 need attention")
             text_node(OBJECTIVE)
@@ -247,10 +341,17 @@ def main():
             unchanged(AOK, fixtures, initial, env)
             checks.append("independent CLI and Git prove all 3 projects unchanged")
         finally:
-            if port:
-                adb("reverse", "--remove", "tcp:" + port)
-            server.terminate()
-            server.wait(timeout=10)
+            failed = sys.exc_info()[0] is not None
+            try:
+                if port:
+                    adb("reverse", "--remove", "tcp:" + port)
+            except (RuntimeError, subprocess.TimeoutExpired):
+                if not failed:
+                    raise
+                print("ADB reverse cleanup failed after journey failure", file=sys.stderr)
+            finally:
+                server.terminate()
+                server.wait(timeout=10)
         receipt = {"result": "PASS", "target": adb("shell", "getprop", "ro.build.version.sdk").decode().strip(),
                    "fixture_projects": initial,
                    "native_debug_apk_sha256": hashlib.sha256(normal.read_bytes()).hexdigest(),

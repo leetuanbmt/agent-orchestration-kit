@@ -49,7 +49,7 @@ fi
 "$TOOLS/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
 "$TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest src/main/AndroidManifest.xml \
   --java "$tmp/gen" --version-code 1 --version-name 0.1.0 \
-  "${flags[@]}" -o "$tmp/base.apk" "$tmp/res.zip"
+  ${flags[@]+"${flags[@]}"} -o "$tmp/base.apk" "$tmp/res.zip"
 find "$tmp/gen" -type f -name '*.java' -print0 |
   xargs -0 javac -encoding UTF-8 --release 8 -classpath "$ANDROID_JAR" -d "$tmp/classes"
 "$KOTLINC" src/main/kotlin -jvm-target 1.8 -no-reflect \

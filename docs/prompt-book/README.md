@@ -44,4 +44,4 @@ Không coi AOK là dịch vụ quản lý tổ chức từ xa hay cơ chế cấ
 - **INCOMPLETE**: chưa hoàn thành phạm vi yêu cầu.
 - **REVIEW_ONLY**: chưa có test PASS; cần review/human closure theo policy.
 
-Kết quả 21 scenario fixture và CI trước đây xác minh cơ chế orchestration/Git/product checks với các sản phẩm synthetic thật, không chứng minh model hiểu mọi nghiệp vụ. Cần blind assessment với owner độc lập và native dogfood trên host thực tế trước khi tuyên bố model quality hoặc Production Ready.
+[QC hiện tại](../qa/current-release-qc.md) và [local E2E](../qa/local-e2e.md) là nguồn cập nhật cho candidate hiện tại. Kết quả 21 scenario fixture và CI trước đây xác minh cơ chế orchestration/Git/product checks với các sản phẩm synthetic thật, không chứng minh model hiểu mọi nghiệp vụ. Cần blind assessment với owner độc lập và native dogfood trên host thực tế trước khi tuyên bố model quality hoặc Production Ready.

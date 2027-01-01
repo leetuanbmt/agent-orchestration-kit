@@ -1,5 +1,7 @@
 # AOK native mobile companion — verification evidence
 
+> Historical snapshot. Later [current release QC](../../qa/current-release-qc.md) includes installed Android and iOS evidence; earlier blocked gates below are retained as historical receipts.
+
 Source baseline: AOK develop `1266b04baa8f6d52b3142095af15c89ec634eecb` (PR #98). This work changes mobile clients, build/test scripts and documentation only. The integrated companion TLS server is built by the parallel runtime work; native E2E must run against that integrated candidate.
 
 - [Detail design, stories and RTM](design.md)

@@ -5,6 +5,9 @@ macOS images, not notarized). Do not distribute as production releases or
 disable OS security policy. Verify the SHA-256 receipt from the trusted build.
 Git and the host's modern WebView runtime are still required. Provider account
 authentication remains official and user-managed. Native Windows stays observer-only.
+Published PR #99 native package QC passed macOS arm64/x64 and Windows x64 smoke; local Linux
+QC passed on prior exact source. See [current receipts and limits](../docs/artifacts/go-live-readiness/README.md).
+No signed production installers or physical GUI acceptance are implied.
 
 - macOS: mount the DMG and drag AOK.app to a **new** folder in ~/Applications.
   Open it normally. Terminal entrypoint:

@@ -2,7 +2,14 @@
 import subprocess
 
 def run(args, *, env=None, cwd=None, timeout=90, secret=False):
-    completed = subprocess.run(args, cwd=cwd, env=env, capture_output=True, timeout=timeout)
+    try:
+        completed = subprocess.run(args, cwd=cwd, env=env, capture_output=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        # TimeoutExpired includes the full command and captured output. Do not
+        # expose a pairing code through a secret-input failure traceback.
+        if secret:
+            raise RuntimeError("emulator test input failed") from None
+        raise
     if completed.returncode:
         if secret:
             raise RuntimeError("emulator test input failed")

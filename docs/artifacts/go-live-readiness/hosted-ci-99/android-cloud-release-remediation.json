@@ -1,0 +1,19 @@
+{
+  "result": "UNSIGNED_RELEASE_BUILD_VERIFIED",
+  "product_source_commit": "e4a2e77ff46797859c424699769f90d0ed8c70ea",
+  "product_source_tree": "3e5cdcd87c752b8884aed6c524fc7d33b5e7d691",
+  "host": "Linux cloud, pinned Kotlin 2.2.21 and Android SDK 36",
+  "artifact": "aok-companion-release-unsigned.apk",
+  "artifact_bytes": 685866,
+  "sha256": "66f1953eb22eea540ae68df3bd695476a4309e191779db6a6a530657668d3290",
+  "checks": {
+    "release_build": "PASS",
+    "zipalign": "PASS",
+    "host_origin_and_pairing_code_resource_ids": "PASS",
+    "cleartext_traffic_denied": "PASS",
+    "system_only_trust_anchors": "PASS",
+    "no_debug_overrides_or_fixture_ca": "PASS",
+    "production_signing": "BLOCKED",
+    "release_install_on_real_device": "NOT_RUN"
+  }
+}

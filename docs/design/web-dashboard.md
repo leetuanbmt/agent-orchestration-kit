@@ -7,7 +7,7 @@ the dashboard against this page, and change this page when a rule changes.
 
 ## Operator workspace update
 
-The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical. See the [Senior design review](../artifacts/senior-design-review/README.md) for the latest information architecture, observed findings and verification scope.
+The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical. See the [Senior design review](../artifacts/senior-design-review/README.md) for the earlier rejected proposal. The current implementation and actual fresh screenshots are indexed by [documentation backfill](../artifacts/documentation-backfill/README.md); [go-live QC](../artifacts/go-live-readiness/README.md) records scope and current status.
 
 ## Dashboard access
 
@@ -59,7 +59,7 @@ functionality and workflows. The neutral graphite/light palette is consistent ac
 Wide Inbox uses a 54 px icon rail, a single task/project explorer, 48 px toolbar,
 existing scope controls, and an unframed detail surface. Scope controls return to their
 mobile sidebar locations when resizing. See [Orca-informed flat UI](../artifacts/orca-informed-flat-ui/README.md).
-Visual approval remains pending. The [Sonora-informed form components](../artifacts/sonora-informed-form-components/README.md) retain native radio semantics, required labels and actual AOK actions while replacing default widget styling with filled segmented controls, bounded input fields and a single clear primary CTA.
+Visual approval remains pending. All 15 Linux baseline comparisons were verified on the reviewed UI candidate. The task drawer labels agent reports explicitly and shares the flat command component; overlay masks are scoped so verification evidence remains visible. macOS baselines are historical and not refreshed from Linux. The [Sonora-informed form components](../artifacts/sonora-informed-form-components/README.md) retain native radio semantics, required labels and actual AOK actions while replacing default widget styling with filled segmented controls, bounded input fields and a single clear primary CTA.
 
 ## Command center refresh
 
@@ -82,7 +82,11 @@ captured from the running dashboard rather than rendered mockups.
 
 **Before:** ![Before command-center refresh](../images/web-command-center-before.png)
 
-**Current flat workbench (later refinement):** ![Current overview](../images/web-overview-light.png)
+**Current default Inbox:** ![Current Inbox](../artifacts/documentation-backfill/screens/web-inbox-review.png)
+
+**Current Home:** ![Current overview](../artifacts/documentation-backfill/screens/web-overview-light.png)
+
+**Current populated workflow:** ![Current workflow](../artifacts/documentation-backfill/screens/web-workflows-light.png)
 
 ## Historical audit (before the previous redesign)
 

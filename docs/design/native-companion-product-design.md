@@ -1,6 +1,6 @@
 # AOK native mobile companion: independent product design brief
 
-Status: **native source candidate; transport/component evidence is tracked separately. Installed native UI and visual acceptance are not verified.** Owner at 18:43 ICT
+Status: **native source implemented; iOS hosted simulator 9 checks PASS at published tree; Android installed emulator E2E 10/10 PASS on later local candidate; physical Android fresh normal debug install/launch PASS. Physical LAN pairing and visual acceptance are not verified.** See [current release QC](../qa/current-release-qc.md). Owner at 18:43 ICT
 explicitly asked not to port Web UI to app; prior request: Android Kotlin, iOS Swift. AOK
 business workflow and existing authorization are the source of truth; visual references supply
 design thinking, never external product functionality.
@@ -8,9 +8,7 @@ design thinking, never external product functionality.
 ## 1. Zero-trust current state
 
 Original published candidate: Android MainActivity.java wrapped WebView; iOS
-App.swift wrapped WKWebView. The local candidate replaces these with Kotlin platform Views and SwiftUI native screens. The mobile README explicitly describes the same responsive Web product.
-That is a native shell, not a native product experience. Existing iOS launch and Android
-distribution evidence belongs to the earlier PR #99 snapshot; it does not verify this design.
+App.swift wrapped WKWebView. That older implementation was a native shell, not a native product experience. Current candidate replaces both with Kotlin platform Views and SwiftUI native screens; the mobile guide now documents native clients only. The pre-native WebView evidence belongs to an older snapshot and cannot verify this design. The current hosted iOS and partial Mac Android evidence is separately linked above.
 An earlier Kotlin-only conversion was insufficient because it retained the shell. The native source candidate now uses pinned Kotlin and deliberately avoids adding a new Gradle/Compose dependency graph. iOS uses SwiftUI for the new native screens while keeping the existing UIKit app lifecycle; no Web product screen is reused. Local CLI and transport checks are separate from native rendering, signing, device and visual evidence.
 
 The companion is explicit selected-project, private-network TLS, read-only. Actual server source
@@ -84,8 +82,8 @@ Platform design:
 | Notifications/background | No push/stream route here | Foreground refresh + visible stale timestamp; no push claim |
 | Connection boundary | Exact HTTPS origin; private bind, system TLS validation, fixed project scope | No certificate bypass, no cross-origin redirects, no public relay |
 
-Potential implementation: native iOS ephemeral URLSession with redirect validation; Android
-HttpsURLConnection or equivalent with redirects disabled and memory-only session handling.
+Implemented transport: native iOS ephemeral URLSession with redirect validation; Android
+HttpsURLConnection with redirects disabled and memory-only session handling.
 POST same-origin form to existing pair endpoint and inspect 303 + cookie; don't render its
 HTML. Use GET JSON only for observer data. All redirects and URLs must stay exact-origin, validate
 PID/TID from actual allowlisted response, no credential or payload logging, no global/persisted
@@ -107,6 +105,12 @@ the server's authorization to make native integration easier.
 | NM-08 | Native navigation, rotation, tablet/foldable | Native Back and tab selection; scope/detail preserved; no duplicated/overlapping controls; wide reveals detail |
 | NM-09 | Accessibility and long EN/VI data | Large text, screen reader, native focus, wrapping and touch targets; light/dark real native renders |
 | NM-10 | Install, upgrade, restart | Real signed debug install and app process restart on simulator/emulator; physical device/release signing separately verified |
+| NM-11 | Physical private-LAN access and release trust | On a spare real Android/iOS device, trusted private Wi-Fi exact hostname, system CA, iOS Local Network Allow/Deny/recovery; no ADB reverse or test CA. |
 
-No native product visual PASS until independent review of real platform screenshots and key
-user paths, not browser-responsive images. No hosted CI until user authorizes credit spend.
+Actual Android macOS API36 screenshots demonstrate setup, certificate refusal, successful
+pairing, scoped Attention and Connection. The startup NPE was reproduced and fixed;
+[final installed evidence](../artifacts/go-live-readiness/hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md)
+records 10/10 emulator checks and separate fresh physical Android launch (not LAN pairing).
+No native product visual PASS until independent review of all critical real platform paths.
+One hosted CI wave was authorized and completed; no automatic rerun.
+[Physical LAN gate](../artifacts/go-live-readiness/hosted-ci-99/mobile-private-lan-gate.md).

@@ -1,8 +1,20 @@
 # Go-live readiness — AOK release candidate
-**Decision: BLOCKED for production/public release.** Local QC evidence is
-substantial, but installed native visual, signed distribution, real confinement
-and native provider use remain distinct unfinished gates. No remote exposure,
-deployment, merge, tag, release, or hosted CI was performed in this pass.
+**Decision: BLOCKED for production/public release (2027-01-01).**
+The single authorized hosted wave for [PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99)
+finished 9/11 jobs. Actual tested merge tree exactly matched published head
+`ac027e5fb609871e07d99e90bdac00bec56dd1b1`. Later fixes are local cloud
+commits and Mac native E2E candidates; no subsequent ref update, CI, merge,
+public release or deployment occurred. [Hosted CI report](hosted-ci-99/README.md)
+and [current QA status](../../qa/current-release-qc.md).
+Android local installed emulator E2E is **VERIFIED 10/10** on later candidate
+22a90eb, including valid pairing and unchanged project state. A separate
+physical Android API33 normal-debug install and launch passed. iOS installed
+simulator passed on the hosted tree; physical private LAN, owner visual
+acceptance, signed distribution, real provider usage and release upgrade
+remain separate gates. See [final Mac evidence](hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md)
+and [private LAN release gate](hosted-ci-99/mobile-private-lan-gate.md).
+
+## Historical local-preflight snapshots
 
 Product baseline 5aec19c9164706a0a86db7f53465e19f896c6de0, tree
 2bd5ed5b4225293cae4bdaed75d8e4f778aa09eb. Release preflight commit
@@ -17,22 +29,21 @@ screenshot mask, and refreshes verified Linux visual evidence.
 Evidence-only commits appended later are not a claim of new native
 or hosted verification.
 
-## Release capability matrix
+## Current release capability matrix
 
-| Distribution or surface | Verified now | Still required before claiming go-live |
+| Distribution or surface | Verified on named prior/current test snapshot | Remaining gate |
 |---|---|---|
-| Linux CLI/MCP/SDK | Actual installed wheel old→new 11/11; actual stateful fallback 8/8 | Default execution on a host with working Landlock; real official provider authentication/inference; final release provenance |
-| Local Web and WebView desktop | Chromium actual Web fixture, private TLS browser dogfood, read-only authority | Owner visual acceptance; native graphical OS smoke; remote public Web is not implemented/verified |
-| CLI/TUI | Actual Textual screenshots and terminal workflow fixtures | Supported-host default verification, representative operator QC |
-| Linux portable Desktop | Actual QC archive, 11/11 install/relocation/smoke, 10,915 exact payload files, native QtWebEngine offscreen open→task→close | Physical graphical session; supported OS dependencies, verified release distribution |
-| macOS Desktop | Source includes APFS launcher correction; local strict receipt tests 5/5 | Exact x64 + arm64 installed QC builds and GUI, Developer ID/notarization and signed update |
-| Windows Desktop | Observer-only contract and strict receipt controls | Actual exact installer, WebView2, native Windows UI and update/uninstall; production signing. Execution remains observer-only |
-| Android companion | Actual Kotlin APK build and signature verification; real JVM TLS transport with scoped recovery | Installed Android emulator/device E2E and independent visual/accessibility; release signing, store/device testing |
-| iOS companion | Swift Foundation real TLS transport, origin and policy checks; native source audit | Actual Xcode build, simulator/device E2E and independent visual/accessibility, provisioning/signing |
-| Provider integrations | Official provider inventory, deterministic fixtures and current Linux Codex/OpenCode native package acquisition/activation PASS | Actual authorized live Codex/Claude/Agy/OpenCode execution, provider auth/session/quota failure handling; model-agnostic benchmark not proven |
-| Deployment / remote team operations | Local-only workflow and private TLS read-only companion | Public TLS backend, authentication/RBAC and remote execution are separate unverified work; no binding local dashboard to public Internet |
+| Linux/macOS CLI/MCP/SDK | Hosted core Linux 1,279 PASS / 136 skipped, macOS 1,283 PASS / 132 skipped; local installed wheel Linux 11/11, stateful fallback 8/8 | Real authenticated provider inference, distinct release provenance; rerun on any changed relevant source |
+| Local Web/TUI | Hosted 119/119 QA (before separate browser dogfood failed); local 15/15 pixel comparisons, actual browser/CLI/TUI captures, local dogfood remediation PASS; independent Web reviewer findings closed | Owner visual acceptance; no standalone public execution or remote provider auth |
+| Linux portable Desktop | Local package 11/11, 10,915 matching files; QtWebEngine offscreen authenticated open/task/close | Physical GUI; signed release verification and supported dependencies |
+| macOS Desktop | Hosted arm64 and x64 installed QC packages PASS (4,075 matching files each) | Actual physical GUI/accessibility; publisher Developer ID/notarization and release update |
+| Windows Desktop | Hosted x64 QC installed package PASS (6,219 files), native core 75 PASS / 6 skipped, observer-only | Physical WebView2 GUI, signed install/update/uninstall; execution remains blocked |
+| Android Companion | Hosted build/trust PASS, old native E2E FAIL; later actual Mac API36 ARM emulator 10/10 PASS including pairing and scoped observer; physical API33 ARM64 normal debug fresh install/launch PASS; unsigned release build PASS | Exact hosted API35 x64 candidate, independent native visual/accessibility, physical private LAN trusted pairing, signing/store |
+| iOS Companion | Hosted simulator native XCTest 9/9 checks on published tree, actual screenshots; native Swift Foundation transport verified | Final candidate revalidation where relevant, physical iPhone local network permission/visual and provisioning/signing |
+| Provider runtime | Linux/macOS native package acquisition QC PASS; no native inference in receipts | Official authorized live provider auth/inference, real sandbox, model-quality/cost evaluation |
+| Deployment and team operations | Local-only workflow; private TLS read-only companion using localhost/ADB reverse fixtures | Physical private Wi-Fi onboarding; public TLS/RBAC/remote execution not implemented or authorized |
 
-## Actual local release evidence
+## Historical local preflight evidence
 
 - [Installed wheels](linux-wheel-smoke.json): predecessor and exact product
   baseline build, wheel upgrade and idempotent init, CLI/MCP/SDK, integration
@@ -72,7 +83,7 @@ or hosted verification.
 - [Android/iOS implementation and transport](../native-companion-vertical-slice/README.md):
   independent source recheck closed the concrete findings on both apps.
   Android signed debug build; unsigned release; iOS Foundation Linux transport
-  compiled, tested real host TLS. No installed mobile or native visual PASS.
+  compiled, tested real host TLS on that snapshot. The subsequent iOS installed simulator and partial Android Mac journey are recorded above; no owner/native visual PASS.
 - [Native provider runtime acquisition](native-runtime-smoke.json): exact 5aec19c Linux Codex 0.180.0 and OpenCode 2.7.0 verified release archives, extraction, version/help, selection and reactivation. No login or native inference. Claude/Agy and real subscriptions still need separate verification.
 - [Feature-map plan receipts](verification-map-plans.json) and
   [mobile](mobile-map-final.json), [distribution](distribution-map-final.json):
@@ -84,7 +95,7 @@ or hosted verification.
 - Mobile CI scope: native clients no longer render Web CSS/JS, so Web-only
   stylesheet or dashboard JS changes do not trigger the native mobile matrix;
   companion pairing HTML, host progress/API source, native files and workflow
-  changes still do. Six local static path checks, no hosted-CI claim.
+  changes still do. Six local static path checks at that point; see the later hosted wave separately.
 
 ## Regression strategy and limitations
 
@@ -147,23 +158,16 @@ or hosted verification.
 
 ## Controlled next release gates
 
-1. Freeze the exact source revision; exact platform artifacts must be built
-   and declared with its source tree, version, hashes, platform and capability.
-2. Run the committed unmodified default suite with actual supported sandbox
-   and provider runtime. Review any genuine failing tests, no relaxed gate
-   or repeated unmodified run. Keep live model/quota usage explicitly separate.
-3. Use a single authorized candidate validation wave, not repeated pushes:
-   [PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99) is
-   still draft, remote head abdf62ee9ae896428cd1335c4b23f1c15b6bc990, develop
-   base 1266b04baa8f6d52b3142095af15c89ec634eecb. Local release changes have
-   not been published. Existing PR scope indicates four CI check/E2E jobs,
-   three desktop QC, two native mobile and two provider package jobs
-   (11 jobs anticipated; actual GitHub scheduling and credit not yet known).
-4. Verify exact installed Android/iOS and actual Windows/macOS GUI with fresh
-   screenshots and separate reviewer; owner visual acceptance distinct from
-   automated tests. No physical devices/emulator KVM/macOS Xcode were connected
-   here.
-5. Choose release version and channel, obtain authorized publisher signing/
+1. Local Android valid pairing and scoped observer, no mutation, restart and
+   cleanup are verified on 22a90eb; physical normal debug launch also passed.
+   Revalidate the updated candidate on the exact hosted API35 x64 matrix.
+   Preserve the local QC-only workflow and credential-free diagnostics.
+2. Keep current PR #99 draft (head ac027e5). The one authorized hosted wave is
+   complete; do not automatically rerun or push subsequent changes. Local
+   fixes and named receipts are not a hosted PASS.
+3. Independently review real native screens, physical desktop and private
+   LAN phone acceptance; do not infer these from simulated views or test CA.
+4. Choose release version and channel, obtain authorized publisher signing/
    notarization/provisioning, rehearse upgrade and fallback on actual signed
-   platform packages, then only release/deploy/merge after all applicable
-   gates pass and the owner authorizes the action.
+   releases, verify live providers on supported hosts, and only release/deploy/
+   merge after all applicable gates pass and the owner authorizes the action.

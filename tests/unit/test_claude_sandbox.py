@@ -95,3 +95,49 @@ def test_invalid_hooks(tmp_path, content):
     with pytest.raises(ValueError, match="claude_hook_settings"):
         ClaudeAdapter(BridgeConfig(), root).build(req, root)
     assert not list(root.iterdir())
+
+
+# @pt.id KIT-SEC-CLAUDE-EDIT-PATH
+# @pt.item Canonical Claude path permission rules
+# @pt.condition Scoped write paths overlap protected paths in a scripted protocol fixture
+# @pt.expected Only valid Edit rules; allowed writes land and protected/stray edits refused
+# @pt.target bridge.executor.ClaudeAdapter.build
+# @pt.method unit
+# @pt.legacy none
+def test_canonical_edit_rule_covers_write_with_protected_paths(tmp_path):
+    """Scripted Claude fixture models native Write consulting Edit(path) only."""
+    import os
+    import subprocess
+
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "src").mkdir()
+    (root / ".aok").mkdir()
+    (root / ".aok/settings.yaml").write_text("version: 1\n")
+    (root / ".env").write_text("FIXTURE=original\n")
+    state = tmp_path / "fake"
+    adapter = ClaudeAdapter(BridgeConfig(
+        claude_bin=str(Path(__file__).resolve().parents[1] / "fakes/claude")), root)
+    req = RunRequest("task", Account("claude", None, "anthropic"), "workspace-write", 60,
+                     write_paths=["src/**", ".aok/**", ".env"],
+                     deny_paths=[".aok/**", ".env"])
+    argv = adapter.build(req, tmp_path)
+    allow = argv[argv.index("--allowedTools") + 1].split(",")
+    deny = argv[argv.index("--disallowedTools") + 1].split(",")
+    prefix = f"/{root.resolve()}"
+    assert allow == ["Read", "Glob", "Grep", f"Edit({prefix}/src/**)",
+                     f"Edit({prefix}/.aok/**)", f"Edit({prefix}/.env)"]
+    assert {f"Edit({prefix}/.aok/**)", f"Edit({prefix}/.env)",
+            f"Read({prefix}/.env)"}.issubset(deny)
+    assert not any(rule.startswith("Write(") for rule in allow + deny)
+    env = dict(os.environ, FAKE_CLAUDE_DIR=str(state),
+               FAKE_CLAUDE_WRITE="src/new.py=ok;.aok/settings.yaml=bad;.env=bad;outside.txt=bad")
+    env.pop("CLAUDE_CONFIG_DIR", None)
+    subprocess.run(argv, cwd=root, input="task", text=True, env=env,
+                   capture_output=True, check=True)
+    assert (root / "src/new.py").read_text() == "ok"
+    assert (root / ".aok/settings.yaml").read_text() == "version: 1\n"
+    assert (root / ".env").read_text() == "FIXTURE=original\n"
+    assert not (root / "outside.txt").exists()
+    assert json.loads((state / "denials.jsonl").read_text()) == [
+        ".aok/settings.yaml", ".env", "outside.txt"]

@@ -1,5 +1,10 @@
 # Integration surfaces
 
+Current host evidence and unresolved native provider gates: [release QC](artifacts/go-live-readiness/README.md).
+Claude file permission exports use canonical path-scoped `Edit(...)` for all file-editing
+tools. Do not emit `Write(path)` rules; `aok init` removes only retired AOK-owned
+entries on upgrade and leaves independent owner rules intact.
+
 The independently installed `aok` CLI is the local execution runtime.
 The Web dashboard, MCP server and Python SDK reuse its service and evidence
 gates; no provider package or desktop app is required for the CLI itself.

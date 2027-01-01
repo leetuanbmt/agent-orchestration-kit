@@ -150,9 +150,10 @@ def test_config_b(make_orch, fake_codex, fake_claude, monkeypatch, tmp_path, rep
     assert result["reviews"][-1]["reviewer"] == "codex"
     executor, = log(fake_claude)
     root = f"/{repo.resolve()}"
-    assert tools(executor) == ["Read", "Glob", "Grep", f"Edit({root}/src/**)", f"Write({root}/src/**)"]
+    assert tools(executor) == ["Read", "Glob", "Grep", f"Edit({root}/src/**)"]
     denied = executor["argv"][executor["argv"].index("--disallowedTools") + 1].split(",")
-    assert f"Write({root}/.env)" in denied and f"Edit({root}/.git/**)" in denied
+    assert f"Edit({root}/.env)" in denied and f"Edit({root}/.git/**)" in denied
+    assert not any(r.startswith("Write(") for r in tools(executor) + denied)
     assert executor["argv"][executor["argv"].index("--permission-mode") + 1] == "dontAsk"
     # Writes outside the task's paths are refused by the permission rules, not just detected.
     assert json.loads((fake_claude / "denials.jsonl").read_text()) == ["notes.txt", ".env"]
@@ -209,9 +210,9 @@ def test_claude_rules_survive_cd(make_orch, fake_codex, fake_claude, monkeypatch
     assert wf["state"] == "DONE"
     executor, = log(fake_claude)
     root = f"/{repo.resolve()}"
-    assert tools(executor)[3:] == [f"Edit({root}/src/**)", f"Write({root}/src/**)"]
+    assert tools(executor)[3:] == [f"Edit({root}/src/**)"]
     denied = executor["argv"][executor["argv"].index("--disallowedTools") + 1].split(",")
-    assert {f"Write({root}/.env)", f"Read({root}/.env)", f"Read({root}/.aok/orchestrator.yaml)"} <= set(denied)
+    assert {f"Edit({root}/.env)", f"Read({root}/.env)", f"Read({root}/.aok/orchestrator.yaml)"} <= set(denied)
     assert not [r for r in tools(executor) + denied if "(./" in r]
     assert json.loads((fake_claude / "denials.jsonl").read_text()) == [
         "docs/src/leak.py", "notes.txt", ".env"]

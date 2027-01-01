@@ -21,12 +21,24 @@ import yaml
 from bridge import sandbox
 
 
+def browser_environment(home: Path) -> dict[str, str]:
+    # Linux Playwright normally derives the immutable browser cache from HOME.
+    # Preserve its installation location before isolating the TLS trust store.
+    env = os.environ.copy()
+    if not env.get('PLAYWRIGHT_BROWSERS_PATH'):
+        cache = Path(env.get('XDG_CACHE_HOME') or Path.home() / '.cache')
+        env['PLAYWRIGHT_BROWSERS_PATH'] = str((cache / 'ms-playwright').resolve())
+    env['HOME'] = str(home)
+    env['XDG_CONFIG_HOME'] = str(home / '.config')
+    return env
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chrome', help='explicit Chrome executable; otherwise use installed Playwright Chromium')
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--preflight', action='store_true', help='launch the same browser under disposable HOME before expensive QA')
     args = parser.parse_args()
-    output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     kit = Path(__file__).resolve().parents[1]
     cli = Path(sys.executable).parent / 'aok'
     objective = 'Restore the real companion pairing heading'
@@ -35,6 +47,17 @@ def main():
         if result.returncode:
             raise RuntimeError(f'{Path(argv[0]).name} exited {result.returncode}: {result.stderr[:500]}')
         return result.stdout
+    if args.preflight:
+        with tempfile.TemporaryDirectory(prefix='aok-browser-preflight-') as tmp:
+            node = shutil.which('node'); assert node
+            result = run([node, str(kit / 'scripts/companion_browser.cjs')], kit,
+                         browser_environment(Path(tmp)),
+                         input=json.dumps({'chrome': args.chrome, 'preflight': True}))
+            print(result.strip())
+        return
+    if args.output is None:
+        parser.error('--output is required for the full dogfood')
+    output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     source = run(['git','rev-parse','HEAD'], kit).strip()
     with tempfile.TemporaryDirectory(prefix='aok-companion-dogfood-') as tmp:
         work = Path(tmp); root=work/'product'; home=work/'home'; home.mkdir(); bin_dir=work/'bin'; bin_dir.mkdir()
@@ -91,7 +114,7 @@ def main():
             code=line.split(': ',1)[1]
             node=shutil.which('node'); assert node
             t=time.monotonic()
-            browser_env=os.environ.copy(); browser_env['HOME']=str(home); browser_env['XDG_CONFIG_HOME']=str(home/'.config')
+            browser_env=browser_environment(home)
             receipt=run([node,str(kit/'scripts/companion_browser.cjs')],kit,browser_env,input=json.dumps({'chrome':args.chrome,'base':f'https://localhost:{port}/','code':code,'output':str(output),'objective':objective,'localUrl':local_url}))
             browser=json.loads(receipt); browser['duration_s']=round(time.monotonic()-t,2)
         finally:

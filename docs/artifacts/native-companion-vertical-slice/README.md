@@ -1,5 +1,7 @@
 # Native companion vertical slice — local candidate
 
+> Historical vertical-slice snapshot. See [current native evidence and unresolved gates](../../qa/current-release-qc.md) for subsequent installed iOS and Android runs.
+
 Parent local Web UI candidate: `d057926`. Native app information architecture
 is independent from Web; current product capabilities and HTTPS authority are
 unchanged. See [native companion product design](../../design/native-companion-product-design.md).

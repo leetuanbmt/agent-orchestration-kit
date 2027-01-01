@@ -124,6 +124,16 @@ jobs:
             mobile/android/build/aok-companion-release-unsigned.apk
             mobile/android/build/evidence/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: aok-android-native-failure-diagnostics
+          # Only pre-input screenshot and sanitized hierarchy metadata.
+          path: |
+            mobile/android/build/evidence/android-native-setup.png
+            mobile/android/build/evidence/android-ui-failure.json
+            mobile/android/build/evidence/android-pairing-submissions.json
+          if-no-files-found: warn
   ios:
     name: iOS native simulator
     runs-on: macos-latest

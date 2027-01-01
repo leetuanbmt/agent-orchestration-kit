@@ -1,0 +1,31 @@
+{
+  "result": "BLOCKED_BOOT",
+  "source_commit": "9ad5f86a5d2b5f73821532cd1b90efe58b1310f4",
+  "source_tree": "a70fc65208b50d9e57b9f1715b739f3128dc9751",
+  "host": "Linux x64 cloud; no /dev/kvm",
+  "emulator": {
+    "version": "37.3.10.0",
+    "build_id": "16970787",
+    "archive_sha1": "5f7314368fc6c05c937f6991bb4106214dc389e7",
+    "acceleration_check": "3; KVM requires a CPU that supports vmx or svm",
+    "mode": "unsupported TCG diagnostic only; ANDROID_I_WANT_MY_TCG=yes; -accel off",
+    "device": "pixel_6",
+    "image": "system-images;android-35;google_apis;x86_64 revision 9",
+    "image_archive_sha1": "0103e6dab21290c4b9d16550a3ce99476f884eef",
+    "gpu": "swiftshader_indirect",
+    "boot_started_utc": "2027-01-01T14:19:41Z",
+    "boot_timeout_observed_utc": "2027-01-01T14:30:42Z",
+    "boot_polls": 96,
+    "boot_completed": false,
+    "userdata_qcow2_bytes_at_exit": 481558528,
+    "warnings": ["TCG does not support requested AVX/F16C CPU features"],
+    "emulator_process_cleanup": "executed; no ADB devices afterward"
+  },
+  "apk_debug_sha256": "46a3b653f70850a11d4e74d4c48bb9e34556cedadf497bdae62ca88bef7fea79",
+  "native_app_install": "NOT_RUN",
+  "native_e2e": "NOT_RUN",
+  "original_ci_locator_root_cause": "UNVERIFIED",
+  "remote_ref_update": "NONE",
+  "hosted_ci": "NOT_RUN",
+  "next_gate": "Android API 35 emulator with supported hardware acceleration or controlled local device; no retry unchanged TCG attempt"
+}

@@ -69,13 +69,26 @@
     {
       "id": "shared-tls-fixture",
       "path": "mobile/scripts/companion_fixture.py"
+    },
+    {
+      "id": "native-qc-runbook",
+      "path": "docs/qa/local-e2e.md"
+    },
+    {
+      "id": "physical-lan-contract",
+      "path": "docs/artifacts/go-live-readiness/hosted-ci-99/mobile-private-lan-gate.md"
+    },
+    {
+      "id": "android-native-driver",
+      "path": "mobile/scripts/android-e2e.py"
     }
   ],
   "preconditions": [
     "Use disposable repositories, scripted provider fixtures and isolated AOK home; no real provider credentials or production data.",
     "Android policy/transport uses pinned Kotlin/JDK and verified JSON fixture JAR bootstrapped by mobile/scripts/test-android-transport.sh; Swift requires a toolchain (SWIFTC optional); Linux live TLS requires bubblewrap scoped CA.",
     "Installed Android UI requires disposable emulator, Android SDK/JDK and ANDROID_SERIAL/AOK; iOS requires Xcode simulator with AOK_IOS_SIMULATOR_UDID/AOK. Never use a real user device for destructive fixture cleanup.",
-    "Transport checks and browser responsive captures cannot certify installed native UI, accessibility or visual quality."
+    "Transport checks and browser responsive captures cannot certify installed native UI, accessibility or visual quality.",
+    "QC-only local machine: use isolated checkout, AVD/simulator, build and evidence under ignored .workspace; no active user checkout or physical phone destructive cleanup. Preflight stable system foreground and supported acceleration."
   ],
   "cases": [
     {
@@ -163,15 +176,20 @@
         "android-models",
         "android-origin",
         "android-fixture",
-        "shared-tls-fixture"
+        "shared-tls-fixture",
+        "native-qc-runbook",
+        "android-native-driver"
       ],
       "entry": "Android Companion APK",
       "steps": [
-        "Install actual Kotlin APK, reject untrusted/incorrect TLS, pair, inspect native attention/project, workflow and evidence, disconnect/restart and uninstall."
+        "Install actual Kotlin APK, reject untrusted/incorrect TLS, pair, inspect native attention/project, workflow and evidence, disconnect/restart and uninstall.",
+        "Verify native cold launch without insets crash; submit directly to native Connect/Pair without global Back. Capture exact safe diagnostics on failure (never pairing code text)."
       ],
       "expected": "Actual native UI, project/workflow identity, no remote action, state and source invariant; no physical-device claim.",
       "evidence": [
-        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass.",
+        "Distinguish system ANR, app startup crash, pairing error and observer verification; masked length is not proof of correct code; no paired verdict before observer.",
+        "Final actual API36 ARM emulator run on 22a90eb returned 10 concrete checks; physical API33 ARM64 normal debug fresh install and launch are separate, not LAN/hosted x64 verification."
       ],
       "driver": "mobile/scripts/android-e2e.py",
       "command": "python mobile/scripts/android-e2e.py"
@@ -194,7 +212,8 @@
       ],
       "expected": "Actual installed simulator UI and state invariants; no physical-device claim.",
       "evidence": [
-        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass.",
+        "Simulator localhost result does not prove Local Network permission on physical iPhone."
       ],
       "driver": "mobile/scripts/ios-e2e.py",
       "command": "python mobile/scripts/ios-e2e.py"
@@ -233,7 +252,45 @@
       "evidence": [
         "Fresh exact-build native screenshots and independent reviewer findings."
       ],
-      "blocked_reason": "No current installed native emulator/simulator screenshots; Foundation/JVM, source audit and old WebView evidence do not qualify."
+      "blocked_reason": "Current actual iOS simulator and Android emulator screenshots including scoped observer exist; independent native design/accessibility review and owner visual acceptance are outstanding. Physical Android normal debug launch is verified, physical private LAN remains separate."
+    },
+    {
+      "id": "android-safe-diagnostics",
+      "kind": "security",
+      "surface": "Installed Android E2E driver",
+      "requirements": [
+        "android-native-driver",
+        "native-qc-runbook"
+      ],
+      "entry": "Fresh hierarchy and native field submission failure path",
+      "steps": [
+        "Exercise canonical field submission and failure metadata with masked/mismatched code; raw text must never be persisted; no global Back to submit.",
+        "Cause an actual child-process timeout with a synthetic code argument; no secret argv or exception chain may be disclosed."
+      ],
+      "expected": "Allowlisted error classification, equality/length/age/tap receipt only; reject known mismatched input before Pair. Failed or absent observer remains BLOCKED. Secret command timeout and OS errors have a safe diagnostic; nonsecret errors remain actionable.",
+      "evidence": [
+        "Deterministic diagnostic driver assertions; not native UI E2E proof."
+      ],
+      "driver": "tests/unit/test_release_preflight.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_release_preflight.py::test_browser_cache_survives_disposable_home tests/unit/test_release_preflight.py::test_android_failure_diagnostic_excludes_sensitive_text tests/unit/test_release_preflight.py::test_android_hierarchy_uses_fresh_dump_and_safe_error tests/unit/test_release_preflight.py::test_native_pair_submit_never_dispatches_global_back tests/unit/test_release_preflight.py::test_native_pair_input_mismatch_stops_before_button_tap tests/unit/test_release_preflight.py::test_native_secret_input_timeout_hides_command_and_traceback"
+    },
+    {
+      "id": "physical-private-lan",
+      "kind": "security",
+      "surface": "Real Android and iOS phone, private Wi-Fi",
+      "requirements": [
+        "AC-1",
+        "physical-lan-contract"
+      ],
+      "entry": "Normal installed release candidate on controlled real device",
+      "steps": [
+        "Use exact trusted TLS private hostname without ADB reverse/test CA, iOS first network prompt Allow/Deny/revoke and recovery; test Android normal release trust and scoped observer behavior."
+      ],
+      "expected": "No public listener or certificate bypass; stale/error is not live; no automatic one-time POST replay.",
+      "evidence": [
+        "Actual physical phone receipts, runtime captures and trusted hostname, device permission/recovery, unchanged scoped state."
+      ],
+      "blocked_reason": "No controlled real device or release trust/signing evidence; emulator localhost and iOS Simulator cannot certify this gate."
     }
   ]
 }

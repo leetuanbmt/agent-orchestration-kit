@@ -8,7 +8,7 @@ new adapters are all welcome.
 ```bash
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git
 cd agent-orchestration-kit
-uv sync                     # project-local .venv, Python 3.12+
+uv sync --locked            # project-local .venv, Python 3.12+
 uv run aok --help
 ```
 
@@ -17,25 +17,35 @@ uv run aok --help
 ```bash
 scripts/check.sh            # full suite against fake agent CLIs: no logins, no quota
 scripts/check.sh --e2e      # also the end-to-end suite (CLI, MCP server, web dashboard in Chromium)
-scripts/check-linux.sh      # the ubuntu CI jobs, tests/qa included, in Docker: run it before every push
+scripts/check-linux.sh      # native-capable Linux Docker preflight where available
 ```
 
-The end-to-end browser tests need Node and Playwright; without them they are skipped. CI runs the
-same as `.github/workflows/ci.yml`: `scripts/check.sh` on Ubuntu and macOS, and `--e2e` on Ubuntu.
+The end-to-end browser tests require pinned Node/Playwright/Chromium; skipped tests are not
+verified coverage. CI runs core Ubuntu/macOS, Windows observer checks, Ubuntu QA and browser
+dogfood; path-filtered Desktop, mobile and Runtime Native workflows add platform jobs. See
+[local E2E runbook](docs/qa/local-e2e.md) and [current release QC](docs/qa/current-release-qc.md).
+Use disposable local fixtures to preflight an exact candidate before a separately authorized
+hosted run. Never rerun an identical failure or change assertions to green a build.
 
 Smoke tests against the real Codex, Claude, opencode and agy CLIs are opt-in and use your quota;
 the commands are in the README under *Development and testing*.
 
 ## Conventions
 
-- **Branches.** `main` is the only long-lived branch. Branch from the latest `main` and open the
-  pull request against `main`.
+- **Branches.** `develop` is the integration/QC branch; `main` is the release branch. Base work
+  on the latest relevant merged develop commit, or the preceding unmerged candidate when
+  stacking dependent PRs. Open integration PRs against the intended preceding branch or develop;
+  promote to main only after explicitly authorized release verification. No automatic merge or CI rerun.
 - **Tests.** New behaviour comes with a test. Each test function carries the comment block used
   across `tests/` (`# @pt.id`, `@pt.item`, `@pt.condition`, `@pt.expected`, `@pt.target`,
   `@pt.method`, `@pt.legacy`). Use the fake CLIs in `tests/fakes/` instead of real agents.
 - **Changelog.** Add an entry under *Unreleased* in `CHANGELOG.md`.
-- **Docs.** `README.md` is canonical; keep `README.vi.md` in the same sections and order. Do not
-  document behaviour that does not exist yet; mark plans as plans.
+- **Docs.** Backfill current README (EN/VI), relevant design/configuration and verification maps
+  with actual source changes, user journeys, evidence and state. Keep historical evidence
+  immutable and link newer receipts. Do not infer visual or release acceptance from green tests.
+- **Local QC only.** On a QC-only workstation, keep all disposable checkout/build/AVD/evidence
+  under the project's ignored `.workspace/`. Do not modify a developer's active checkout;
+  implementation and commits occur in the approved development environment. See the [runbook](docs/qa/local-e2e.md).
 - **Security-sensitive code.** Changes to path checks, verification, approvals, account handling
   or process control need a test that fails without the change. Never weaken a check to make a
   test pass.

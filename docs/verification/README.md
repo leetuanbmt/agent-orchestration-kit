@@ -3,6 +3,8 @@ A small feature index for selecting **actual user journeys**, not a replacement
 for requirements, RTM, test suites, task approval, or an alternative execution engine.
 AOK's project map includes local operator surfaces, private HTTPS companion, desktop distribution and mobile companion. Individual projects own their
 feature names, test drivers, requirements, evidence and environment limitations.
+For current AOK release results see [QC scenario status](../qa/current-release-qc.md); maps
+remain plan contracts, not static PASS tables.
 
 ## Use from the project root
 

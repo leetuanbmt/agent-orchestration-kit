@@ -1,5 +1,7 @@
 # Senior product design review — rejected visual candidate, useful engineering findings
 
+> Historical snapshot. Later [current release QC](../../qa/current-release-qc.md) includes installed Android and iOS evidence; earlier blocked gates below are retained as historical receipts.
+
 **Visual release gate: BLOCKED.** The operator reviewed the actual screenshots at 17:56 ICT and said the UI still looked like a mockup, not a product. No publication or CI rerun. This is a local draft from PR #99's remote head abdf62ee9ae896428cd1335c4b23f1c15b6bc990, not the earlier unpublished Kotlin candidate. Do not substitute passing visual regression or accessibility for owner visual acceptance, replace current README screenshots with rejected captures, or mark native apps verified.
 
 ## What was wrong

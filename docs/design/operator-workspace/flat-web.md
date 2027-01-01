@@ -20,12 +20,14 @@ Both references are static source comparison, not upstream runtime benchmarking.
 | Tasks and Board | Quiet table, restrained row hover, compact columns, board lanes separated structurally rather than decorative card panels. |
 | Accounts | Provider handoffs remain actual copied commands. Rows group identity/status/error, usage and runtime capacity without changing account/permission data. |
 | Workflows and Settings | Real workflow steps in flat rows; settings sections with command handoffs, no ornamental panels. |
-| Task inspector | Evidence before action; clear task title and checkout/state, neutral read-only notice (not red), distinct next action, line-separated verification, changed files, review form; no browser permission expansion. |
+| Task inspector | Evidence before action; clear task title and checkout/state, neutral read-only notice, flat command surface, attributed agent report and distinct native review controls. No permission expansion; overlay regression masks must not obscure verification. |
 
 No endpoint, dependency, action authority, security check, or provider lifecycle was changed. Existing EN/VI and permission/recovery behavior retained. The detailed before/after evidence lives in `docs/artifacts/flat-ui/web`.
 
-Senior design review and current runtime evidence: [visual acceptance and findings](../../artifacts/senior-design-review/README.md).
-The current local engineering-first design candidate is documented in [engineering workbench visual evidence](../../artifacts/engineering-workbench-visual/README.md). Prior screenshots remain historical until owner visual acceptance.
+The earlier rejected [senior design review](../../artifacts/senior-design-review/README.md) and
+[engineering workbench proposal](../../artifacts/engineering-workbench-visual/README.md) remain historical.
+Current actual captures are in [documentation backfill](../../artifacts/documentation-backfill/README.md);
+15/15 Linux comparisons passed on the reviewed UI candidate. The owner visual gate remains open.
 
 The [Orca-informed flat candidate](../../artifacts/orca-informed-flat-ui/README.md) is presentation-only and keeps AOK workflows. On wide Inbox only, the existing 224px navigation rail becomes a 54px icon rail, with the project list integrated into the task explorer.
 

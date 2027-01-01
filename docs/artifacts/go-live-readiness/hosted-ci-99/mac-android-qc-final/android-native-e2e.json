@@ -1,0 +1,61 @@
+{
+  "result": "PASS",
+  "target": "36",
+  "fixture_projects": [
+    {
+      "pid": "5875784f3d96",
+      "head": "ff693968c967c830997cdf050f61d649860b7c67",
+      "source_sha256": "bceeba6b9074ff5101596a96b67221c833264527e1adec7f980646c0f8b7f9bf",
+      "status": " M sample.py\n",
+      "state": "REVIEW",
+      "attempts": 1,
+      "workflow": null
+    },
+    {
+      "pid": "7d84f142eb76",
+      "head": "38f5efc52c7152871fc1adc5805ed480518e9b36",
+      "source_sha256": "abcaf9d9eefa1198aa72e5674b2a9724e027f6866337fb14db377ecfca765ed1",
+      "status": "",
+      "state": "READY",
+      "attempts": 0,
+      "workflow": {
+        "id": "W0001",
+        "tasks": [
+          {
+            "task_id": "T0002",
+            "state": "READY",
+            "attempts": 0
+          },
+          {
+            "task_id": "T0003",
+            "state": "BACKLOG",
+            "attempts": 0
+          }
+        ]
+      }
+    },
+    {
+      "pid": "bf7da2ce022a",
+      "head": "b3110ed908a201c062a1ceb878589f12c6434ac8",
+      "source_sha256": "ff7ea2e62d7cd15d8e1b19477c3bed894263d19c3fbd3db805a7e1c497283035",
+      "status": "",
+      "state": "READY",
+      "attempts": 0,
+      "workflow": null
+    }
+  ],
+  "native_debug_apk_sha256": "8eae92c6ab7effc432f840ec018fb6dd9d3c2ba519d4f9bf8f92bb71c698cc42",
+  "fixture_ca_debug_apk_sha256": "9914547861c1d36ae49783e4aeebbd8b9a426da9397dc0709443ca7d7160f731",
+  "checks": [
+    "real CLI init/create/execute; RED/GREEN verifier; alpha REVIEW, beta READY; duplicate T0001; 2 scripted, 0 native provider calls",
+    "native UI rejects cleartext origin",
+    "standard debug APK rejects untrusted fixture CA",
+    "fixture-trusted CA still rejects hostname mismatch",
+    "wrong pairing code rejected by actual AOK server",
+    "native attention, scoped projects, exact duplicate task IDs, no mutation controls",
+    "native connection freshness and read-only scope",
+    "process restart clears app session and requires new code",
+    "uninstalled disposable APK",
+    "independent CLI and Git prove all 3 projects unchanged"
+  ]
+}

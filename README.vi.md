@@ -24,8 +24,11 @@
 </p>
 
 <p align="center">
-  <img alt="Dashboard terminal của aok với task, account và panel chi tiết task" src="docs/images/dashboard.svg" width="900">
+  <img alt="Dashboard terminal của aok với task, account và panel chi tiết task" src="docs/artifacts/documentation-backfill/screens/dashboard.svg" width="900">
 </p>
+
+> **Candidate QC chưa phát hành, chưa Production Ready.** Xem [ma trận readiness và evidence hiện tại](docs/artifacts/go-live-readiness/README.md) và [QA hiện tại](docs/qa/current-release-qc.md). PR #99 có 9/11 job CI PASS trong một đợt được duyệt; các chỉnh sửa local sau đó không được tính là CI PASS lần hai. [Android native emulator E2E](docs/artifacts/go-live-readiness/hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md) đã PASS 10/10 trên candidate local mới; cài và mở bản debug trên Android thật PASS. Signing, pairing qua private LAN và provider thật vẫn là các gate riêng.
+
 
 Khi để một AI agent vừa viết code vừa tự đánh giá, không ai kiểm tra lại công việc: agent báo
 "xong" là xong, kể cả khi test chưa hề chạy hay nó đã sửa file ngoài phạm vi được giao. Khi việc
@@ -214,6 +217,8 @@ làm việc tương tự từ thư mục checkout. Khi đó `.mcp.json` chạy
 
 Runtime giữ một nguồn trạng thái task duy nhất cho CLI/MCP. Task rủi ro thấp có thể dùng `workflow.review_policy: risk_based` với lệnh `trusted_verification` do owner duyệt để bỏ review LLM mà không bỏ kiểm tra máy. Task tác động nghiệp vụ phải khai báo đúng `kind` và `business` có nguồn. [Business Understanding Gate](docs/harness/business-understanding.md) yêu cầu challenge và response được owner duyệt riêng trước khi thiết kế/implement. Bộ [engineering artifact templates](.claude/skills/agent-orchestration/references/engineering-artifacts/README.md) có User Stories/Detail Design cho BA, Module/Task Plan cho DEV, TestCase cho QC và các vai trò khác. Gate kiểm tra tính toàn vẹn bằng chứng, không tự chứng minh AI hiểu ngữ nghĩa nghiệp vụ. Task chỉ có test không thể đóng khi thiếu check; review-only chờ người duyệt. Contract và manifest input được kiểm lại trước khi duyệt; attempt cũ chưa ràng buộc bằng chứng phải verify lại. Khả năng native và tương đương giữa model vẫn cần pilot trên host thật.
 
+> Claude Code: AOK chỉ sinh rule path-scoped `Edit(...)` cho các tool chỉnh file; `Write(path)` không được dùng để allow/deny. Chạy `aok init` sau khi cập nhật kit để bỏ rule cũ do AOK quản lý; giữ quyền owner tự cấu hình.
+
 ## Bắt đầu nhanh
 
 Bốn lệnh để thiết lập một project; bước thứ năm là nhờ Claude Code thực hiện thay đổi.
@@ -280,7 +285,7 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
 **5. Theo dõi tiến độ** bằng `aok` (dashboard terminal), `aok web --open` hoặc `aok desktop` khi đã cài renderer tùy chọn. [Cài đặt Desktop và giới hạn](docs/design/desktop.md). Terminal hẹp dùng F1/F2/F3 để chuyển Tác vụ, Chi tiết và Tài khoản. Xem
 [Theo dõi](#theo-dõi).
 
-<img alt="Dashboard điều phối với tác vụ cần xử lý, đang chạy và quota tài khoản" src="docs/images/web-overview-light.png" width="900">
+<img alt="Dashboard điều phối với tác vụ cần xử lý, đang chạy và quota tài khoản" src="docs/artifacts/documentation-backfill/screens/web-overview-light.png" width="900">
 
 ## Chọn runtime provider
 
@@ -292,9 +297,9 @@ Dùng `aok config-init single-agent` cho Codex hoặc `aok config-init single-cl
 `aok provider plan` chỉ xem release/checksum; `install` là thao tác rõ ràng, không tự update/login; `use` chuyển về version đã cài; `forget` chỉ xóa pin, không xóa binary.
 Ảnh dưới đây được chụp từ AOK đã cài đặt với tài khoản fixture; không phải bằng chứng xác thực tài khoản thật hay thực thi model thật.
 
-<img alt="aok doctor: host, xác thực provider, MCP cục bộ và sandbox" src="docs/images/cli-doctor.svg" width="800">
-<img alt="aok provider list" src="docs/images/cli-provider.svg" width="800">
-<img alt="aok provider health" src="docs/images/cli-provider-health.svg" width="800">
+<img alt="aok doctor: host, xác thực provider, MCP cục bộ và sandbox" src="docs/artifacts/documentation-backfill/screens/cli-doctor.svg" width="800">
+<img alt="aok provider list" src="docs/artifacts/documentation-backfill/screens/cli-provider.svg" width="800">
+<img alt="aok provider health" src="docs/artifacts/documentation-backfill/screens/cli-provider-health.svg" width="800">
 
 Auth/subscription/API billing và native inference là các gate riêng.
 
@@ -583,22 +588,21 @@ sách giới hạn đầy đủ, tiếng Anh).
 
 ### Dashboard trong terminal
 
-Chạy `aok` (hoặc `aok tui`) trong project. Dashboard làm mới mỗi 3 giây và
-không bao giờ khởi chạy agent: lượt chạy thuộc về process MCP server.
+Chạy `aok` (hoặc `aok tui`) trong project. Dashboard làm mới task mỗi 3 giây và dò account riêng mỗi 30 giây. Trên execution host được hỗ trợ, dashboard có thể chạy hoặc tiếp tục task; khi thoát chỉ pause run do nó sở hữu. Windows native chỉ quan sát.
 
-- **Search**, **Agents** và **Accounts** ở bên trái. Accounts liệt kê mọi account máy biết: account
-  của project và toàn máy, home codex-switch chưa được thêm, profile codex-switch và claude-switch
-  (đánh dấu không dùng được) và các CLI đã cài nhưng chưa có account.
-- **Needs you** (task ở `APPROVED`, `REVIEW`, `PAUSED`, `FAILED`, `BLOCKED`) và **Tasks** ở giữa.
-- **Detail** bên phải: mục tiêu, kết quả kiểm tra, diff stat và review của task; hoặc provider,
-  login, trạng thái, quota, home và lỗi gần nhất của account.
+- **Search**, **Needs you** và **Tasks** trong pane tác vụ: thứ tự phân biệt phê duyệt con người,
+  runner dừng, blocked, failed, paused, review và rework. Auto-approval không phải yêu cầu con người;
+  runner đã dừng không được tính là active.
+- **Evidence** ở giữa: tác vụ đã chọn, recorded checks, scope, diff và review.
+- **Agents và Accounts** ở pane tài khoản: quota/login/slot đã ghi nhận, profile và CLI handoff.
+  Dưới 112 cột dùng F1/F2/F3 chuyển pane và giữ nguyên ID đang chọn.
 
 Nhấn **Enter** trên một dòng để xem các thao tác phù hợp; footer chỉ hiện các phím dùng được
 cho dòng đang chọn.
 
-<img alt="Thao tác cho task ở REVIEW" src="docs/images/dashboard-actions.svg" width="900">
-<img alt="Đang chọn một account" src="docs/images/dashboard-account.svg" width="900">
-<img alt="Terminal 80 cột: F1/F2/F3 chuyển pane" src="docs/images/dashboard-compact.svg" width="600">
+<img alt="Thao tác cho task ở REVIEW" src="docs/artifacts/documentation-backfill/screens/dashboard-actions.svg" width="900">
+<img alt="Đang chọn một account" src="docs/artifacts/documentation-backfill/screens/dashboard-account.svg" width="900">
+<img alt="Terminal 80 cột: F1/F2/F3 chuyển pane" src="docs/artifacts/documentation-backfill/screens/dashboard-compact.svg" width="600">
 
 | Phím | Thao tác |
 |---|---|
@@ -629,14 +633,14 @@ aok status T0001  # trạng thái và thao tác tiếp theo
 aok result T0001  # verification, review và evidence
 ```
 
-<img alt="aok list" src="docs/images/cli-list.svg" width="900">
-<img alt="aok account-list" src="docs/images/cli-accounts.svg" width="900">
-<img alt="aok result: verification và review evidence" src="docs/images/cli-result.svg" width="900">
-<img alt="Provider trong terminal" src="docs/images/dashboard-providers.svg" width="900">
+<img alt="aok list" src="docs/artifacts/documentation-backfill/screens/cli-list.svg" width="900">
+<img alt="aok account-list" src="docs/artifacts/documentation-backfill/screens/cli-accounts.svg" width="900">
+<img alt="aok result: verification và review evidence" src="docs/artifacts/documentation-backfill/screens/cli-result.svg" width="900">
+<img alt="Provider trong terminal" src="docs/artifacts/documentation-backfill/screens/dashboard-providers.svg" width="900">
 
-Ảnh chụp màn hình lấy từ một lượt chạy end-to-end của tool đã cài trên dữ liệu giả (agent CLI
-giả, `HOME` mới, một project demo). Tạo lại bằng
-`"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. Cài Node và Playwright đúng phiên bản CI để chụp Web. Demo dùng fixture trong project tạm; trạng thái account trên Web là trạng thái routing đã ghi nhận, không phải kết quả xác thực trực tiếp.
+[Ảnh runtime hiện tại](docs/artifacts/documentation-backfill/README.md) là CLI/Textual/Chromium thật
+trên project fixture cô lập, không phải kết quả model thật hay duyệt visual của owner. Chụp lại bằng
+`uv run python scripts/screenshots.py .workspace/docs-captures --web` từ checkout của kit; cài Node/Playwright pinned và giữ đường dẫn browser cache khi dùng HOME tạm. Không ghi đè evidence lịch sử.
 
 ### Companion Web / Mobile qua HTTPS riêng tư
 
@@ -651,7 +655,7 @@ Có [quy trình tạo bộ cài QC native](distribution/USER-GUIDE.md) cho macOS
 Windows vẫn chỉ quan sát. Ảnh dưới là **kiểm thử QtWebEngine offscreen thực tế**, không phải
 kiểm chứng desktop vật lý hoặc macOS/Windows.
 
-<img alt="AOK Desktop QtWebEngine offscreen ở chế độ read-only" src="docs/artifacts/operator-ui/desktop/desktop-offscreen-overview.png" width="900">
+<img alt="AOK Desktop QtWebEngine offscreen ở chế độ read-only" src="docs/artifacts/go-live-readiness/linux-offscreen/desktop-offscreen-overview.png" width="900">
 
 ### Dashboard web
 
@@ -660,11 +664,14 @@ mặc định 8765; `--port 0` tự chọn port trống; Ctrl+C để dừng). U
 lần: mở nó sẽ cấp cho trình duyệt này một session cookie và link hết hiệu lực. Đừng chia sẻ link;
 nếu link đã được dùng hoặc đã quá mười phút, hãy chạy lại lệnh.
 
-<img alt="Trang tổng quan của dashboard web: task đang chờ bạn kèm lệnh để sao chép, việc đang chạy với thời gian đã dùng, và năng lực của các tài khoản cùng chính sách chuyển dự phòng khi hết quota" src="docs/images/web-overview-light.png" width="900">
+<img alt="Trang tổng quan của dashboard web: task đang chờ bạn kèm lệnh để sao chép, việc đang chạy với thời gian đã dùng, và năng lực của các tài khoản cùng chính sách chuyển dự phòng khi hết quota" src="docs/artifacts/documentation-backfill/screens/web-overview-light.png" width="900">
 
 Dashboard bao quát mọi dự án aok biết trên máy này cùng các git worktree của chúng. Thanh
 bên liệt kê các view và các dự án; chọn một dự án sẽ thu phạm vi mọi view về dự án đó. Các view:
 
+- **Inbox (mặc định).** Queue intervention/review theo thứ tự ưu tiên, nhận diện đúng project/checkout;
+  inspector Evidence/Activity/Decision giữ queue trên desktop rộng, modal ở màn hình hẹp.
+  Chọn tab hay task không tự submit quyết định.
 - **Tổng quan.** Những gì đang chờ bạn, theo thứ tự ưu tiên của bridge, mỗi mục có lệnh để sao
   chép (phím `[` và `]` mở mục trước hoặc sau); các task đang chạy với thời gian đã dùng so với
   timeout; từng tài khoản với trạng thái, số slot đang bận và quota còn lại; chuyển dự phòng khi
@@ -672,11 +679,12 @@ bên liệt kê các view và các dự án; chọn một dự án sẽ thu ph�
 - **Tác vụ và Bảng.** Bảng có ô tìm kiếm và tab trạng thái (bộ lọc dự án và worktree chỉ hiện khi
   có nhiều hơn một; cột nào chỉ lặp một giá trị sẽ bị ẩn), và board với các cột Cần xử lý, Đang
   duyệt, Đang chạy và Trong hàng đợi, việc đã xong được thu gọn bên dưới.
-- **Tài khoản.** Mỗi tài khoản một thẻ: sẵn sàng, hết quota hoặc cần đăng nhập, từng cửa sổ quota
+- **Workflow và Cài đặt.** Thành viên workflow, trạng thái phụ thuộc và evidence thực; handoff cấu hình/provider trên host.
+- **Tài khoản.** Mỗi tài khoản một dòng: sẵn sàng, hết quota hoặc cần đăng nhập, từng cửa sổ quota
   là một thanh đo kèm thời điểm đặt lại, số slot đang dùng và các agent trên tài khoản đó; chính
   sách chuyển dự phòng của từng dự án và các lần chuyển tự động gần đây, mỗi dòng mở task tương ứng.
 - **Ngăn chi tiết task.** Trạng thái, thanh tiến trình vòng đời, việc tiếp theo kèm lệnh, kết quả
-  từng lệnh kiểm tra (đạt hoặc không), vi phạm phạm vi, file thay đổi, tóm tắt của agent, review,
+  từng lệnh kiểm tra (đạt hoặc không), vi phạm phạm vi, file thay đổi, báo cáo do agent cung cấp, review,
   các lần chạy và log trực tiếp; các trường thô nằm trong *Chi tiết kỹ thuật*. Task đang chọn nằm
   trong URL nên mở lại được bằng link. Mục Thao tác cho phép duyệt task ở REVIEW (phê duyệt, làm
   lại hoặc chặn, kèm ghi chú), chạy task READY, tiếp tục task ở REWORK, FAILED hoặc PAUSED với
@@ -685,13 +693,14 @@ bên liệt kê các view và các dự án; chọn một dự án sẽ thu ph�
 Dashboard làm mới mỗi 3 giây; khi không kết nối được bridge, nó báo rõ và giữ dữ liệu cuối cùng
 trên màn hình. Theme sáng, tối hoặc theo hệ thống và tiếng Anh hoặc tiếng Việt nằm trong view Cài
 đặt; trên điện thoại thanh bên mở từ nút menu và mỗi task là một dòng gọn. Trạng thái
-luôn có ký hiệu và nhãn, không chỉ dựa vào màu. Quy tắc thiết kế và các bước kiểm tra accessibility
+luôn có ký hiệu và nhãn, không chỉ dựa vào màu. [Ảnh hiện hành](docs/artifacts/documentation-backfill/README.md) chưa thay cho owner visual acceptance. Quy tắc thiết kế và các bước kiểm tra accessibility
 nằm trong [docs/design/web-dashboard.md](docs/design/web-dashboard.md) (chỉ có bản tiếng Anh).
 
-<img alt="View Tài khoản với theme tối: quota và trạng thái routing đã ghi nhận" src="docs/images/web-accounts-dark.png" width="900">
-<img alt="Actual workflow workspace — registered tasks and evidence" src="docs/images/web-workflows-light.png" width="900">
+<img alt="View Tài khoản với theme tối: quota và trạng thái routing đã ghi nhận" src="docs/artifacts/documentation-backfill/screens/web-accounts-dark.png" width="900">
+<img alt="Inbox: hàng đợi và evidence theo đúng project/checkout" src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" width="900">
+<img alt="Workspace workflow thực tế: task đã đăng ký và bằng chứng" src="docs/artifacts/documentation-backfill/screens/web-workflows-light.png" width="900">
 
-<img alt="Ngăn chi tiết task với thanh vòng đời, bước tiếp theo và bằng chứng xác minh trước khi duyệt" src="docs/images/web-drawer-light.png" width="640"> <img alt="Trang tổng quan trên điện thoại với nút menu" src="docs/images/web-mobile-light.png" width="240">
+<img alt="Ngăn chi tiết task với thanh vòng đời, bước tiếp theo và bằng chứng xác minh trước khi duyệt" src="docs/artifacts/documentation-backfill/screens/web-drawer-light.png" width="640"> <img alt="Trang tổng quan trên điện thoại với nút menu" src="docs/artifacts/documentation-backfill/screens/web-mobile-light.png" width="240">
 
 Dashboard web mở từng `bridge.db` bằng SQLite `mode=ro` và chỉ đọc trạng thái và quota của tài
 khoản từ database đó và cấu hình dự án (không bao giờ gọi thử CLI hay đọc thư mục home của tài
