@@ -221,3 +221,80 @@ def test_brief_shows_planner_failure_and_blocked_task(make_bridge):
     assert brief["counts"] == {"BLOCKED": 1}
     assert brief["tasks"][0]["next_step"] == "INSPECT_BLOCKER"
     assert brief["tasks"][0]["reason"] == "Scope check failed"
+
+
+def test_scoped_plan_preserves_independent_policy_exception(repo, fake_codex, monkeypatch):
+    """Same verified product outcome with complete scoped pins; omitted exception fails."""
+    import copy
+    from bridge.business import business_subject_sha256
+    from tests.business_fixture import pins
+
+    check = "python3 -c \"import runpy; d=runpy.run_path('src/app.py'); assert d['x']==2 and d['maintenance_cap']==1\""
+    task, approved, challenge, response = authored_business_spec(repo, spec(
+        kind="feature", objective="Apply normal cap and separate maintenance exception",
+        risk_level="high", allowed_paths=["src/app.py"], acceptance_criteria=["Normal cap is 2", "Maintenance cap is 1"],
+        verification_commands=[check]))
+    (repo / "maintenance-policy.md").write_text(
+        "The product owner approves a lower cap of 1 in maintenance mode, instead of 2.\n")
+    policy = pin(repo, "maintenance-policy.md")
+    task["business"]["decisions"].append({**policy, "status": "approved",
+                                          "capture_scope": "maintenance policy exception"})
+    task["business"]["invariants"].append("maintenance cap is 1")
+    task["business"]["exceptions"].append("maintenance mode uses lower cap")
+    task["business"]["effects"].append("maintenance cap updated to 1")
+    challenge["scenarios"].append({"id": "B02", "category": "boundary", "criterion": 2,
+        "source": "maintenance-policy.md", "scenario": "Observe maintenance cap",
+        "expected": "Accept cap 1 in maintenance"})
+    response["answers"].append({"id": "B02", "observed": "Accept cap 1 in maintenance",
+        "evidence": "The separate approved exception lowers the maintenance limit."})
+    for category, item, reason in (
+        ("invariant", "maintenance cap is 1", "Maintenance maximum is one."),
+        ("exception", "maintenance mode uses lower cap", "Maintenance is an exception to the normal cap."),
+        ("effect", "maintenance cap updated to 1", "The separate limit must be implemented.")):
+        response["analysis"].append({"category": category, "item": item,
+            "source": "maintenance-policy.md", "explanation": reason})
+    for analysis in response["analysis"]:
+        if analysis["category"] == "effect" and analysis["item"] == "local cap updated to 2":
+            analysis["explanation"] = "The normal cap is two; the maintenance policy is separate."
+    challenge["subject_sha256"] = response["subject_sha256"] = business_subject_sha256(task)
+    challenge_ref = pin(repo, "challenge.json", challenge)
+    response["challenge_sha256"] = challenge_ref["content_sha256"]
+    response_ref = pin(repo, "response.json", response)
+    task["business"]["understanding"] = {"challenge": challenge_ref, "response": response_ref}
+    approved.update(pins(policy, challenge_ref, response_ref))
+    selected = list(approved)
+    (repo / "unrelated.md").write_text("Another fixture decision, unrelated to caps.")
+    approved.update(pins(pin(repo, "unrelated.md")))
+    # Injected orchestrator fixture must also name its no-native-sandbox test mode.
+    fixture_orch = parse(ORCH.replace("stages: [plan, execute, test, review]",
+                                     "stages: [plan, execute, test, review], verify_sandbox: none"))
+    b = Bridge(repo, BridgeConfig(business_sources=approved, verify_sandbox="none",
+                                   lock_dir=str(fake_codex / "locks")), fixture_orch)
+    monkeypatch.setenv("FAKE_CODEX_PLAN", json.dumps([task]))
+    monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\nmaintenance_cap = 1\n")
+    actual = []
+    path = repo / "src/app.py"
+    initial = path.read_bytes()
+    for scope in (None, selected):
+        p = run(b.plan(task["objective"], kind="feature", source_paths=scope, wait=True))
+        assert p["state"] == "READY", p
+        tid = p["tasks"][0]["task_id"]
+        verified_task = run(b.execute_task(tid, wait=True))
+        assert verified_task["state"] == State.APPROVED and verified_task["needs_human_approval"]
+        evidence = run(b.task_result(tid))["attempts"][-1]["verification"]
+        assert evidence["passed"] and len(evidence["checks"]) == 1
+        actual.append((path.read_bytes(), evidence["checks"][0]["passed"]))
+        path.write_bytes(initial)  # disposable fixture reset, historical result retained
+    assert actual == [(b"x = 2\nmaintenance_cap = 1\n", True)] * 2
+    count = b.store.count()
+    incomplete = [x for x in selected if x != "maintenance-policy.md"]
+    p = run(b.plan(task["objective"], kind="feature", source_paths=incomplete, wait=True))
+    assert p["state"] == "FAILED" and "outside the explicit selection" in p["detail"]["error"]
+    assert b.store.count() == count
+    # A planner silently removing the exception cannot reuse the old approved proof.
+    narrower = copy.deepcopy(task)
+    narrower["business"]["decisions"] = [d for d in narrower["business"]["decisions"]
+                                           if d["source"] != "maintenance-policy.md"]
+    monkeypatch.setenv("FAKE_CODEX_PLAN", json.dumps([narrower]))
+    p = run(b.plan(task["objective"], kind="feature", source_paths=incomplete, wait=True))
+    assert p["state"] == "FAILED" and b.store.count() == count

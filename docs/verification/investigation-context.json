@@ -86,6 +86,24 @@
       ],
       "driver": "tests/integration/test_context_adaptations.py",
       "command": "python scripts/verify_project_checks.py tests/integration/test_context_adaptations.py::test_workflow_brief_is_bounded_and_surfaces_holds"
+    },
+    {
+      "id": "policy-exception",
+      "kind": "boundary",
+      "surface": "Controller and actual verifier",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok plan --business-source",
+      "steps": [
+        "Plan and verify identical synthetic business fixture with full catalogue and complete selected story + separate policy exception; then omit one necessary policy."
+      ],
+      "expected": "Both complete selections verify exact same product outcome with human approval hold; omitted policy and stale narrower proof refuse task insertion.",
+      "evidence": [
+        "actual verifier, source pins, plan rejection, unchanged historical receipt"
+      ],
+      "driver": "tests/integration/test_context_adaptations.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_context_adaptations.py::test_scoped_plan_preserves_independent_policy_exception"
     }
   ]
 }

@@ -28,4 +28,4 @@ Exact local test-source snapshots at verification (SHA-256):
 
 - 1c5e9be97b412e9460836be7f2f32bd15daa15fd5bb68bea2a561802877a9c78  bridge/executor.py
 - 581c37fd02651060439f6b5fab202478de403ce29c337891c1adad2848c49bff  bridge/service.py
-- fe7f9f2ebd55d0dbd71813625fa7fa15e589ae6f833fdc9c42eb1efa5c9b526a  tests/integration/test_context_adaptations.py
+- 3e19cefc96be47df7cfd4da3de7074488c30ba2abe06a884dc4e2811543e296f  tests/integration/test_context_adaptations.py

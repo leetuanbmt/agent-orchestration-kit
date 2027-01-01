@@ -60,3 +60,19 @@ artifact layout, engineering templates, verification map and actual stdio
 MCP surface including the documented tool. See `rebased-preflight.log`.
 No new failing test caused by the adaptation was observed; broader baseline
 environment limitations remain recorded above, and hosted CI is required.
+
+### Complete scoped business-source quality control
+
+Added a separate approved maintenance-policy exception to the existing
+synthetic story fixture, plus an unrelated source as the omission control.
+The normal cap of 2 and maintenance cap of 1 were both required by the
+independent executable check. Full catalogue vs explicitly complete selected
+story + policy + proof produced byte-identical verified product output, and
+both retained the high-risk human approval hold (no simulated human).
+The planner referencing the omitted policy was refused before task insertion;
+silently removing that decision while reusing the previous approved proof
+was also refused. Actual focused test PASS. Initial control had unavailable
+native sandbox; explicit fixture-only config corrected that, then the test
+asserted the intended high-risk hold rather than automatic review-state
+assumption. The controlled fixture does not prove a model discovers unknown
+omitted dependencies; explicit owner review/selection remains necessary.
