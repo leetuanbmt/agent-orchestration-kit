@@ -112,21 +112,28 @@ const scenarios = {
     check('blocked scope and no-verification evidence leads agent report',
       await page.locator('.blocking-evidence').innerText().then(t=>t.includes('.env')&&t.includes('Quality is not verified')) &&
       await page.locator('.blocking-evidence').evaluate(n=>!!(n.compareDocumentPosition(document.querySelector('[data-section="final"]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+    check('blocked scope has no duplicate lifecycle badge',await page.locator('.inspector-pane[data-pane="evidence"] .state-box').count()===0);
+    check('blocked next step names the scope violation',await page.locator('[data-section="nextStep"]').innerText().then(t=>t.includes('Inspect the recorded scope violation')));
+    await page.locator('.scope-diagnosis summary').click();
+    check('raw blocked diagnosis remains reachable', await page.locator('.scope-diagnosis pre').isVisible() && (await page.locator('.scope-diagnosis pre').innerText()).length>0);
+    await page.locator('.scope-diagnosis summary').click();
     await page.screenshot({path:cfg.shots+'/inbox-blocked-desktop.png'});
     await page.locator('#inbox-filters').getByRole('button',{name:'Review 2'}).click();
     await rev2.click();
     await decision();
     check('draft restored only on matching task', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='Reviewed independent fixture evidence.');
-    await page.setViewportSize({width:390,height:844});
+    await page.setViewportSize({width:360,height:800});
     await page.waitForFunction(()=>document.getElementById('drawer').getAttribute('role')==='dialog');
     check('mobile uses accessible modal and compact checkout', await page.locator('#drawer').getAttribute('aria-modal')==='true' && await page.locator('.compact-checkout summary').isVisible() && await page.locator('.drawer-checkout').isHidden());
-    await page.locator('.compact-checkout summary').click();
+    await page.locator('.compact-checkout summary').focus();
+    await page.keyboard.press('Enter');
     check('expanded checkout shows exact project root', (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
     await page.locator('.compact-checkout summary').click();
-    check('no horizontal scroll',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    check('360px long task title and inspector never overflow horizontally',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.getElementById('drawer').scrollWidth<=document.getElementById('drawer').clientWidth && document.getElementById('drawer-title').scrollWidth<=document.getElementById('drawer-title').clientWidth));
     await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
     await page.screenshot({path:cfg.shots+'/inbox-decision-phone.png'});
     await pane('evidence').click();
+    check('normal scope evidence precedes agent claim',await page.locator('[data-section="scope_violations"]').evaluate(n=>!!(n.compareDocumentPosition(document.querySelector('[data-section="final"]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
     check('compact lifecycle shows current stage and preserves full steps',await page.locator('.compact-lifecycle summary').innerText().then(t=>t.includes('Review 5/7'))&&await page.locator('.compact-lifecycle .stepper').isHidden());
     await page.locator('.compact-lifecycle summary').click();
     check('all workflow stages remain reachable',await page.locator('.compact-lifecycle .step').count()===7&&await page.locator('.compact-lifecycle .stepper').isVisible());
@@ -138,6 +145,7 @@ const scenarios = {
     }
     await page.keyboard.press('Escape');
     check('phone returns to same filtered queue', await page.locator('#drawer').isHidden() && await queue.count()===2);
+    check('closing modal returns focus to selected task',await rev2.evaluate(n=>document.activeElement===n||n.contains(document.activeElement)));
     await page.screenshot({path:cfg.shots+'/inbox-phone.png'});
     await page.setViewportSize({width:1440,height:900});
     await rev2.click();
@@ -613,6 +621,11 @@ const scenarios = {
     await page.locator('#inbox-list .inbox-row').first().waitFor();
     check('flat explorer retains all nine real attention items',await page.locator('#inbox-list .inbox-row').count()===9);
     check('project explorer remains reachable with loaded queue',await page.locator('#inbox-projects-slot #project-nav').isVisible());
+    check('all project rows are fully within the visible explorer at nine tasks',await page.locator('#inbox-projects-slot #project-nav button').evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect(), p=document.getElementById('inbox-projects-slot').getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1&&r.bottom<=innerHeight;})));
+    await page.locator('#inbox-list .inbox-row').last().focus();
+    check('keyboard focus scrolls last queue item into view',await page.locator('#inbox-list .inbox-row').last().evaluate(n=>{const r=n.getBoundingClientRect(),p=document.getElementById('inbox-list').getBoundingClientRect();return document.activeElement===n&&r.top>=p.top-1&&r.bottom<=p.bottom+1;}));
+    await page.locator('#inbox-list').evaluate(n=>n.scrollTop=0);
+    await page.locator('#inbox-more-cue').waitFor({state:'visible'});
     check('overflow cue reflects actual remaining content',await page.locator('#inbox-more-cue').isVisible());
     await page.locator('#inbox-list').evaluate(n=>n.scrollTop=n.scrollHeight);
     await page.locator('#inbox-more-cue').waitFor({state:'hidden'});

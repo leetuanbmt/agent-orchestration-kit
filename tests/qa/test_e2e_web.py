@@ -541,7 +541,7 @@ def test_web_inbox_workbench(sandbox: Sandbox) -> None:
     git(second, "add", "src/app.py")
     git(second, "commit", "-qm", "fixture: delivery baseline")
     review2 = sandbox.ok("create", str(sandbox.spec(
-        "Delivery · prevent duplicate refunds",
+        "Delivery · prevent duplicate refunds after repeated cancellation requests",
         acceptance_criteria=["Pending delivery refunds original amount", "Cancelled delivery cannot refund twice"],
         verification_commands=[
             'python3 -c "from src.app import cancellation_refund; assert cancellation_refund(\'pending\',50) == 50"',

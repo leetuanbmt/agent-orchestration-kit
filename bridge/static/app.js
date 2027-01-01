@@ -96,6 +96,7 @@ const I18N = {
     noData: 'Cannot reach aok yet; retrying every 5 s.',
     staleTitle: 'No update for {n} days', lifecycle: 'Lifecycle', stepDone: 'completed', risk: 'Risk: {level}',
     nextResult: 'Open the result to see what the agent did and decide what happens next.',
+    nextBlockedScope:'Inspect the recorded scope violation and exact checkout on the authorized host before taking further action.', inboxReadDiff:'Open View evidence, then use the Next step command to inspect the diff before deciding.',
     nextApprove: 'This task is waiting for your approval before it can finish.',
     nextResume: 'Resume the task when you are ready for the agent to continue.',
     checkFailed: 'Failed',
@@ -221,6 +222,7 @@ const I18N = {
     noData: 'Chưa kết nối được aok; tự thử lại mỗi 5 giây.',
     staleTitle: 'Không có cập nhật trong {n} ngày', lifecycle: 'Vòng đời', stepDone: 'đã xong', risk: 'Rủi ro: {level}',
     nextResult: 'Mở kết quả để xem agent đã làm gì và quyết định bước tiếp theo.',
+    nextBlockedScope:'Kiểm tra vi phạm phạm vi đã ghi nhận và checkout chính xác trên máy được ủy quyền trước khi thao tác tiếp.', inboxReadDiff:'Mở Xem bằng chứng, sau đó dùng lệnh Việc tiếp theo để kiểm tra bản diff trước khi quyết định.',
     nextApprove: 'Tác vụ này đang chờ bạn phê duyệt trước khi hoàn tất.',
     nextResume: 'Tiếp tục tác vụ khi bạn sẵn sàng để agent làm tiếp.',
     checkFailed: 'Không đạt',
@@ -1460,7 +1462,7 @@ function taskActions(task) {
     });
   }
   if (task.state === 'REVIEW') {
-    controls.append(el('p', tr('readDiff'),'action-help'));
+    controls.append(el('p', tr(state.view==='inbox'?'inboxReadDiff':'readDiff'),'action-help'));
     form('review', 'submitReview', node => {
       const radios = el('fieldset',undefined,'decision-options'); radios.append(el('legend', tr('reviewDecision')));
       const segments=el('div',undefined,'decision-segments'); radios.append(segments);
@@ -1660,10 +1662,19 @@ function groupInspector(body, task, actions) {
     if(task.state==='BLOCKED' && task.scope_violations?.length) {
       const blocking=el('div',undefined,'blocking-evidence');
       text(scope.querySelector('h3'),`${tr('BLOCKED')} · ${tr('scope_violations')}`);
-      blocking.append(scope,checks);panes.evidence.prepend(blocking);
+      blocking.append(scope,checks);
+      const diagnosis=panes.evidence.querySelector('.state-box');
+      if(diagnosis) {
+        if(task.failure) {
+          const raw=el('details',undefined,'scope-diagnosis');
+          raw.append(el('summary',tr('failure')),el('pre',task.failure)); blocking.append(raw);
+        }
+        diagnosis.remove();
+      }
+      panes.evidence.prepend(blocking);
       content.append(final);content.after(supporting);supporting.append(files);
     } else {
-      content.append(checks,final); content.after(supporting); supporting.append(scope,files);
+      content.append(checks,scope,final); content.after(supporting); supporting.append(files);
     }
   }
   // Decision on a valid selected task remains available after poll; no form on observer hosts.
@@ -1731,11 +1742,12 @@ function renderDetail() {
     const field = el('textarea', command, 'command'); field.readOnly = true; field.rows = 1; attr(field, 'aria-label', tr('command'));
     const copy = button(tr('copy'), () => copyCommand(command, copy, field));
     const commandRow = el('div', undefined, 'command-copy-row'); commandRow.append(field, copy);
-    callout.append(el('p', tr({approve: 'terminalOnly', resume: 'nextResume',execute:'nextExecute'}[verb] || 'nextResult')), commandRow);
+    const next=task.state==='BLOCKED' && task.scope_violations?.length ? 'nextBlockedScope' : {approve: 'terminalOnly', resume: 'nextResume',execute:'nextExecute'}[verb] || 'nextResult';
+    callout.append(el('p', tr(next)), commandRow);
     callout.append(el('p',tr('workspaceRoot'),'muted'));
     body.append(callout);
   } else {
-    const callout=section('nextStep','callout'); callout.append(el('p',tr(['DONE','CANCELLED'].includes(task.state)?'nextRead':'nextWait')));body.append(callout);
+    const callout=section('nextStep','callout'); callout.append(el('p',tr(task.state==='BLOCKED' && task.scope_violations?.length?'nextBlockedScope':['DONE','CANCELLED'].includes(task.state)?'nextRead':'nextWait')));body.append(callout);
   }
   const actions = overview?.actions && !['DONE', 'CANCELLED'].includes(task.state) ? taskActions(task) : null;
   const reviewBeforeAction = ['REVIEW', 'APPROVED'].includes(task.state);

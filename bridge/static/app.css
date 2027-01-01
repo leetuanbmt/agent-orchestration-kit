@@ -941,8 +941,8 @@ progress::-webkit-progress-value { background:var(--accent); }
   #app[data-view="inbox"] .workspace-actions button { font-size:12px; padding-inline:8px; }
   #app[data-view="inbox"] .review-workbench { grid-template-columns:minmax(280px,23%) minmax(0,1fr); min-height:calc(100dvh - 70px); }
   #app[data-view="inbox"] .inbox-queue { top:48px; height:calc(100dvh - 70px); border:0; background:var(--bg); padding:10px 7px; gap:2px; }
-  #app[data-view="inbox"] #inbox-list { flex:0 1 auto; max-height:68%; padding:0 2px 4px; }
-  #app[data-view="inbox"] #inbox-projects-slot { min-height:0; overflow:auto; scrollbar-width:thin; }
+  #app[data-view="inbox"] #inbox-list { flex:0 1 auto; min-height:0; max-height:68%; padding:0 2px 4px; }
+  #app[data-view="inbox"] #inbox-projects-slot { flex:0 0 auto; min-height:0; max-height:36%; overflow:auto; scrollbar-width:thin; }
   #app[data-view="inbox"] #inbox-projects-slot .side-section { padding:16px 2px 0; gap:4px; }
   #app[data-view="inbox"] #inbox-projects-slot .nav-item { min-height:32px; }
   #app[data-view="inbox"] #inbox-projects-slot .side-heading { text-transform:none; letter-spacing:0; padding:0 10px 4px; font-size:13px; font-weight:550; }
@@ -1072,3 +1072,7 @@ progress::-webkit-progress-value { background:var(--accent); }
 }
 
 @media(max-width:480px){#drawer .decision-evidence .evidence-link{min-height:44px;}}
+
+#drawer .scope-diagnosis { margin-top:12px; color:var(--text-muted); }
+#drawer .scope-diagnosis summary { cursor:pointer; min-height:32px; align-content:center; }
+#drawer .scope-diagnosis pre { white-space:pre-wrap; overflow-wrap:anywhere; }
