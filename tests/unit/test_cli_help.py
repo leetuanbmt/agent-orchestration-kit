@@ -18,6 +18,9 @@ EPILOG = ("getting started:\n"
           "docs: https://github.com/leetuanbmt/agent-orchestration-kit#quick-start\n")
 
 SUBCOMMAND_HELP = {
+    "tui": "explicit task dashboard (bare aok opens the prompt)",
+    "prompt": "headless read-only prompt or bounded proposal; returns NEEDS_INPUT without writing",
+    "answer": "HUMAN ONLY: respond to a pending prompt decision in a trusted terminal",
     "account-clear": "clear a QUOTA/AUTH unavailable mark on an account after a human fixed it",
     "execute": "start the executor agent on a READY task",
     "result": "full evidence of a task: patch, checks, scope violations, reviews",
@@ -65,8 +68,8 @@ def _help(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
 def test_top_level_usage_and_epilog(capsys):
     out = _help(["--help"], capsys)
     usage = out.splitlines()[0]
-    assert usage == "usage: aok [-h] <command> ..."
-    assert "{" not in usage
+    assert usage == "usage: aok [-h] [--mode {auto,hybrid,safe}] <command> ..."
+    assert "{" not in usage.split("<command>", 1)[1]
     assert out.endswith(EPILOG)
 
 
@@ -128,7 +131,7 @@ def test_init_prints_next_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     assert steps.startswith("  1. aok doctor       check platform capabilities\n"
                             "  2. aok health       check project configuration and agent CLIs\n"
                             "  3. aok integrations list   inspect AI tool adapter exports\n"
-                            "  4. aok              terminal dashboard\n"
+                            "  4. aok              prompt-first terminal; aok tui for the task dashboard\n"
                             "     aok web --open   localhost web workspace\n"
                             "     aok desktop      optional native desktop workspace")
     assert "Open claude in the project once" not in out

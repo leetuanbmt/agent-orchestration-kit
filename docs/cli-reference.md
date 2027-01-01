@@ -6,14 +6,19 @@
 
 | Entrypoint | Capability |
 |---|---|
-| `aok` / `aok tui` | Interactive terminal workspace |
+| `aok [--mode auto\|hybrid\|safe]` | Prompt-first interactive terminal, guided setup when needed |
+| `aok tui` | Explicit terminal task dashboard |
 | `aok web --open [--port N] [--read-only]` | Local authenticated browser workspace |
 | `desktop [--port N] [--read-only] [--engine gtk\|qt]` | Optional native local window; same authorization, requires a supported renderer ([setup](design/desktop.md)) |
 | `aok ... --json` | Machine-readable output on supported commands; no renderer dependency |
 
 Native Windows remains observer-only. No Web/Desktop surface can bypass terminal-only approval or provider authentication. Remote multi-tenant Web is not implemented.
 
-### Terminal workspace keys
+### Prompt-first terminal
+
+Type a question or goal at the composer. The bounded PILOT0 candidate answers source-backed read-only inquiries or proposes an exact single-file literal change; unsupported or material prompts are held. `/help`, `/mode`, `/config`, `/tasks`, `/status`, `/resume`, `/stop`, `/diff`, `/evidence`, `/doctor`, `/exit` expose operations as needed. `/diff` shows recorded paths/revisions, not unreviewed raw patches. An owned write needs an explicit project-bound decision; headless or noninteractive input cannot authorize it. Verification success leads to recorded evidence and review, not automatic approval. For the full task dashboard use `aok tui`.
+
+### Explicit task dashboard keys
 
 | Key | Purpose |
 |---|---|
@@ -83,7 +88,8 @@ exposes these tools.
 
 | Command | Description |
 |---|---|
-| *(none)* / `tui` | Interactive dashboard for the current project; needs a terminal (prints help otherwise) |
+| *(none)* | Prompt-first terminal for the current project; prints help without a terminal |
+| `tui` | Explicit task dashboard; needs a terminal |
 | `web [--port N] [--open] [--read-only]` | Localhost dashboard; observer hosts and explicit read-only mode prohibit actions. For for every known project and worktree, on `127.0.0.1` (default port 8765; `0` picks a free port) |
 | `companion --project PATH --host HOST --cert PEM --key PEM [--bind IPv4] [--port N]` | Private-network, read-only HTTPS dashboard for a paired browser/mobile viewer. Explicit worktree required (repeatable); bind defaults to `127.0.0.1`, port 8766 (`0` picks a free port). Certificate must match `HOST`; one-time pairing; no execution or approval. [Setup and trust boundary](platforms.md#private-https-companion-web-and-native-mobile-client) |
 | `health [--json]` | OK / NOT OK, adapters, quota, task counts and what to fix; exits 1 when not OK |
@@ -106,6 +112,8 @@ and `project-agent-remove` require an explicit orchestration profile. Guided set
 
 | Command | Description |
 |---|---|
+| `prompt "<text>"` | Headless source-backed inquiry or bounded proposal. A write proposal returns `NEEDS_INPUT` without product writes, and preserves the pending decision. Optional `--mode` precedes `prompt`. |
+| `answer <question_id>` | Human-only interactive decision; type the exact question ID and choice, defer or cancel. Bound to the project, configuration, mode, scope, source bytes and expiry; stale or foreign questions are refused. Optional `--mode` precedes `answer`. |
 | `create <spec.json>` | Create a task from a JSON spec file |
 | `business-digest <draft-spec.json>` | Compute the unapproved subject digest for owner-pinned business evidence (read-only) |
 | `reconcile-effect <task_id> --outcome <unknown/not_applied/committed> --evidence <reference>` | Human-only CLI attestation for a declared effect; required before any safe resume. COMMITTED stays held for separate verification. |
