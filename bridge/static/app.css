@@ -1038,3 +1038,37 @@ progress::-webkit-progress-value { background:var(--accent); }
 @media(max-width:420px) {
   #drawer .task-actions .decision-option { font-size:12px; padding-inline:4px; }
 }
+
+/* Independent visual-audit fixes: evidence precedes decisions, blocked scope
+   takes priority, and compact detail uses progressive disclosure. */
+#drawer .inspector-pane[data-pane="decision"] .decision-evidence {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 12px; margin:0 0 14px;
+  padding:10px 0; border:0; font-size:13px; color:var(--text-muted);
+}
+#drawer .decision-evidence .evidence-link { background:var(--surface-2); color:var(--text); height:32px; min-height:32px; border-radius:8px; padding-inline:10px; }
+#drawer .blocking-evidence { min-width:0; padding:0 0 16px; }
+#drawer .blocking-evidence .drawer-section.alert { background:transparent; border:0; padding:0; margin:0 0 12px; }
+#drawer .blocking-evidence .alert h3 { color:var(--st-blocked); font-size:15px; font-weight:650; }
+#drawer .blocking-evidence .alert li { color:var(--st-blocked); }
+#drawer .blocking-evidence .evidence-empty { padding:0; background:transparent; }
+#drawer .inspector-pane .command { resize:none; field-sizing:content; min-height:38px; max-height:100px; overflow:auto; border-radius:8px; }
+#drawer .inspector-pane[data-pane="activity"] dl { max-width:720px; grid-template-columns:minmax(100px,145px) minmax(0,1fr); column-gap:16px; row-gap:5px; margin-block:10px; }
+#drawer .inspector-pane[data-pane="activity"] h3 { margin:16px 0 8px; color:var(--text); font-size:14px; }
+#inbox-list { scrollbar-gutter:stable; }
+#inbox-more-cue { padding:3px 10px 0; margin:0; font-size:11px; text-align:center; min-height:20px; }
+#drawer .compact-checkout, #drawer .compact-lifecycle { font-size:12px; margin:4px 0 8px; color:var(--text-muted); }
+#drawer .compact-checkout summary,#drawer .compact-lifecycle summary { min-height:32px; cursor:pointer; font-weight:550; color:var(--text); }
+#drawer .compact-checkout .drawer-checkout { padding-left:8px; }
+@media(min-width:1200px) {
+  #drawer.docked .inspector-pane[data-pane="decision"] .decision-evidence { grid-column:1/-1; grid-row:1; flex-direction:row; align-items:baseline; max-width:720px; }
+  #drawer.docked .inspector-pane[data-pane="decision"] .decision-hint { grid-column:1/-1; grid-row:auto; }
+  #drawer.docked .inspector-pane[data-pane="decision"] .task-actions { grid-column:1; grid-row:auto; }
+  #drawer.docked .inspector-pane[data-pane="evidence"] > .blocking-evidence { grid-column:1/-1; grid-row:1; }
+}
+@media(max-width:480px) {
+  #drawer .inspector-pane .command-copy-row { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:center; gap:6px; }
+  #drawer .inspector-pane .command-copy-row button { padding-inline:8px; font-size:12px; }
+  #drawer .compact-checkout summary,#drawer .compact-lifecycle summary { min-height:44px; display:list-item; align-content:center; }
+}
+
+@media(max-width:480px){#drawer .decision-evidence .evidence-link{min-height:44px;}}

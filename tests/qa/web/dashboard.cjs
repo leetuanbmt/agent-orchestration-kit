@@ -74,8 +74,10 @@ const scenarios = {
     await approve.check();
     await approve.press('ArrowRight');
     check('segmented decision retains native radio keyboard semantics',await rework.isChecked() && !await approve.isChecked());
+    check('selected rework explicitly changes only CTA wording',await page.getByRole('button',{name:'Request rework',exact:true}).isVisible());
     await rework.press('ArrowLeft');
     check('selection remains exclusive',await approve.isChecked() && !await rework.isChecked());
+    check('explicit approve CTA follows selected review',await page.getByRole('button',{name:'Approve review',exact:true}).isVisible());
     await page.screenshot({path:cfg.shots+'/inbox-decision-dark.png'});
     await pane('evidence').click();
     if (cfg.axe) {
@@ -90,18 +92,26 @@ const scenarios = {
     await decision();
     check('visual radio selection does not bleed across tasks',!await page.locator('.task-actions').getByLabel('Approve',{exact:true}).isChecked());
     await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Reviewed independent fixture evidence.');
+    await page.locator('.decision-evidence .evidence-link').click();
+    check('explicit evidence affordance opens the same recorded checks',await page.locator('#drawer .check-list').isVisible());
+    await decision();
+    check('decision draft survives evidence navigation',await notes().inputValue()==='Reviewed independent fixture evidence.');
     await rev1.click();
     await decision();
     check('draft not transferred across tasks', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='');
     await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Attempted review after fixture artifact changed.');
     await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
-    await page.locator('.task-actions').getByRole('button',{name:'Submit review',exact:true}).click();
+    await page.locator('.task-actions').getByRole('button',{name:'Approve review',exact:true}).click();
     await page.locator('.task-actions [role="alert"]').filter({hasText:'worktree changed since verification'}).waitFor();
     check('stale review rejected and exact item remains',await rev1.isVisible());
     await page.locator('#inbox-filters').getByRole('button',{name:'Intervention 1'}).click();
     check('filter exposes only interruption', await queue.count()===1 && (await queue.first().innerText()).includes(cfg.tasks.blocked));
     await queue.first().click();
     await page.locator('.drawer-head').getByText('Blocked',{exact:false}).waitFor();
+    await page.locator('.blocking-evidence').waitFor();
+    check('blocked scope and no-verification evidence leads agent report',
+      await page.locator('.blocking-evidence').innerText().then(t=>t.includes('.env')&&t.includes('Quality is not verified')) &&
+      await page.locator('.blocking-evidence').evaluate(n=>!!(n.compareDocumentPosition(document.querySelector('[data-section="final"]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
     await page.screenshot({path:cfg.shots+'/inbox-blocked-desktop.png'});
     await page.locator('#inbox-filters').getByRole('button',{name:'Review 2'}).click();
     await rev2.click();
@@ -109,11 +119,18 @@ const scenarios = {
     check('draft restored only on matching task', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='Reviewed independent fixture evidence.');
     await page.setViewportSize({width:390,height:844});
     await page.waitForFunction(()=>document.getElementById('drawer').getAttribute('role')==='dialog');
-    check('mobile uses accessible modal and exact task', await page.locator('#drawer').getAttribute('aria-modal')==='true' && (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
+    check('mobile uses accessible modal and compact checkout', await page.locator('#drawer').getAttribute('aria-modal')==='true' && await page.locator('.compact-checkout summary').isVisible() && await page.locator('.drawer-checkout').isHidden());
+    await page.locator('.compact-checkout summary').click();
+    check('expanded checkout shows exact project root', (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
+    await page.locator('.compact-checkout summary').click();
     check('no horizontal scroll',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
     await page.screenshot({path:cfg.shots+'/inbox-decision-phone.png'});
     await pane('evidence').click();
+    check('compact lifecycle shows current stage and preserves full steps',await page.locator('.compact-lifecycle summary').innerText().then(t=>t.includes('Review 5/7'))&&await page.locator('.compact-lifecycle .stepper').isHidden());
+    await page.locator('.compact-lifecycle summary').click();
+    check('all workflow stages remain reachable',await page.locator('.compact-lifecycle .step').count()===7&&await page.locator('.compact-lifecycle .stepper').isVisible());
+    await page.locator('.compact-lifecycle summary').click();
     await page.screenshot({path:cfg.shots+'/inbox-review-phone.png'});
     if (cfg.axe) {
       const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
@@ -126,7 +143,7 @@ const scenarios = {
     await rev2.click();
     await decision();
     await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
-    await page.locator('.task-actions').getByRole('button',{name:'Submit review',exact:true}).click();
+    await page.locator('.task-actions').getByRole('button',{name:'Approve review',exact:true}).click();
     await rev2.waitFor({state:'detached'});
     check('approval removes exactly the reviewed item', await queue.count()===1 && await rev1.isVisible());
     const exact = await page.evaluate(async ({pid,tid})=>(await (await fetch('/api/projects/'+pid+'/tasks/'+tid)).json()).state,{pid:cfg.secondPid,tid:cfg.tasks.review2});
@@ -175,7 +192,7 @@ const scenarios = {
       {pid: cfg.pid, tid: cfg.tasks.review});
     check('review without a decision stays REVIEW', undecided === 'REVIEW', undecided);
     await actions.getByLabel('Approve', {exact: true}).check();
-    await actions.getByRole('button', {name: 'Submit review', exact: true}).click();
+    await actions.getByRole('button', {name: 'Approve review', exact: true}).click();
     await page.waitForFunction(() => document.querySelector('#drawer-body').textContent.includes('Request accepted.'));
     const reviewed = await page.evaluate(async ({pid, tid}) =>
       (await (await fetch('/api/projects/' + pid + '/tasks/' + tid)).json()).state,
@@ -477,7 +494,7 @@ const scenarios = {
     const unavailable=route=>route.abort('failed');
     await page.route('**/api/overview',unavailable);
     await page.waitForFunction(()=>document.querySelector('.task-actions > fieldset')?.disabled,null,{timeout:12000});
-    check('stale data blocks local mutations', await page.getByRole('button',{name:'Submit review',exact:true}).isDisabled());
+    check('stale data blocks local mutations', await page.getByRole('button',{name:'Approve review',exact:true}).isDisabled());
     check('offline reason visible in the drawer', (await page.locator('#drawer-body').innerText()).includes('Data may be stale.'));
     const reviewPath=`/api/projects/${cfg.pid}/tasks/${cfg.tasks.review}`;
     const before=await page.evaluate(async p=>(await (await fetch(p)).json()).state,reviewPath);
@@ -496,11 +513,11 @@ const scenarios = {
         calls++;const sent=await route.fetch();success=sent.status();await route.abort('failed');
       } else await route.continue();
     });
-    await page.getByRole('button',{name:'Submit review',exact:true}).click();
+    await page.getByRole('button',{name:'Approve review',exact:true}).click();
     await page.waitForFunction(async p=>(await (await fetch(p)).json()).state==='DONE',reviewPath,{timeout:20000});
     await page.waitForFunction(()=>!document.querySelector('.task-actions'),null,{timeout:15000});
     check('real review committed once despite lost response',calls===1&&success===200,`${calls}/${success}`);
-    check('no second submit after recorded DONE', await page.getByRole('button',{name:'Submit review',exact:true}).count()===0);
+    check('no second submit after recorded DONE', await page.getByRole('button',{name:'Approve review',exact:true}).count()===0);
     await page.keyboard.press('Escape');
     await page.locator('#nav [data-key="accounts"] button').click();
     check('provider handoffs are real CLI commands, not fake auth buttons', (await page.locator('#provider-commands').innerText()).includes('aok provider health') &&
@@ -596,6 +613,11 @@ const scenarios = {
     await page.locator('#inbox-list .inbox-row').first().waitFor();
     check('flat explorer retains all nine real attention items',await page.locator('#inbox-list .inbox-row').count()===9);
     check('project explorer remains reachable with loaded queue',await page.locator('#inbox-projects-slot #project-nav').isVisible());
+    check('overflow cue reflects actual remaining content',await page.locator('#inbox-more-cue').isVisible());
+    await page.locator('#inbox-list').evaluate(n=>n.scrollTop=n.scrollHeight);
+    await page.locator('#inbox-more-cue').waitFor({state:'hidden'});
+    check('bottom of queue contains last real task',await page.locator('#inbox-list .inbox-row').last().isVisible());
+    await page.locator('#inbox-list').evaluate(n=>n.scrollTop=0);
     await page.locator('#inbox-list .inbox-row').first().click();
     await page.locator('#drawer .check-list').waitFor();
     await page.screenshot({path:cfg.shots+'/flat-loaded-workbench.png'});
