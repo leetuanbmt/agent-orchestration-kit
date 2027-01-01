@@ -6,8 +6,11 @@
 
 <p align="center">
   <a href="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml"><img alt="Default-branch CI" src="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-blue">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="docs/platforms.md"><img alt="Platform: macOS | Linux | Windows (observer)" src="https://img.shields.io/static/v1?label=platform&amp;message=macOS%20%7C%20Linux%20%7C%20Windows%20(observer)&amp;color=lightgrey"></a>
+  <img alt="Python: &gt;=3.12" src="https://img.shields.io/badge/python-%E2%89%A53.12-blue">
+  <img alt="Dependencies: mcp | pyyaml | textual" src="https://img.shields.io/static/v1?label=dependencies&amp;message=mcp%20%7C%20pyyaml%20%7C%20textual&amp;color=brightgreen">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="CHANGELOG.md"><img alt="Version: 0.1.0 + unreleased" src="https://img.shields.io/badge/version-0.1.0%20%2B%20unreleased-blue"></a>
 </p>
 
 <p align="center">
