@@ -1,23 +1,31 @@
-# Agent Orchestration Kit (AOK)
+<h1 align="center">Agent Orchestration Kit (AOK)</h1>
 
-**Điều phối quy trình phát triển phần mềm bằng AI dựa trên bằng chứng, từ một task đến delivery phối hợp.**
+<p align="center"><strong>Điều phối quy trình phát triển phần mềm bằng AI dựa trên bằng chứng, từ một task đến delivery phối hợp.</strong></p>
 
-AOK là runtime điều phối local cho Developer, Engineering Lead và Forward Deployed Engineer (FDE). Điều phối coding agent trên dự án Git hiện có, kiểm soát phạm vi từng task và xác minh kết quả bằng kiểm tra thực tế, không cần dịch vụ điều phối hosted.
+<p align="center">AOK là runtime điều phối local cho Developer, Engineering Lead và Forward Deployed Engineer (FDE). Điều phối coding agent trên dự án Git hiện có, kiểm soát phạm vi từng task và xác minh kết quả bằng kiểm tra thực tế, không cần dịch vụ điều phối hosted.</p>
 
-<p>
+<p align="center">
   <a href="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml"><img alt="Default-branch CI" src="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-blue">
   <img alt="Release channel: QC preview" src="https://img.shields.io/badge/channel-QC%20preview-orange">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
-[Bắt đầu nhanh](#bắt-đầu-nhanh) · [Tài liệu](#tài-liệu) · [Nền tảng](#nền-tảng-hỗ-trợ) · [Sẵn sàng phát hành](#sẵn-sàng-phát-hành) · [English](README.md)
+<p align="center">
+  <a href="#bắt-đầu-nhanh">Bắt đầu nhanh</a> ·
+  <a href="#tài-liệu">Tài liệu</a> ·
+  <a href="#nền-tảng-hỗ-trợ">Nền tảng</a> ·
+  <a href="#sẵn-sàng-phát-hành">Sẵn sàng phát hành</a> ·
+  <a href="README.md">English</a>
+</p>
 
 > **Bản QC preview, chưa phải bản production.** Candidate sản phẩm đã xác minh và merge vào `develop` ([PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99)). Xem các [điều kiện phát hành](#sẵn-sàng-phát-hành) trước khi sử dụng trong môi trường enterprise.
 
-<img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
+<p align="center">
+  <img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
+</p>
 
-*Giao diện review Chromium chạy thực tế trên dự án fixture cô lập. [Ảnh runtime và evidence](docs/artifacts/documentation-backfill/README.md).*
+<p align="center"><em>Giao diện review Chromium chạy thực tế trên dự án fixture cô lập. <a href="docs/artifacts/documentation-backfill/README.md">Ảnh runtime và evidence</a>.</em></p>
 
 ## Tổng quan
 

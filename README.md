@@ -1,23 +1,31 @@
-# Agent Orchestration Kit (AOK)
+<h1 align="center">Agent Orchestration Kit (AOK)</h1>
 
-**Evidence-driven AI engineering workflows, from a single task to coordinated delivery.**
+<p align="center"><strong>Evidence-driven AI engineering workflows, from a single task to coordinated delivery.</strong></p>
 
-AOK is a local orchestration runtime for developers, engineering leads and Forward Deployed Engineers (FDEs). Coordinate coding agents on existing Git projects, enforce task boundaries and verify outcomes with real checks, without requiring a hosted orchestration service.
+<p align="center">AOK is a local orchestration runtime for developers, engineering leads and Forward Deployed Engineers (FDEs). Coordinate coding agents on existing Git projects, enforce task boundaries and verify outcomes with real checks, without requiring a hosted orchestration service.</p>
 
-<p>
+<p align="center">
   <a href="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml"><img alt="Default-branch CI" src="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-blue">
   <img alt="Release channel: QC preview" src="https://img.shields.io/badge/channel-QC%20preview-orange">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
-[Quick start](#quick-start) · [Documentation](#documentation) · [Platform support](#platform-support) · [Release readiness](#release-readiness) · [Tiếng Việt](README.vi.md)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#platform-support">Platform support</a> ·
+  <a href="#release-readiness">Release readiness</a> ·
+  <a href="README.vi.md">Tiếng Việt</a>
+</p>
 
 > **QC preview, not a production release.** The latest verified product candidate is merged into `develop` ([PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99)). See the [release readiness](#release-readiness) gates before adopting it in an enterprise environment.
 
-<img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
+<p align="center">
+  <img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
+</p>
 
-*Actual Chromium review workspace on an isolated fixture project. [Runtime screenshots and evidence](docs/artifacts/documentation-backfill/README.md).*
+<p align="center"><em>Actual Chromium review workspace on an isolated fixture project. <a href="docs/artifacts/documentation-backfill/README.md">Runtime screenshots and evidence</a>.</em></p>
 
 ## Overview
 
