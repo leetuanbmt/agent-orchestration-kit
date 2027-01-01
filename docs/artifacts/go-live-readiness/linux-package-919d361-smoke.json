@@ -1,0 +1,33 @@
+{
+  "source": "919d361ae7145d60d2fc57579483c4d6cc586af2",
+  "source_tree": "cac4aebc7f7f4cef9c4586243b725507f089650c",
+  "system": "Linux",
+  "arch": "x64",
+  "artifact": "AOK-0.1.0-919d361a-linux-x64-QC.tar.gz",
+  "artifact_sha256": "f8cd1e08c051e94af3aa8569c1e743aea40437bbedb5a24f805608d4e34cd13a",
+  "artifact_bytes": 306993800,
+  "checks": {
+    "artifact_hashes": "PASS",
+    "installed_payload_exact": "PASS",
+    "installed_modern_renderer_import": "PASS",
+    "launcher_uses_relocated_runtime": "PASS",
+    "real_init_and_provider_inventory": "PASS",
+    "mcp_sdk_handshake": "PASS",
+    "installed_web_observer": "PASS",
+    "observer_listener_cleanup": "PASS",
+    "project_uninstall_preserves_owner": "PASS",
+    "relocated_package_launch": "PASS",
+    "package_removed": "PASS"
+  },
+  "physical_native_gui": "NOT_RUN",
+  "native_provider_execution": "NOT_RUN",
+  "production_signing": "BLOCKED",
+  "distinct_release_upgrade": "NOT_RUN",
+  "payload_comparison": {
+    "expected_files": 10915,
+    "installed_files": 10915,
+    "missing_count": 0,
+    "extra_count": 0,
+    "changed_count": 0
+  }
+}
