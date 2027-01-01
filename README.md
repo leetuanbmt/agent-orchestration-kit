@@ -49,6 +49,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [AOK Prompt Book (Vietnamese)](docs/prompt-book/README.md)
 - [Configuration](#configuration)
 - [Roles, adapters and providers](#roles-adapters-and-providers)
 - [Workflow lifecycle](#workflow-lifecycle)

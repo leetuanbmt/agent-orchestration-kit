@@ -21,7 +21,7 @@ exposes these tools.
 | `bridge_resume_task` | `task_id`, `feedback` | Rework or recover; declared external effects require NOT_APPLIED and a fresh session |
 | `bridge_cancel_task` | `task_id`, `reason` | Kills the run's process group and cancels the task (any state except DONE and CANCELLED) |
 | `bridge_list_tasks` | `state`, `limit` (50) | Tasks, newest first |
-| `bridge_plan` | `objective`, `context`, optional `external_effect` | Runs the planner agent and creates a workflow; one declared external effect must match the caller-supplied key/description exactly |
+| `bridge_plan` | `objective`, `context`, optional `external_effect`, `kind` | Runs the read-only planner and creates a workflow; declared material/read-only kind cannot be downgraded, and one declared external effect must match the caller-supplied key/description exactly |
 | `bridge_workflow_status` | `workflow_id`, `wait_s` | Workflow state and tasks; `wait_s` (≤ 55) blocks while `PLANNING` or `RUNNING` |
 | `bridge_run_workflow` | `workflow_id` | Drives a workflow until `DONE`, `INCOMPLETE` or `WAITING` |
 

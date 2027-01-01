@@ -49,6 +49,7 @@ một vòng giao việc lặp lại được và kiểm toán được trong t�
 - [Yêu cầu](#yêu-cầu)
 - [Cài đặt](#cài-đặt)
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [AOK Prompt Book: cài đặt và 21 kịch bản sử dụng](docs/prompt-book/README.md)
 - [Cấu hình](#cấu-hình)
 - [Role, adapter và provider](#role-adapter-và-provider)
 - [Vòng đời workflow](#vòng-đời-workflow)
