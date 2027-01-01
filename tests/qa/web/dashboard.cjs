@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const checks = [];
@@ -109,7 +110,7 @@ const scenarios = {
       for (const theme of ['light', 'dark']) {
         await open(page, '#view=settings');
         await page.selectOption('#theme', theme);
-        for (const view of ['overview', 'tasks', 'board', 'accounts', 'settings']) {
+        for (const view of ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
           await open(page, `#view=${view}&s=all`);
           await audit(view, theme, viewport.width);
         }
@@ -220,7 +221,7 @@ const scenarios = {
       for (const theme of ['light', 'dark']) {
         await open(page, '#view=settings');
         await page.selectOption('#theme', theme);
-        for (const view of ['overview', 'tasks', 'board', 'accounts', 'settings']) {
+        for (const view of ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
           await open(page, `#view=${view}&s=all`);
           await shot(`${view}-${theme}`);
         }
@@ -240,6 +241,26 @@ const scenarios = {
     }
   },
   async workflow(page) {
+    await open(page, '#view=workflows');
+    const cards = page.locator('#workflow-cards .workflow-card');
+    await cards.first().waitFor();
+    check('actual planner workflow visible in the directory', await cards.count() === 1 &&
+      /W0001.*Do two steps/s.test(await cards.first().innerText()), await cards.first().innerText());
+    check('workflow directory shows persisted progress and both steps', /0 of 2/.test(await cards.first().innerText()) &&
+      await cards.first().locator('.workflow-step').count() === 2);
+    await page.locator('#workflow-search').fill('unrelated');
+    check('workflow filtering has an explicit empty state', await page.locator('#workflow-empty').isVisible());
+    await page.locator('#workflow-search').fill('W0001');
+    await page.setViewportSize({width:1440,height:900});
+    await page.screenshot({path:cfg.shots+'/workflows-1440.png',fullPage:true});
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth);
+    await page.screenshot({path:cfg.shots+'/workflows-390.png',fullPage:true});
+    await page.setViewportSize({width:1280,height:800});
+    await cards.first().getByRole('button',{name:'Open workflow steps',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#search').value==='W0001' && document.querySelectorAll('#task-rows tr').length===2);
+    check('directory opens exact workflow task scope',await rows(page).count()===2);
+    await page.locator('#search').fill('');
     await open(page, '#view=tasks&s=all');
     const first = rows(page).filter({ hasText: cfg.tasks.first });
     check('task row shows workflow id', (await first.innerText()).includes('W0001'));
@@ -265,6 +286,67 @@ const scenarios = {
     check('workflow search lists exactly its two steps',
       JSON.stringify(ids.sort()) === JSON.stringify([cfg.tasks.first, cfg.tasks.second].sort()), ids);
   },
+
+  async operator(page) {
+    await open(page);
+    check('local action mode visible in header',await page.locator('#authority').innerText()==='Local actions');
+    check('workspace scope visible',await page.locator('#workspace-name').innerText()==='All workspaces');
+    await page.locator('#triage-primary').click();
+    await page.locator('.task-actions').waitFor();
+    check('triage opens the existing review task', (await page.locator('.drawer-head').innerText()).includes(cfg.tasks.review));
+    check('exact checkout context shown', (await page.locator('.drawer-checkout').innerText()).includes(cfg.root.split('/').pop()));
+    const notes=page.getByLabel('Notes (required)',{exact:true});
+    await notes.fill('Reviewed before transport interruption.');
+    await page.getByLabel('Approve',{exact:true}).check();
+    // Fault injection targets the browser transport, never modifies persisted task state.
+    const unavailable=route=>route.abort('failed');
+    await page.route('**/api/overview',unavailable);
+    await page.waitForFunction(()=>document.querySelector('.task-actions > fieldset')?.disabled,null,{timeout:12000});
+    check('stale data blocks local mutations', await page.getByRole('button',{name:'Submit review',exact:true}).isDisabled());
+    check('offline reason visible in the drawer', (await page.locator('#drawer-body').innerText()).includes('Data may be stale.'));
+    const reviewPath=`/api/projects/${cfg.pid}/tasks/${cfg.tasks.review}`;
+    const before=await page.evaluate(async p=>(await (await fetch(p)).json()).state,reviewPath);
+    await page.locator('.task-actions form').first().evaluate(form=>form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})));
+    const same=await page.evaluate(async p=>(await (await fetch(p)).json()).state,reviewPath);
+    check('programmatic submit while disconnected does not mutate real task',before==='REVIEW'&&same==='REVIEW',same);
+    await page.screenshot({path:cfg.shots+'/operator-offline.png'});
+    await page.unroute('**/api/overview',unavailable);
+    await page.waitForFunction(()=>document.querySelector('.task-actions > fieldset')?.disabled===false,null,{timeout:15000});
+    check('restored connection retains typed review draft',await notes.inputValue()==='Reviewed before transport interruption.' &&
+      await page.getByLabel('Approve',{exact:true}).isChecked());
+    let calls=0, success=0;
+    // Execute the actual server-side review and lose only its browser response.
+    await page.route('**/api/projects/**/actions',async route=>{
+      if(route.request().method()==='POST'){
+        calls++;const sent=await route.fetch();success=sent.status();await route.abort('failed');
+      } else await route.continue();
+    });
+    await page.getByRole('button',{name:'Submit review',exact:true}).click();
+    await page.waitForFunction(async p=>(await (await fetch(p)).json()).state==='DONE',reviewPath,{timeout:20000});
+    await page.waitForFunction(()=>!document.querySelector('.task-actions'),null,{timeout:15000});
+    check('real review committed once despite lost response',calls===1&&success===200,`${calls}/${success}`);
+    check('no second submit after recorded DONE', await page.getByRole('button',{name:'Submit review',exact:true}).count()===0);
+    await page.keyboard.press('Escape');
+    await page.locator('#nav [data-key="accounts"] button').click();
+    check('provider handoffs are real CLI commands, not fake auth buttons', (await page.locator('#provider-commands').innerText()).includes('aok provider health') &&
+      (await page.locator('#provider-note').innerText()).includes('does not probe providers'));
+    await page.locator('#nav [data-key="settings"] button').click();
+    check('settings use canonical project paths', (await page.locator('#config-paths').innerText()).includes('.aok/settings.yaml') &&
+      !(await page.locator('#settings-view').innerText()).includes('.ai/'));
+    check('feature-scoped artifact example explicit', (await page.locator('#artifact-commands').innerText()).includes('--feature your-feature'));
+  },
+  async account_scope(page) {
+    await open(page,'#view=accounts');
+    check('all-scope lists two routing sets', (await page.locator('#account-cards').innerText()).includes('cl1') &&
+      (await page.locator('#account-cards').innerText()).includes('default'));
+    await page.locator(`#project-nav [data-key="p:${cfg.pid}"] button`).click();
+    check('first project only shows its own account association', (await page.locator('#account-cards').innerText()).includes('cl1') &&
+      !(await page.locator('#account-cards').innerText()).includes('default'));
+    await page.locator(`#project-nav [data-key="p:${cfg.secondPid}"] button`).click();
+    check('second project only shows its own account association', (await page.locator('#account-cards').innerText()).includes('default') &&
+      !(await page.locator('#account-cards').innerText()).includes('cl1'));
+  },
+
   async target_size(page) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.route('**/api/overview', async route => {
@@ -656,7 +738,7 @@ const scenarios = {
     await page.waitForTimeout(300);
     const menu = await page.evaluate(() => ({ button: !!document.getElementById('menu-button').getClientRects().length,
       bar: !!document.getElementById('views'), nav: document.querySelectorAll('#nav button').length }));
-    check('the menu button replaces the bottom bar at 390 px', menu.button && !menu.bar && menu.nav === 5, JSON.stringify(menu));
+    check('the menu button replaces the bottom bar at 390 px', menu.button && !menu.bar && menu.nav === 6, JSON.stringify(menu));
     const wide = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check('no horizontal page scroll at 390 px', wide[0] <= wide[1], JSON.stringify(wide));
     await page.screenshot({ path: cfg.shots + '/mobile_cards.png', fullPage: true });
@@ -774,8 +856,8 @@ const scenarios = {
     check('the Board nav item is current',
           await page.locator('#nav [data-key="board"] button').getAttribute('aria-current').catch(() => '') === 'page');
     const tabs = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
-    check('the views are Home, Tasks, Board, Accounts and Settings',
-          tabs.length === 5 && tabs.join('|') === 'Home|Tasks|Board|Accounts|Settings', JSON.stringify(tabs));
+    check('the views are Home, Tasks, Board, Workflows, Accounts and Settings',
+          tabs.length === 6 && tabs.join('|') === 'Home|Tasks|Board|Workflows|Accounts|Settings', JSON.stringify(tabs));
     check('the board does not repeat the queue', !(await page.locator('#attention').isVisible()) &&
           !(await page.locator('#summary').isVisible()));
     const waiting = (await page.locator('#queue-link').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
@@ -855,8 +937,8 @@ const scenarios = {
       const box = document.getElementById('sidebar').getBoundingClientRect();
       return { width: box.width, left: box.left, position: getComputedStyle(document.getElementById('sidebar')).position };
     });
-    check('the sidebar is a fixed 232 px column on a wide screen',
-          column.width === 232 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
+    check('the sidebar is a fixed 210 px column on a wide screen',
+          column.width === 210 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
     await settingsNav.click();
     check('the Settings view holds the languages and the theme',
           await page.locator('#settings-view #languages').isVisible() && await page.locator('#settings-view #theme').isVisible());
@@ -882,7 +964,7 @@ const scenarios = {
           JSON.stringify(counts));
     const nexts = await page.locator('#task-rows td.next-step').evaluateAll(tds =>
       tds.map(td => ({ button: !!td.querySelector('button'), text: td.textContent })));
-    check('a Next step cell without a command is empty',
+    check('a terminal or inspect button is the only non-empty Next step',
           nexts.some(c => !c.button) && nexts.every(c => c.button || c.text === ''), JSON.stringify(nexts));
     check('no project select and no worktree filter with one project',
           await page.locator('#project').count() === 0 && !(await page.locator('#worktree').isVisible()));
@@ -1136,8 +1218,8 @@ const scenarios = {
           await page.title() === 'Home · Agent Orchestration Kit', await page.title());
     const labels = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
     const current = await page.locator('#nav [aria-current]').count();
-    check('the nav lists Home, Tasks, Board, Accounts, Settings with one current item',
-          labels.join('|') === 'Home|Tasks|Board|Accounts|Settings' && current === 1 &&
+    check('the nav lists Home, Tasks, Board, Workflows, Accounts, Settings with one current item',
+          labels.join('|') === 'Home|Tasks|Board|Workflows|Accounts|Settings' && current === 1 &&
           await page.locator('#nav [aria-current="page"]').count() === 1, `${labels} / ${current}`);
 
     // A project in the sidebar scopes the page and the title; All projects clears it.
@@ -1169,7 +1251,7 @@ const scenarios = {
     await page.locator('#languages button', { hasText: 'VI' }).click();
     await page.waitForFunction(() => document.documentElement.lang === 'vi');
     const vi = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
-    check('the nav labels turn Vietnamese', vi.join('|') === 'Tổng quan|Tác vụ|Bảng|Tài khoản|Cài đặt', vi.join('|'));
+    check('the nav labels turn Vietnamese', vi.join('|') === 'Tổng quan|Tác vụ|Bảng|Quy trình|Tài khoản|Cài đặt', vi.join('|'));
     await page.locator('#languages button', { hasText: 'EN' }).click();
     await page.waitForFunction(() => document.documentElement.lang === 'en');
 
@@ -1218,7 +1300,27 @@ const scenarios = {
 };
 
 (async () => {
-  const browser = await chromium.launch();
+  const options = process.env.AOK_CHROMIUM_EXECUTABLE ? { executablePath: process.env.AOK_CHROMIUM_EXECUTABLE } : {};
+  // A screenshot gate must compare the same renderer and font inventory, not the
+  // fonts installed by a runner's operating system. Isolate only Linux visual runs.
+  if (cfg.scenario === 'visual' && process.platform === 'linux') {
+    const dir = path.join(__dirname, 'visual-fonts');
+    const expected = ['NotoMono-Regular.ttf', 'NotoSans-Bold.ttf', 'NotoSans-Regular.ttf',
+      'NotoSansMath-Regular.ttf', 'NotoSansSymbols2-Regular.ttf'];
+    const manifest = fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8').trim().split('\n')
+      .map(line => line.match(/^([a-f0-9]{64})  ([A-Za-z0-9-]+\.ttf)$/));
+    const actual = fs.readdirSync(dir).filter(name => /\.ttf$/i.test(name)).sort();
+    if (JSON.stringify(actual) !== JSON.stringify(expected) || manifest.length !== expected.length ||
+      manifest.some((entry, i) => !entry || entry[2] !== expected[i] ||
+        crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, entry[2]))).digest('hex') !== entry[1])) {
+      throw new Error('Linux visual font inventory is incomplete or changed');
+    }
+    const env = {...process.env, FONTCONFIG_FILE: path.join(dir, 'fonts.conf'),
+      FONTCONFIG_PATH: dir, XDG_CACHE_HOME: path.join(cfg.shots, 'visual-font-cache')};
+    delete env.FONTCONFIG_SYSROOT;
+    options.env = env;
+  }
+  const browser = await chromium.launch(options);
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'en-US',
     ...(cfg.scenario === 'visual' ? { timezoneId: 'UTC' } : {}) });
   if (cfg.cookie && cfg.scenario !== 'no_token') {

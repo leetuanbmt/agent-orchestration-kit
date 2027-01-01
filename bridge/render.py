@@ -7,6 +7,7 @@ with the commands for the next step, so the JSON stays the machine contract.
 from __future__ import annotations
 
 import time
+import re
 from pathlib import Path
 from typing import Any
 
@@ -19,10 +20,34 @@ from .quota import remaining_pct as _remaining
 
 # What a human may have to do, by state; drives the "needs you" filter and the row colours.
 ATTENTION = {"APPROVED": "approve", "REVIEW": "review", "PAUSED": "resume or fix account",
-             "BLOCKED": "decide", "FAILED": "retry or cancel"}
+             "BLOCKED": "decide", "FAILED": "retry or cancel", "REWORK": "resume after rework"}
 STYLE = {"DONE": "green", "APPROVED": "bold yellow", "REVIEW": "yellow", "PAUSED": "magenta",
          "BLOCKED": "bold red", "FAILED": "red", "CANCELLED": "dim", "RUNNING": "cyan",
          "VERIFYING": "cyan"}
+
+
+# Terminal display is an output trust boundary. Do not interpret ESC/OSC/CSI
+# from agent objectives, file paths, tool logs or provider error strings.
+# JSON remains the authoritative original data; printable replacement is visible
+# to a human and cannot emit a terminal control sequence.
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def terminal_safe(value: object) -> str:
+    return _CONTROL.sub("�", str(value))
+
+
+def safe_display_data(value: Any) -> Any:
+    if isinstance(value, str):
+        return terminal_safe(value)
+    if isinstance(value, dict):
+        return {terminal_safe(k) if isinstance(k, str) else k: safe_display_data(v)
+                for k, v in value.items()}
+    if isinstance(value, list):
+        return [safe_display_data(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(safe_display_data(v) for v in value)
+    return value
 
 
 def quota_text(quota: Any, short: bool = False) -> str:
@@ -395,6 +420,9 @@ def agent_change_view(c: dict[str, Any]) -> Group:
 
 def _next_for(task: dict[str, Any]) -> str | None:
     tid = task["task_id"]
+    effect = task.get("external_effect") or {}
+    if task["state"] in {"PAUSED", "FAILED", "REWORK"} and effect and effect.get("status") != "NOT_APPLIED":
+        return f"aok result {tid}   (human reconcile-effect required; do not retry)"
     match task["state"]:
         case "APPROVED" if task["needs_human_approval"]:
             return f"aok approve {tid}"
@@ -402,8 +430,10 @@ def _next_for(task: dict[str, Any]) -> str | None:
             return f"aok result {tid}   then: aok review {tid} --decision …"
         case "PAUSED":
             return f"aok resume {tid}   (after fixing: {task['failure'] or 'see result'})"
-        case "FAILED" | "BLOCKED":
+        case "FAILED" | "REWORK":
             return f"aok result {tid}   (resume or cancel)"
+        case "BLOCKED":
+            return f"aok result {tid}   (inspect blocker; do not retry a blocked task)"
     return None
 
 
@@ -429,7 +459,7 @@ def projects_view(data: dict[str, Any], now: float | None = None,
             mark = Text("●", style="bold yellow") if t["state"] in ATTENTION else ""
             cells = (() if compact else (t["agent"] or "-", ago(t["updated_at"], now)))
             table.add_row(mark, t["task_id"], Text(t["state"], style=STYLE.get(t["state"], "")),
-                          *cells, (t["objective"].splitlines() or [""])[0])
+                          *cells, Text((t["objective"].splitlines() or [""])[0]))
         blocks += [head, table] if p["tasks"] else [head]
     blocks.append(Text("Details of one: run aok list or result in that project.",
                        style="dim"))
@@ -451,8 +481,8 @@ def tasks_view(tasks: list[dict[str, Any]], now: float | None = None,
     if total is not None and len(tasks) < total:
         head.append(("\n" if project else "") + task_list_notice(len(tasks), total), style="dim")
     if not tasks:
-        head.append(("\n" if project else "") + "No tasks yet. Ask Claude Code for a change; it "
-                    "creates them through the bridge.", style="dim")
+        head.append(("\n" if project else "") + "No tasks yet. Create a task with aok create <spec.json>, "
+                    "or plan a workflow with aok plan. See aok --help.", style="dim")
         return head
     compact = width < NARROW
     table = Table("", "Task", "State", *(() if compact else ("Agent", "Tries", "Updated")),
@@ -463,8 +493,10 @@ def tasks_view(tasks: list[dict[str, Any]], now: float | None = None,
         cells = (() if compact else (t["agent"] or "-", f"{t['attempts']}/{t['max_attempts']}",
                                      ago(t["updated_at"], now)))
         table.add_row(mark, t["task_id"], Text(t["state"], style=STYLE.get(t["state"], "")),
-                      *cells, (t["objective"].splitlines() or [""])[0])
+                      *cells, Text((t["objective"].splitlines() or [""])[0]))
     hints = [hint for t in tasks if (hint := _next_for(t))]
+    if len(hints) > 12:
+        hints = [*hints[:12], f"{len(hints) - 12} more attention items; use aok list --state or aok tui."]
     return Group(*([head] if head else []), table, *_steps(hints, "● needs you:"))
 
 
@@ -477,18 +509,27 @@ def _provider_mark(row: dict[str, Any]) -> tuple[str, str]:
             "UNKNOWN": ("Auth unknown", "yellow")}.get(status, ("Detected", "cyan"))
 
 
-def provider_view(rows: list[dict[str, Any]]) -> Group:
-    table = Table("Provider", "Status", "Source", "Account", title="AI providers",
-                  title_justify="left")
+def provider_view(rows: list[dict[str, Any]], width: int = NARROW) -> Group:
+    compact = width < 65
+    table = Table("Provider", "Status", *(() if compact else ("Source", "Account")),
+                  title="AI providers", title_justify="left", expand=True)
+    hints = []
     for row in rows:
         mark, color = _provider_mark(row)
-        table.add_row(row["label"], Text(mark, style=color), row["source"],
-                      row.get("account") or "-")
-    return Group(table, Text("Optional providers can be absent. Authentication does not verify live inference.",
-                             style="dim"))
+        table.add_row(row["label"], Text(mark, style=color),
+                      *(() if compact else (row["source"], row.get("account") or "-")))
+        command = row.get("command")
+        if command and not row["executable"]:
+            verb = "install" if row.get("managed_install_supported") else "guide"
+            hints.append(f"aok provider {verb} {command}")
+        elif command and row["auth_status"] == "NOT_AUTHENTICATED":
+            hints.append(f"aok provider auth {command}")
+    note = Text("Optional providers can be absent. Detection or authentication does not verify live inference.",
+                style="dim")
+    return Group(table, note, *_steps(hints or ["aok provider health"], "Setup / next:"))
 
 
-def doctor_view(data: dict[str, Any]) -> Group:
+def doctor_view(data: dict[str, Any], width: int = NARROW) -> Group:
     from rich.panel import Panel
 
     table = Table.grid(expand=True, padding=(0, 2))
@@ -512,7 +553,114 @@ def doctor_view(data: dict[str, Any]) -> Group:
     summary.append(f"{authenticated}/{len(data['runtimes'])} providers authenticated (optional)\n", style="dim")
     summary.append("Optional tools are not required; detected ≠ verified.\n"
                    "Next: aok provider list · aok provider auth <provider> · aok health", style="dim")
-    return Group(Panel(table, title="aok doctor", title_align="left", width=88), summary)
+    return Group(Panel(table, title="aok doctor", title_align="left", width=min(width, 88)), summary)
+
+
+def status_view(data: dict[str, Any], width: int = NARROW) -> Group:
+    """Concise human status while keeping the raw structured result available via --json."""
+    data = safe_display_data(data)
+    tid, state = data["task_id"], data["state"]
+    head = Text(f"{tid}  ", style="bold cyan")
+    head.append(state, style=STYLE.get(state, "bold"))
+    head.append(f"  ·  {data.get('kind', 'routine')}\n", style="dim")
+    head.append(str(data.get("objective") or "") + "\n")
+    head.append(f"Agent {data.get('agent') or '-'} · account {data.get('account') or '-'}"
+                f" · attempts {data.get('attempts', 0)}/{data.get('max_attempts', '-')}", style="dim")
+    if data.get("workflow_id"):
+        head.append(f"\nWorkflow {data['workflow_id']}")
+    if data.get("member"):
+        head.append(f"\nResponsible member (local label): {data['member']}")
+    if data.get("runner_alive") is not None:
+        head.append("\nRunner: " + ("observed active" if data["runner_alive"] else "not observed"),
+                    style="cyan" if data["runner_alive"] else "yellow")
+    if data.get("review_pending"):
+        head.append("\nReviewer decision pending; wait for the recorded review.", style="yellow")
+    if data.get("failure"):
+        head.append("\nFailure: " + str(data["failure"]), style="red")
+    if effect := data.get("external_effect"):
+        head.append(f"\nExternal effect: {effect.get('status', 'UNKNOWN')}", style="yellow")
+    if data.get("needs_human_approval"):
+        head.append("\nHuman approval required before closure.", style="yellow")
+    latest = data.get("last_attempt")
+    if latest:
+        verified = latest.get("verification_passed")
+        head.append("\nLatest attempt: " + str(latest.get("outcome") or "running"))
+        head.append(" · checks " + ("passed" if verified is True else "failed" if verified is False
+                                     else "not recorded"), style="green" if verified is True else "yellow")
+    next_step = _next_for(data)
+    if next_step is None:
+        next_step = (f"aok execute {tid}" if state == "READY" else
+                     f"aok status {tid} --wait 30" if state in {"RUNNING", "VERIFYING"} or
+                     data.get("review_pending") else f"aok result {tid}")
+    return Group(head, *_steps([next_step]), Text("Use --json for the complete machine data.", style="dim"))
+
+
+def result_view(data: dict[str, Any], width: int = NARROW) -> Group:
+    """Evidence-oriented result; do not infer quality from a task state or missing checks."""
+    # status_view expects an integer attempts count; the result has the attempt records.
+    data = safe_display_data(data)
+    attempts = data.get("attempts") or []
+    summary = data | {"attempts": len(attempts)}
+    blocks: list[RenderableType] = [status_view(summary, width)]
+    spec = data.get("spec", {})
+    criteria = spec.get("acceptance_criteria") or []
+    if criteria:
+        body = Text("Acceptance criteria\n", style="bold")
+        for item in criteria:
+            body.append("  • " + str(item) + "\n")
+        blocks.append(body)
+    scope = Text("Declared write scope\n", style="bold")
+    scope.append("  " + (", ".join(spec.get("allowed_paths") or []) or "None recorded") + "\n")
+    if spec.get("excluded_paths"):
+        scope.append("  Excluded: " + ", ".join(spec["excluded_paths"]) + "\n", style="dim")
+    blocks.append(scope)
+    if not attempts:
+        blocks.append(Text("No recorded attempt or verification; quality is not verified.", style="yellow"))
+    else:
+        latest = attempts[-1]
+        verification = latest.get("verification") or {}
+        changes = latest.get("changes") or {}
+        checks = verification.get("checks") or []
+        head = Text(f"Attempt {latest.get('n', len(attempts))} · {latest.get('kind', '-')} · "
+                    f"{latest.get('outcome') or 'running'}\n", style="bold")
+        status = verification.get("status") or "UNKNOWN"
+        head.append("Verification: " + status + "\n",
+                    style="green" if verification.get("passed") is True else "yellow")
+        head.append(f"{sum(check.get('passed') is True for check in checks)}/{len(checks)} recorded checks passed\n"
+                    if checks else "No checks recorded; inspect verification policy.\n")
+        if violations := verification.get("scope_violations"):
+            head.append("Scope violations: " + ", ".join(str(v) for v in violations) + "\n", style="red")
+        elif verification:
+            head.append("Recorded scope violations: none\n", style="dim")
+        if digest := changes.get("verified_manifest_sha256"):
+            head.append(f"Verified manifest SHA256: {digest}\n", style="dim")
+        blocks.append(head)
+        checks_table = Table("Check", "Result", title="Independent verification", title_justify="left", expand=True)
+        for check in checks:
+            checks_table.add_row(Text(str(check.get("command", "-"))),
+                                 Text("PASS" if check.get("passed") is True else "FAIL",
+                                      style="green" if check.get("passed") is True else "red"))
+        if checks:
+            blocks.append(checks_table)
+        files = changes.get("files") or []
+        body = Text(f"Changed files ({len(files)} recorded)\n", style="bold")
+        if files:
+            for path in files[:20]:
+                body.append("  " + str(path) + "\n")
+            if len(files) > 20:
+                body.append(f"  … {len(files) - 20} more in --json\n", style="dim")
+        else:
+            body.append("  None recorded; this does not prove quality.\n", style="dim")
+        if changes.get("patch_truncated") or (files and not changes.get("patch")):
+            body.append("Patch incomplete or unavailable: inspect changed files independently.\n", style="yellow")
+        body.append("Complete recorded patch, check output, and attempt history: --json.\n", style="dim")
+        blocks.append(body)
+    if reviews := data.get("reviews"):
+        review = reviews[-1]
+        body = Text("Latest recorded review\n", style="bold")
+        body.append(str(review.get("decision", "-")) + " · " + str(review.get("notes", "")))
+        blocks.append(body)
+    return Group(*blocks)
 
 
 def branch_review_view(data: dict[str, Any]) -> Group:

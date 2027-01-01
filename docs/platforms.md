@@ -1,7 +1,7 @@
 # Install and operate Agent Orchestration Kit
 
 One local Python runtime owns workflow state, Git scope, provider subprocesses, authorization,
-verification and recovery. CLI, TUI, Web, stdio MCP, host adapters and the Python SDK share that
+verification and recovery. CLI, TUI, Web, optional Desktop, stdio MCP, host adapters and the Python SDK share that
 runtime. No separate Go runtime or browser-only execution engine is required. The comparative
 Go workload is a research artifact, not a production dependency.
 
@@ -12,6 +12,7 @@ Go workload is a research artifact, not a production dependency.
 | Portable wheel / CLI setup | Supported; verify using doctor | Supported for observer mode | Install the Linux wheel inside WSL2 | Host CLI performs setup | No host installer |
 | TUI, task/history inspection | Local | Observer | In Linux terminal | Web dashboard instead | Requires host |
 | Web task actions | Authorized actions on host | Read only | Browser controls WSL localhost host | Delegates to local host | Cannot execute locally |
+| Optional native Desktop window | Local dashboard with supported renderer; verify native setup | Observer only, renderer required | Use Web from Windows host; WSL GUI not certified | No native renderer in browser | Not supported |
 | MCP stdio / Python SDK | Local, same service gates | Read only | Run MCP and SDK in WSL2 | Not a native process transport | Requires a backend |
 | Skills / Agents / Plugins | Project-bound exports; actual host discovery requires pilot | Export supported; execution blocked | Export in WSL project | No native install | No native install |
 | AI provider login and execution | Native CLIs and authentication prerequisites | Blocked by platform policy | Native Linux CLIs inside distro; verify on actual WSL2 | Host only | Requires authenticated backend |
@@ -108,7 +109,10 @@ observer cannot recover or mutate task state. `aok uninstall` removes managed pr
 files while preserving owner edits. `uv tool uninstall agent-orchestration-kit` removes the installed tool.
 Task state/history stays in the configured state store unless explicitly removed by an owner.
 
-## 4. Hosted Web boundary
+## 4. Local Desktop and Hosted Web boundary
+
+`aok desktop` is an optional native window over the existing authenticated loopback dashboard, not a different runner. See [Desktop setup and verification limits](design/desktop.md). It does not make the Web service public or change Windows execution policy.
+
 
 The current Web server remains on loopback with one-time login/session cookies and allowlisted
 actions. A remote public or multi-tenant Web deployment is **not** implemented: it requires an

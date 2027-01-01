@@ -1,0 +1,68 @@
+........................................................................ [ 13%]
+.........F...................................................F.......... [ 26%]
+........................................................................ [ 39%]
+...F.....s.............................................................. [ 52%]
+........................................................................ [ 65%]
+....................................................sssss..ss........... [ 78%]
+........................................................................ [ 91%]
+...............................................                          [100%]
+=================================== FAILURES ===================================
+_________________________ test_init_prints_next_steps __________________________
+
+tmp_path = PosixPath('/workspace/scratch/ec6601e1e887/aok-ui-overhaul/.pytest_tmp_ui_root/test_init_prints_next_steps0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f3560960da0>
+capsys = <_pytest.capture.CaptureFixture object at 0x7f3560962330>
+
+    def test_init_prints_next_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys):
+        monkeypatch.setenv("AGENT_BRIDGE_HOME", str(tmp_path / "state"))
+        proj = tmp_path / "proj"
+        proj.mkdir()
+        git(proj, "init", "-q")
+        cli.main(["init", str(proj)])
+        out = capsys.readouterr().out
+        assert out.startswith("updated ")
+        head, steps = out.split("next steps:\n", 1)
+        assert all(line.startswith("updated ") for line in head.splitlines())
+>       assert steps.startswith("  1. aok doctor       check platform capabilities\n"
+                                "  2. aok health       check project configuration and agent CLIs\n"
+                                "  3. aok integrations list   inspect AI tool adapter exports\n"
+                                "  4. aok              terminal dashboard (or: aok web)\n")
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x7f355e06b280>('  1. aok doctor       check platform capabilities\n  2. aok health       check project configuration and agent CLIs\n  3. aok integrations list   inspect AI tool adapter exports\n  4. aok              terminal dashboard (or: aok web)\n')
+E        +    where <built-in method startswith of str object at 0x7f355e06b280> = '  1. aok doctor       check platform capabilities\n  2. aok health       check project configuration and agent CLIs\n...al dashboard\n     aok web --open   localhost web workspace\n     aok desktop      optional native desktop workspace\n'.startswith
+
+tests/unit/test_cli_help.py:128: AssertionError
+__________________ test_every_cli_command_is_in_cli_reference __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f355dd12db0>
+
+    def test_every_cli_command_is_in_cli_reference(monkeypatch):
+        text = CLI_DOC.read_text()
+        commands = _cli_commands(monkeypatch)
+        assert commands
+        missing = [c for c in commands if not re.search(rf"`{re.escape(c)}[ `]", text)]
+>       assert not missing, (f"docs/cli-reference.md lacks CLI commands: {', '.join(missing)}; "
+                             "add a row for each to the matching section of docs/cli-reference.md")
+E       AssertionError: docs/cli-reference.md lacks CLI commands: desktop; add a row for each to the matching section of docs/cli-reference.md
+E       assert not ['desktop']
+
+tests/unit/test_docs_sync.py:56: AssertionError
+_____________________ test_dashboard_launch_code_handling ______________________
+
+    def test_dashboard_launch_code_handling():
+        source = (ROOT / "bridge/static/app.js").read_text()
+        for forbidden in ("sessionStorage", "agent-bridge-token", "document.cookie", "X-Bridge-Token"):
+            assert forbidden not in source
+        for expected in ("location.search", 'launchParams.has("code")', "history.replaceState",
+                         "location.pathname + location.hash", "credentials: 'same-origin'",
+                         "response.status === 401", "restart it if the link was used",
+                         "khởi động lại nếu đường dẫn đã được dùng"):
+>           assert expected in source
+E           assert 'restart it if the link was used' in '\'use strict\';\n\nconst launchParams = new URLSearchParams(location.search);\nif (launchParams.has("code")) {\n  his...oll(); });\nreadState();\nhistory.replaceState(null, \'\', `#${new URLSearchParams(state)}`);\nloadDetail(); poll();\n'
+
+tests/unit/test_packaging.py:170: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_cli_help.py::test_init_prints_next_steps - AssertionEr...
+FAILED tests/unit/test_docs_sync.py::test_every_cli_command_is_in_cli_reference
+FAILED tests/unit/test_packaging.py::test_dashboard_launch_code_handling - as...
+3 failed, 540 passed, 8 skipped in 84.58s (0:01:24)

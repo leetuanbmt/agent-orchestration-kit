@@ -30,7 +30,6 @@ def test_terminal_user_run_and_read_patch(sandbox: Sandbox):
     proc = subprocess.Popen([str(BIN / "aok"), "tui"], cwd=sandbox.root,
                             env={**sandbox.env, "TERM": "xterm-256color", "COLUMNS": "80", "LINES": "24"},
                             stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
-    os.close(slave)
     captured = bytearray()
     def drain():
         while True:
@@ -46,9 +45,10 @@ def test_terminal_user_run_and_read_patch(sandbox: Sandbox):
     reader = threading.Thread(target=drain, daemon=True); reader.start()
     try:
         deadline = time.monotonic()+15
-        while b"Tasks" not in captured and time.monotonic()<deadline and proc.poll() is None:
+        # Navigation renders before task rows; wait for the actual context-dependent action.
+        while b"Run task" not in captured and time.monotonic()<deadline and proc.poll() is None:
             time.sleep(.1)
-        assert proc.poll() is None and b"Tasks" in captured, bytes(captured[-1000:])
+        assert proc.poll() is None and b"Run task" in captured, bytes(captured[-1000:])
         os.write(master,b"g")
         row = sandbox.wait_state(task, {"REVIEW","REWORK","FAILED","BLOCKED"}, 30)
         assert row["state"] == "REVIEW", row
@@ -69,6 +69,7 @@ def test_terminal_user_run_and_read_patch(sandbox: Sandbox):
             proc.terminate()
             try: proc.wait(timeout=5)
             except subprocess.TimeoutExpired: proc.kill(); proc.wait()
+        os.close(slave)
         os.close(master)
         reader.join(2)
 
@@ -90,7 +91,6 @@ def test_terminal_user_reads_project_settings(sandbox: Sandbox):
     proc = subprocess.Popen([str(BIN / "aok"), "tui"], cwd=sandbox.root,
                             env={**sandbox.env, "TERM": "xterm-256color", "COLUMNS": "80", "LINES": "24"},
                             stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
-    os.close(slave)
 
     def wait_for(*needles: bytes) -> bytes:
         data = bytearray()
@@ -103,7 +103,7 @@ def test_terminal_user_reads_project_settings(sandbox: Sandbox):
         pytest.fail(f"missing {needles}: {bytes(data[-3000:])!r}")
 
     try:
-        wait_for(b"Tasks")
+        wait_for(b"Run task")
         os.write(master, b"s")
         wait_for(b".aok/settings.yaml", b".aok/orchestrator.yaml", b".aok/accounts.yaml",
                  b"native discovery unverified", b"Close")
@@ -128,4 +128,84 @@ def test_terminal_user_reads_project_settings(sandbox: Sandbox):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+        os.close(slave)
         os.close(master)
+
+
+def test_terminal_operator_projects_providers_and_result(sandbox: Sandbox):
+    """New key-driven operator surfaces on a genuine 80-column PTY and unchanged JSON."""
+    import fcntl
+    import pty
+    import select
+    import struct
+    import termios
+
+    task = sandbox.create(objective="Inspect fixture workspace")
+    before = sandbox.ok("list")
+
+    def spawn(*args):
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+        proc = subprocess.Popen([str(BIN / "aok"), *args], cwd=sandbox.root,
+                                env={**sandbox.env, "TERM": "xterm-256color",
+                                     "COLUMNS": "80", "LINES": "24"},
+                                stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
+        return master, slave, proc
+
+    def wait_for(master, proc, *needles):
+        data = bytearray()
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if select.select([master], [], [], .1)[0]:
+                try:
+                    data.extend(os.read(master, 65536))
+                except OSError:
+                    break
+                if all(n in data for n in needles):
+                    return bytes(data)
+            elif proc.poll() is not None:
+                break
+        pytest.fail(f"missing {needles}: {bytes(data[-3000:])!r}")
+
+    def cleanup(master, slave, proc):
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        os.close(slave)
+        os.close(master)
+
+    master, slave, proc = spawn("tui")
+    try:
+        wait_for(master, proc, b"Projects", b"Providers", b"Run task")
+        os.write(master, b"\x1bOS")  # xterm F4
+        wait_for(master, proc, b"Registered projects", b"read only")
+        os.write(master, b"q")  # modal Close
+        wait_for(master, proc, b"Quit", b"Run task")
+        os.write(master, b"\x1b[15~")  # xterm F5
+        wait_for(master, proc, b"Provider setup", b"aok provider")
+        os.write(master, b"q")  # modal Close
+        wait_for(master, proc, b"Quit", b"Run task")
+        os.write(master, b"q")
+        deadline = time.monotonic() + 10
+        while proc.poll() is None and time.monotonic() < deadline:
+            if select.select([master], [], [], .1)[0]:
+                os.read(master, 65536)
+        assert proc.wait(timeout=2) == 0
+    finally:
+        cleanup(master, slave, proc)
+
+    # The actual human TTY renders evidence; the pipe still returns the machine contract.
+    master, slave, proc = spawn("result", task)
+    try:
+        output = wait_for(master, proc, b"Acceptance criteria", b"No recorded attempt",
+                          b"--json")
+        assert b"PASS" not in output
+        assert proc.wait(timeout=5) == 0
+    finally:
+        cleanup(master, slave, proc)
+    assert sandbox.ok("result", task)["attempts"] == []
+    assert sandbox.ok("list") == before

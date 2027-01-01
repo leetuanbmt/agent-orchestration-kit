@@ -163,23 +163,44 @@ async def shoot_dashboard(out: Path) -> None:
         await pilot.press("f1")
         await pilot.pause(0.5)
         app.save_screenshot(str(out / "dashboard-compact.svg"))
+        await pilot.press("f2")
+        await pilot.pause(0.5)
+        app.save_screenshot(str(out / "dashboard-evidence.svg"))
+        await pilot.press("f4")
+        await app.workers.wait_for_complete()
+        await pilot.pause(0.5)
+        app.save_screenshot(str(out / "dashboard-projects.svg"))
+        await pilot.press("escape", "f5")
+        await app.workers.wait_for_complete()
+        await pilot.pause(0.5)
+        app.save_screenshot(str(out / "dashboard-providers.svg"))
+        await pilot.press("escape", "s")
+        await pilot.pause(0.5)
+        app.save_screenshot(str(out / "tui-project-settings.svg"))
 
 
 def shoot_cli(out: Path) -> None:
     from rich.console import Console
 
     from bridge import render
+    listing = json.loads(sh("aok", "list", "--json"))
+    pending = next(t["task_id"] for t in listing if t["state"] == "REVIEW")
     for name, argv, view in (("cli-list", ["list"], render.tasks_view),
+                             ("cli-status", ["status", pending], render.status_view),
+                             ("cli-result", ["result", pending], render.result_view),
                              ("cli-accounts", ["account-list"], render.accounts_view),
                              ("cli-doctor", ["doctor"], render.doctor_view),
                              ("cli-provider", ["provider", "list"], render.provider_view),
                              ("cli-provider-health", ["provider", "health"], render.provider_view)):
-        console = Console(record=True, width=88 if name.startswith(("cli-doctor", "cli-provider"))
-                          else SIZE[0], file=open(os.devnull, "w"))
-        console.print(f"$ aok {' '.join(argv)}", style="bold")
-        # The installed CLI prints JSON through a pipe; the terminal view of that same JSON.
-        console.print(view(json.loads(sh("aok", *argv, "--json"))))
-        console.save_svg(str(out / f"{name}.svg"), title=f"aok {' '.join(argv)}")
+        width = 88 if name.startswith(("cli-doctor", "cli-provider", "cli-result", "cli-status")) else SIZE[0]
+        with open(os.devnull, "w") as stream:
+            console = Console(record=True, width=width, file=stream, force_terminal=True,
+                              color_system="truecolor")
+            console.print(f"$ aok {' '.join(argv)}", style="bold")
+            # The installed CLI prints JSON through a pipe; the same real view receives
+            # that exact data, with the same terminal width as an interactive invocation.
+            console.print(view(json.loads(sh("aok", *argv, "--json")), width=width))
+            console.save_svg(str(out / f"{name}.svg"), title=f"aok {' '.join(argv)}")
 
 
 def shoot_web(out: Path, node: str, browser_env: dict[str, str]) -> None:

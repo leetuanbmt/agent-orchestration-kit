@@ -2,6 +2,34 @@
 
 [README](../README.md) · [Configuration guide](configuration-guide.md) · [Configuration reference](configuration.md) · CLI and MCP reference
 
+## Operator surfaces
+
+| Entrypoint | Capability |
+|---|---|
+| `aok` / `aok tui` | Interactive terminal workspace |
+| `aok web --open [--port N] [--read-only]` | Local authenticated browser workspace |
+| `desktop [--port N] [--read-only] [--engine gtk\|qt]` | Optional native local window; same authorization, requires a supported renderer ([setup](design/desktop.md)) |
+| `aok ... --json` | Machine-readable output on supported commands; no renderer dependency |
+
+Native Windows remains observer-only. No Web/Desktop surface can bypass terminal-only approval or provider authentication. Remote multi-tenant Web is not implemented.
+
+### Terminal workspace keys
+
+| Key | Purpose |
+|---|---|
+| F1 / F2 / F3 | Tasks, recorded evidence, accounts |
+| F4 | Registered project/worktree catalog; read only, open another project in its own terminal |
+| F5 | Trusted local provider discovery and onboarding commands (no authentication attempt) |
+| / | Search visible recent tasks by ID, state, objective, account, agent, member or workflow |
+| Enter | List actions valid for the selected row; direct shortcuts are shown in context |
+| r / s / ? / q | Refresh, project settings, help, quit (owned runs are paused after confirmation) |
+
+A terminal below 112 columns shows the active pane rather than compressing all columns.
+A failed account refresh leaves cached evidence marked stale and holds account actions.
+An unresolved external effect never enables Resume; reconcile independently in the human CLI.
+See [terminal UX and boundaries](design/operator-workspace/terminal.md).
+
+
 ## MCP tools
 
 The `aok` MCP server (`aok serve`, local stdio in a compatible host)
@@ -79,8 +107,8 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | `business-digest <draft-spec.json>` | Compute the unapproved subject digest for owner-pinned business evidence (read-only) |
 | `reconcile-effect <task_id> --outcome <unknown/not_applied/committed> --evidence <reference>` | Human-only CLI attestation for a declared effect; required before any safe resume. COMMITTED stays held for separate verification. |
 | `execute <id>` | Run a task |
-| `status <id> [--wait S]` | Task state, optionally waiting for a change |
-| `result <id>` | Task result with patch, checks and local member handoff history |
+| `status <id> [--wait S] [--json]` | Task state, operator next action, optional wait; machine JSON unchanged |
+| `result <id> [--json]` | Task result with readable verification/review summary in a terminal; full patch, checks and handoff data via JSON |
 | `logs <id> [--export]` | List actual attempt log metadata; human-only export of bounded redacted completed logs into ignored `.aok/logs/` (no move of central history) |
 | `branch-review --base REF --head REF [--expect-digest SHA256]` | Read-only committed diff evidence; explicit branch base, exact commit IDs, redacted patch, deterministic Git whitespace findings; no agent, checks of business logic, merge or approval. BLOCKED exits 1. |
 | `assign-member <id> (--member LABEL \| --clear) --reason TEXT` | Human only, type task ID in an interactive terminal; local responsibility label and audit reason, separate from AI route/account. Not authentication or team RBAC. |

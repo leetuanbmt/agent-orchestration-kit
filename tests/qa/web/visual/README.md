@@ -1,3 +1,5 @@
-Checks 13 dashboard screenshots: main views and the review drawer in light/dark, plus phone Home.
-Update baselines: `QA_E2E=1 QA_VISUAL_UPDATE=1 uv run --frozen pytest -q tests/qa/test_e2e_web.py::test_web_visual`
-Baselines are per platform (`process.platform`) because fonts differ.
+Checks 15 dashboard screenshots: six main views (Home, Tasks, Board, Workflows, Accounts, Settings) and review drawer in both themes, plus phone Home.
+
+Update baselines only with the pinned CI browser: `QA_E2E=1 QA_VISUAL_UPDATE=1 uv run --frozen pytest -q tests/qa/test_e2e_web.py::test_web_visual`.
+
+Baselines remain per platform (`process.platform`). The **Linux visual scenario** isolates native font lookup using [five pinned OFL test-only font files](../visual-fonts/README.md) and Fontconfig. Ordinary browser E2E does not modify the font environment. The Playwright 1.63.0 / Chrome for Testing headless shell 153.0.8010.12 baseline comparison retains the existing 0.1% tolerance, pixel threshold, screenshot dimensions and time normalization. The pre-overhaul macOS images remain historical and must be re-captured on macOS; the new UI has **not** passed macOS visual regression and these tests fail closed (including the two missing Workflow images) until native macOS baselines are explicitly refreshed. Do not copy Linux images into the macOS directory.

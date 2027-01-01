@@ -1,0 +1,51 @@
+AOK Desktop · Read-only · local port 36891
+Close the window to stop the dashboard; running tasks are not cancelled.
+QRhiGles2: Failed to create temporary context
+QRhiGles2: Failed to create context
+Failed to create RHI for backend: OpenGL
+This plugin does not support createPlatformVulkanInstance
+QVulkanInstance: Failed to initialize Vulkan
+GBM is not supported with the current configuration and Vulkan is not available. Fallback to software rendering.
+[25:34:0101/093215.521052:ERROR:../../../qtwebengine/src/3rdparty/chromium/dbus/bus.cc:408] Failed to connect to the bus: Failed to open socket: Operation not permitted
+[25:36:0101/093216.177635:ERROR:../../../qtwebengine/src/3rdparty/chromium/net/base/address_tracker_linux.cc:222] Could not create NETLINK socket: Operation not permitted (1)
+[25:36:0101/093216.180495:ERROR:../../../qtwebengine/src/3rdparty/chromium/device/udev_linux/udev_watcher.cc:51] Failed to initialize a udev monitor.
+{
+  "mode": "real QtWebEngine offscreen renderer; graphical display not verified",
+  "port": 36891,
+  "native_class": "BrowserView",
+  "renderer": "qtwebengine",
+  "overview": {
+    "title": "Home \u00b7 Agent Orchestration Kit",
+    "page": "Home",
+    "status": "Live \u00b7 every 3 s",
+    "footer": "View only",
+    "url": "/"
+  },
+  "api": {
+    "status": 200,
+    "actions": false,
+    "taskCount": 1,
+    "project": "operator-demo",
+    "approvalStatus": 405
+  },
+  "screenshots": {
+    "overview": {
+      "saved": true,
+      "width": 1280,
+      "height": 820
+    },
+    "task-detail": {
+      "saved": true,
+      "width": 1280,
+      "height": 820
+    }
+  },
+  "task_detail": {
+    "visible": true,
+    "fixture_objective_present": true
+  },
+  "status": "PASS",
+  "gui_loop_returned": true,
+  "listener_closed": true,
+  "port_reusable": true
+}

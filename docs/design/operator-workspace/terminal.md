@@ -1,0 +1,31 @@
+# Terminal operator workspace
+
+## Design decisions
+
+The terminal is the primary human execution and approval surface, not a second orchestration
+engine. The workspace observes the same project/worktree, task store, task state machine and
+human authority as the existing CLI. No new dependencies or secondary state store are needed.
+
+| User intent | Terminal behavior |
+|---|---|
+| Orient and triage | Project identity, total tasks, attention, active and done counts; current pane and visible next action |
+| Inspect | F2 opens evidence: objective, criteria, dependencies, attempts, verification status, scope violations and recorded review |
+| Work | Enter opens only currently applicable actions; human approval remains an explicit confirmation |
+| Recover | Failed/stale refresh is visible even after notifications disappear; re-run with r. Unresolved external effects hold resume; inspect and use human reconcile-effect |
+| Navigate | F1 Tasks, F2 Evidence, F3 Accounts, F4 registered Projects (read-only; open another terminal), F5 provider setup |
+| Configure | s opens shared runtime/local orchestration/account settings; official provider commands remain explicit human terminal actions |
+| Small terminal | Single active pane below 112 columns, bounded objective text, empty states instead of empty panels |
+| Automation | `aok status/result --json` and piped output retain the prior structured contract; the human TTY presents evidence and next action |
+
+The workspace does not automatically sign in, install providers, start a new project, edit
+credentials, or reconcile external effects. Native Windows is an execution observer; existing
+project setup/configuration behavior is unchanged. Cached account evidence is marked stale and
+account actions are held if refresh fails. Account discovery uses the existing worker, no
+parallel repeated login probes or new network requests; provider discovery is local and is
+not authentication or proof of inference.
+
+The terminal shows at most 200 recent task rows and 200 attention rows, preserving exact-ID lookup
+for earlier tasks. Use `aok list --state STATE --limit N` or an exact task ID for older history.
+No status is presented as a proof of correct behavior; the independent recorded checks and
+review are separate. For a complete evidence payload (patch, all attempts, commands and hashes),
+use `aok result ID --json`. A REVIEW with a running reviewer does not advertise competing review.

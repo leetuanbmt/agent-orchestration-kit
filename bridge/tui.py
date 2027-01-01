@@ -14,6 +14,7 @@ import re
 import shlex
 import subprocess
 import sys
+from datetime import datetime
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -30,18 +31,25 @@ from textual.widgets import (Button, DataTable, Footer, Input, Label, OptionList
                              Select, Static)
 from textual.widgets.option_list import Option
 
-from . import accounts, install, platforms
+from . import accounts, install, platforms, runtime
 from .accounts import display_name
 from .config import (AI_DIR, LEGACY_AI_DIR, SETTINGS_FILE, config_dir, find_root,
                      load_project_settings, read_project_config_bytes)
-from .render import ATTENTION, STYLE, account_rows, quota_text, remaining_pct
-from .service import Bridge, REBINDABLE
+from .render import (ATTENTION, STYLE, account_rows, quota_text, remaining_pct,
+                     safe_display_data, terminal_safe)
+from .service import Bridge, REBINDABLE, project_tasks
 from .state import NotFound
 from .security import redact
 
 TERMINAL = {"DONE", "CANCELLED", "BLOCKED"}
 CURSOR = "❯"
 TUI_ATTENTION = {**ATTENTION, "REWORK": "resume after rework"}
+ROW_LIMIT = 200
+ACTION_KEYS = {
+    "run_task": "g", "resume_task": "t", "approve": "a", "review": "v",
+    "patch": "p", "move": "m", "cancel_task": "c", "login": "l",
+    "use_account": "u", "clear_account": "x", "remove_account": "d", "add_account": "n",
+}
 CONFIG_FILES = {
     "settings": (SETTINGS_FILE, "Shared runtime policy and IDE integration intent · 1"),
     "orchestration": (f"{AI_DIR}/orchestrator.yaml", "Local agents, roles and workflow · 2"),
@@ -59,7 +67,8 @@ def account_detail(listing: dict[str, Any], agents: list[dict[str, Any]], key: s
     for label, value in zip(("Account", "Provider", "Source", "Logged in", "State", "Quota",
                              "Home"), cells, strict=True):
         out.append(f"{label:<12}", style="dim")
-        out.append_text(value if isinstance(value, Text) else Text(str(value)))
+        out.append_text(Text(terminal_safe(value.plain if isinstance(value, Text) else value),
+                             style=value.style if isinstance(value, Text) else ""))
         out.append("\n")
     acc = next((a for a in listing["accounts"] if a["name"] == key), None)
     if acc is None:  # not usable here; the row says why
@@ -69,18 +78,19 @@ def account_detail(listing: dict[str, Any], agents: list[dict[str, Any]], key: s
     users = [f"{a['agent']} ({', '.join(a['roles']) or 'no role'})" for a in agents
              if a["account"] == key]
     out.append(f"{'Agents':<12}", style="dim")
-    out.append(", ".join(users) or "-")
+    out.append(terminal_safe(", ".join(users)) or "-")
     out.append("\n")
     if acc.get("last_error"):
-        out.append(f"\nLast error: {acc['last_error']}\n", style="red")
+        out.append(f"\nLast error: {terminal_safe(acc['last_error'])}\n", style="red")
     if acc.get("logged_in") is False:
         out.append(f"\nNeeds you: log in  (Enter for actions, or aok "
-                   f"account-login {key})\n", style="bold yellow")
+                   f"account-login {terminal_safe(key)})\n", style="bold yellow")
     return out
 
 
 def detail_text(result: dict[str, Any], tries: int) -> Text:
     """`result` is `task_result`, whose `attempts` is the attempt list; `tries` is the budget used."""
+    result = safe_display_data(result)
     out = Text()
     out.append(f"agent {result['agent'] or '-'} · account {result['account'] or '-'}"
                f" · tries {tries}/{result['max_attempts']}"
@@ -98,8 +108,20 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
         out.append("\nAcceptance criteria\n", style="bold")
         for criterion in result["spec"]["acceptance_criteria"]:
             out.append(f"  • {criterion}\n")
-    if need := TUI_ATTENTION.get(result["state"]):
+    if result.get("review_pending"):
+        out.append("\nReviewer active: wait for the recorded decision.\n", style="bold yellow")
+    elif need := TUI_ATTENTION.get(result["state"]):
         out.append(f"\nNeeds you: {need}  (Enter for actions)\n", style="bold yellow")
+    if effect := result.get("external_effect"):
+        out.append(f"External effect: {effect['status']}\n", style="yellow")
+        if result["state"] in {"FAILED", "REWORK", "PAUSED"} and effect["status"] != "NOT_APPLIED":
+            out.append("Resume held. Human must use aok reconcile-effect with independent evidence.\n",
+                       style="bold yellow")
+    if result.get("workflow_id"):
+        out.append(f"Workflow: {result['workflow_id']}  ·  aok workflow-status {result['workflow_id']}\n")
+    if result["spec"].get("depends_on"):
+        out.append("Dependencies: " + ", ".join(result["spec"]["depends_on"]) + "\n")
+
     if result.get("failure"):
         out.append(f"\n{result['failure']}\n", style="red")
     last = result["attempts"][-1] if result["attempts"] else None
@@ -109,6 +131,9 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
         verification = last.get("verification") or {}
         out.append(f"\nAttempt {last['n']} ({last['kind']}): {last['outcome'] or 'running'}\n",
                    style="bold")
+        if verification:
+            out.append(f"Verification status: {verification.get('status') or 'UNKNOWN'}\n",
+                       style="green" if verification.get("passed") is True else "yellow")
         checks = verification.get("checks", [])
         if checks:
             passed = sum(c.get("passed") is True for c in checks)
@@ -130,17 +155,19 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
     return out
 
 
-def task_actions(row: dict[str, Any]) -> list[tuple[str, str]]:
+def task_actions(row: dict[str, Any], *, review_pending: bool = False) -> list[tuple[str, str]]:
     """(action, label) a human can take on a task in this state, most likely first."""
     state = row["state"]
     actions = []
     if state == "READY":
         actions.append(("run_task", "Run task"))
-    if state in {"REWORK", "FAILED", "PAUSED"}:
+    effect_held = (row.get("spec", {}).get("external_effect") and
+                   row.get("external_effect_status") != "NOT_APPLIED")
+    if state in {"REWORK", "FAILED", "PAUSED"} and not effect_held:
         actions.append(("resume_task", "Resume or retry"))
     if state == "APPROVED" and row["needs_human"]:
         actions.append(("approve", "Approve and close"))
-    if state == "REVIEW":
+    if state == "REVIEW" and not review_pending:
         actions.append(("review", "Review: approve / rework / block"))
     actions.append(("patch", "View patch / evidence"))
     if state in REBINDABLE:
@@ -169,7 +196,7 @@ class Confirm(ModalScreen[bool]):
 
     def __init__(self, question: str):
         super().__init__()
-        self.question = question
+        self.question = terminal_safe(question)
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
@@ -194,14 +221,14 @@ class Ask(ModalScreen[dict[str, str] | None]):
     def __init__(self, title: str, field: str | None, choices: list[str] | None = None, *,
                  explicit_choice: bool = False, required_text: bool = True):
         super().__init__()
-        self.title_text, self.field, self.choices = title, field, choices
+        self.title_text, self.field, self.choices = terminal_safe(title), field, choices
         self.explicit_choice, self.required_text = explicit_choice, required_text
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
             yield Label(self.title_text, markup=False)
             if self.choices:
-                yield Select([(c, c) for c in self.choices],
+                yield Select([(terminal_safe(c), c) for c in self.choices],
                              value=NO_SELECTION if self.explicit_choice else self.choices[0],
                              allow_blank=self.explicit_choice, id="choice")
             if self.field:
@@ -246,7 +273,7 @@ class ActionMenu(ModalScreen[str | None]):
     def compose(self) -> ComposeResult:
         menu = OptionList(*[Option(label, id=action) for action, label in self.actions],
                           id="menu", classes="dialog")
-        menu.border_title = self.title_text
+        menu.border_title = terminal_safe(self.title_text)
         yield menu
 
     @on(OptionList.OptionSelected)
@@ -265,9 +292,9 @@ class PatchView(ModalScreen[None]):
         with VerticalScroll(classes="patch") as box:
             box.border_title = f"{self.task_id} · patch"
             if self.note:
-                yield Static(Text(self.note, style="yellow"))
+                yield Static(Text(terminal_safe(self.note), style="yellow"))
             if self.patch:
-                yield Static(Syntax(self.patch, "diff", word_wrap=True))
+                yield Static(Syntax(terminal_safe(self.patch), "diff", word_wrap=True))
             elif not self.note:
                 yield Static("No recorded patch changes.")
         yield Footer()
@@ -291,11 +318,31 @@ class SettingsView(ModalScreen[None]):
         yield Footer()
 
 
+class InfoView(ModalScreen[None]):
+    """Read-only operator tools; open independently of active task execution."""
+    BINDINGS = [Binding("escape,q", "app.pop_screen", "Close")]
+
+    def __init__(self, title: str, body: Text):
+        super().__init__()
+        self.title_text, self.body = title, body
+
+    def compose(self) -> ComposeResult:
+        with VerticalScroll(classes="patch") as box:
+            box.border_title = self.title_text
+            yield Static(self.body)
+        yield Footer()
+
+
 class BridgeApp(App[None]):
     TITLE = "aok"
     CSS = """
-    $hi: #7aa2ff;
+    $hi: #73d6dc;
     Screen { background: $background; }
+    #workspace-nav { height: auto; min-height: 1; padding: 0 1; background: $surface; color: $text; }
+    #action-context { height: auto; min-height: 1; max-height: 3; padding: 0 1;
+                      background: $surface; color: $text; }
+    #probe-state { height: auto; min-height: 1; padding: 0 1; color: $text-muted; }
+    #empty-tasks { height: auto; padding: 0 1; color: $text-muted; }
     ModalScreen { background: $background 60%; }
     OptionList > .option-list--option-highlighted { background: $hi 40%; color: $text; }
     .panel { border: round $panel-lighten-2; border-title-color: $hi;
@@ -308,6 +355,7 @@ class BridgeApp(App[None]):
     #needs { height: auto; max-height: 40%; }
     #tasks { height: 1fr; }
     #detail { width: 3fr; min-width: 30; }
+    #detail-text { width: 100%; height: auto; }
     #side { width: 2fr; min-width: 32; }
     #search { border: round $panel-lighten-2; margin-bottom: 0; }
     #search:focus { border: round $hi; }
@@ -327,7 +375,7 @@ class BridgeApp(App[None]):
               border-title-color: $hi; background: $surface; }
     .buttons { height: auto; margin-top: 1; }
     .buttons Button { width: 1fr; min-width: 9; margin-right: 1; }
-    Confirm, Ask, ActionMenu, PatchView, SettingsView { align: center middle; }
+    Confirm, Ask, ActionMenu, PatchView, SettingsView, InfoView { align: center middle; }
     .patch { width: 95%; height: 90%; border: round $hi; border-title-color: $hi;
              background: $surface; padding: 0 1; }
     """
@@ -335,23 +383,25 @@ class BridgeApp(App[None]):
         Binding("q", "quit", "Quit"),
         Binding("question_mark", "help", "Keys"),
         Binding("slash", "search", "Search"),
-        Binding("f1", "pane('tasks')", "Tasks"),
-        Binding("f2", "pane('detail')", "Detail"),
-        Binding("f3", "pane('accounts')", "Accounts"),
+        Binding("f1", "pane('tasks')", "Tasks", show=False),
+        Binding("f2", "pane('detail')", "Evidence", show=False),
+        Binding("f3", "pane('accounts')", "Accounts", show=False),
+        Binding("f4", "projects", "Projects", show=False),
+        Binding("f5", "providers", "Providers", show=False),
         Binding("s", "settings", "Settings"),
         Binding("r", "refresh", "Refresh"),
-        Binding("g", "run_task", "Run"),
-        Binding("t", "resume_task", "Resume"),
-        Binding("a", "approve", "Approve"),
-        Binding("v", "review", "Review"),
-        Binding("p", "patch", "Patch"),
-        Binding("m", "move", "Move"),
-        Binding("c", "cancel_task", "Cancel"),
-        Binding("l", "login", "Login"),
-        Binding("u", "use_account", "Shell"),
-        Binding("x", "clear_account", "Clear"),
-        Binding("n", "add_account", "Add account"),
-        Binding("d", "remove_account", "Remove"),
+        Binding("g", "run_task", "Run", show=False),
+        Binding("t", "resume_task", "Resume", show=False),
+        Binding("a", "approve", "Approve", show=False),
+        Binding("v", "review", "Review", show=False),
+        Binding("p", "patch", "Patch", show=False),
+        Binding("m", "move", "Move", show=False),
+        Binding("c", "cancel_task", "Cancel", show=False),
+        Binding("l", "login", "Login", show=False),
+        Binding("u", "use_account", "Shell", show=False),
+        Binding("x", "clear_account", "Clear", show=False),
+        Binding("n", "add_account", "Add account", show=False),
+        Binding("d", "remove_account", "Remove", show=False),
         Binding("e", "edit_config", "Edit config", show=False),
     ]
     TASK_ACTIONS = {"run_task", "resume_task", "approve", "review", "patch", "move", "cancel_task"}
@@ -365,19 +415,26 @@ class BridgeApp(App[None]):
         self.query_text = ""
         self.opened = False
         self.compact_layout = False
+        self._workspace_mounted = False
+        self._layout_width = 80
         self.active_pane = "tasks"
         self.detail_target: tuple[str, str] | None = None
         self._row_signatures: dict[str, Any] = {}
         self._accounts_busy = False
         self._quota_known = False
         self._account_error: str | None = None
+        self._task_error: str | None = None
+        self._last_task_refresh: str | None = None
+        self._last_account_refresh: str | None = None
         # Latest listings, kept for the account Detail view without re-probing logins.
         self.accounts_listing: dict[str, Any] = {"accounts": [], "codex_switch": {
             "homes": [], "profiles": []}}
         self.agents_listing: list[dict[str, Any]] = []
 
     def compose(self) -> ComposeResult:
-        yield Static("Workspace · loading tasks…", id="summary-bar", markup=False)
+        yield Static("AOK · loading workspace…", id="summary-bar", markup=False)
+        yield Static("F1 Tasks · F2 Evidence · F3 Accounts · F4 Projects · F5 Providers",
+                     id="workspace-nav", markup=False)
         with Horizontal(id="workspace"):
             with Vertical(id="left"):
                 yield Input(placeholder="/ search tasks", id="search")
@@ -385,6 +442,7 @@ class BridgeApp(App[None]):
                                   "Needs you")
                 yield self._panel(DataTable(id="tasks", cursor_type="row", show_header=True),
                                   "Tasks")
+                yield Static("", id="empty-tasks", markup=False)
             with VerticalScroll(id="detail", classes="panel") as detail:
                 detail.border_title = "Detail"
                 yield Static("Select a task or an account", id="detail-text")
@@ -393,6 +451,8 @@ class BridgeApp(App[None]):
                                   "Agents")
                 yield self._panel(DataTable(id="accounts", cursor_type="row",
                                             show_header=True), "Accounts")
+        yield Static("Loading operator actions…", id="action-context", markup=False)
+        yield Static("Tasks: loading · Accounts: loading", id="probe-state", markup=False)
         # Not "bar": ProgressBar's own inner Bar widget already uses that id.
         with Horizontal(id="quota-row"):
             yield ProgressBar(total=100, show_eta=False, show_percentage=False, id="quota")
@@ -410,9 +470,12 @@ class BridgeApp(App[None]):
         for name in ("needs", "tasks"):
             table = self.query_one(f"#{name}", DataTable)
             table.add_column("", key="cur", width=1)
-            table.add_columns("Task", "State", "Objective")
+            table.add_column("Task", key="task")
+            table.add_column("State", key="state")
+            table.add_column("Objective", key="objective")
         self.query_one("#agents", DataTable).add_columns("", "Agent", "Roles")
         self.query_one("#accounts", DataTable).add_columns("", "Account", "State")
+        self._workspace_mounted = True
         self._layout(self.size.width)
         self.action_refresh()
         self.set_interval(3, self.refresh_tasks)
@@ -420,6 +483,7 @@ class BridgeApp(App[None]):
 
     def _layout(self, width: int) -> None:
         """Keep task, evidence and account panes readable at ordinary terminal widths."""
+        self._layout_width = max(width, 1)
         self.compact_layout = width < 112
         self.screen_stack[0].set_class(self.compact_layout, "compact")
         self.query_one("#quota", ProgressBar).display = self._quota_known and not self.compact_layout
@@ -429,17 +493,85 @@ class BridgeApp(App[None]):
             widget.display = not self.compact_layout or pane == self.active_pane
 
     def on_resize(self, event: Any) -> None:
-        if self.query("#workspace"):
+        if self._workspace_mounted and self.query("#workspace"):
             previous = self.compact_layout
             self._layout(event.size.width)
             if previous != self.compact_layout and self.compact_layout:
                 self.action_pane(self.active_pane)
+            self.refresh_tasks()
 
     def action_pane(self, pane: str) -> None:
         self.active_pane = pane
-        self._layout(self.size.width)
+        self._layout(self._layout_width)
         target = {"tasks": "#tasks", "detail": "#detail", "accounts": "#accounts"}[pane]
         self.query_one(target).focus()
+        if pane == "tasks":
+            self.call_after_refresh(self.refresh_tasks)
+        self._update_operator_context()
+
+    def _visible_actions(self, row: dict[str, Any]) -> list[tuple[str, str]]:
+        actions = task_actions(row, review_pending=row["id"] in self.bridge._runs and row["state"] == "REVIEW")
+        if self.observer:
+            return [(key, label) for key, label in actions if key == "patch"]
+        if self.bridge._reload_error is not None or self._task_error:
+            return [(key, label) for key, label in actions if key in {"patch", "cancel_task"}]
+        return actions
+
+    def _update_operator_context(self) -> None:
+        # Always preserve the actual selected item. Navigation does not change task ownership.
+        try:
+            nav = Text()
+            for pane, label in (("tasks", "F1 Tasks"), ("detail", "F2 Evidence"), ("accounts", "F3 Accounts")):
+                if nav:
+                    nav.append("  ")
+                nav.append(label, style="bold black on cyan" if pane == self.active_pane else "bold")
+            nav.append("  F4 Projects  F5 Providers", style="dim")
+            self.query_one("#workspace-nav", Static).update(nav)
+            status = Text("Tasks: ", style="dim")
+            if self._task_error:
+                status.append("REFRESH FAILED (stale)", style="bold red")
+            else:
+                status.append(self._last_task_refresh or "loading")
+            if self.bridge._reload_error is not None:
+                status.append(" · CONFIG BLOCKED", style="bold red")
+            status.append("  ·  Accounts: ", style="dim")
+            if self._accounts_busy:
+                status.append("checking…")
+            elif self._account_error:
+                status.append("REFRESH FAILED (stale)", style="bold red")
+            else:
+                status.append(self._last_account_refresh or "loading")
+            self.query_one("#probe-state", Static).update(status)
+
+            focus = self._focus_id()
+            if focus == "accounts" and (key := self._account_key()):
+                actions = [] if self.observer or self._account_error else account_actions(key)
+                label = key.partition(":")[-1] or key
+            elif focus in {"needs", "tasks"} and (key := self._focused_task()):
+                row = self.bridge.store.get(key)
+                label, actions = f"{key} · {row['state']}", self._visible_actions(row)
+            elif self.active_pane == "detail" and self.detail_target:
+                label, actions = f"{self.detail_target[1]} · read evidence", []
+            else:
+                label, actions = "No selected row", []
+            hints = Text(terminal_safe(label), style="bold cyan")
+            if self.observer:
+                hints.append("  ·  Observer: task execution disabled", style="yellow")
+            if actions:
+                hints.append("  ·  Enter actions   ", style="dim")
+                for action, label in actions[:2]:
+                    hints.append(f"{ACTION_KEYS.get(action, '')} ", style="bold cyan")
+                    hints.append(label + "   ")
+            elif focus == "accounts":
+                hints.append("  ·  n Add account / F5 Providers" if not self.observer else "  ·  F2 Details")
+            elif self.active_pane == "tasks":
+                hints.append("  ·  / Search · r Refresh")
+            else:
+                hints.append("  ·  F1 Tasks")
+            self.query_one("#action-context", Static).update(hints)
+        except (NotFound, ValueError, RuntimeError, KeyError, OSError):
+            # A later refresh re-establishes the selected row; never redirect an open menu.
+            return
 
     # ---- data ------------------------------------------------------------------------------
 
@@ -450,7 +582,8 @@ class BridgeApp(App[None]):
     def _matches(self, t: dict[str, Any]) -> bool:
         q = self.query_text.lower()
         return not q or any(q in str(t[k] or "").lower()
-                            for k in ("task_id", "state", "agent", "objective"))
+                            for k in ("task_id", "state", "agent", "objective", "account", "member", "workflow_id")
+                            if k in t)
 
     def _cursor_key(self, name: str) -> str | None:
         table = self.query_one(f"#{name}", DataTable)
@@ -478,11 +611,14 @@ class BridgeApp(App[None]):
                 if table.get_cell(row, "cur") != cursor:
                     table.update_cell(row, "cur", cursor)
         if key:
+            if self.detail_target != ("task", key):
+                self.query_one("#detail-text", Static).update(Text(f"Loading {key} evidence…"))
             self.detail_target = ("task", key)
             self.show_detail(key)
         elif not self.detail_target or self.detail_target[0] == "task":
             self._clear_detail("No task selected. Change or clear the search to continue.")
         self.refresh_bindings()
+        self._update_operator_context()
 
     @work(exclusive=True, group="tasks")
     async def refresh_tasks(self) -> None:
@@ -490,35 +626,63 @@ class BridgeApp(App[None]):
         try:
             b.reload_config()
             counts = b.store.task_counts()
-            rows = b.store.list(limit=200)
+            rows = b.store.list(limit=ROW_LIMIT)
             query = self.query_text.strip().upper()
             if re.fullmatch(r"T\d+", query) and not any(t["id"] == query for t in rows):
                 with contextlib.suppress(NotFound):
                     rows.append(b.store.get(query))
-            tasks = [summary for t in rows if self._matches(summary := b._summary(t))]
+            summaries = {t["id"]: b._summary(t) for t in rows}
+            tasks = [summary for summary in summaries.values() if self._matches(summary)]
             needs = []
             for state in TUI_ATTENTION:
                 if count := counts.get(state, 0):
-                    needs.extend(b.store.list(state, count))
+                    needs.extend(b.store.list(state, min(count, ROW_LIMIT)))
             needs.sort(key=lambda t: t["created_at"], reverse=True)
-            needs = [summary for t in needs if self._matches(summary := b._summary(t))]
+            # Always include the explicit ID lookup if it is older than the attention window.
+            if query and re.fullmatch(r"T\d+", query):
+                needs.extend(t for t in rows if t["id"] == query and t["state"] in TUI_ATTENTION
+                             and all(n["id"] != t["id"] for n in needs))
+            needs = [summary for t in needs if self._matches(
+                summary := summaries[t["id"]] if t["id"] in summaries else b._summary(t))][:ROW_LIMIT]
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
-            self.notify(escape(f"Task refresh failed: {exc}"), severity="error")
+            error = terminal_safe(redact(str(exc), 300))
+            if self._task_error != error:
+                self.notify(escape(f"Task refresh failed: {error}"), severity="error")
+            self._task_error = error
+            self._update_operator_context()
             return
+        self._task_error = None
+        self._last_task_refresh = datetime.now().strftime("%H:%M:%S")
         total = sum(counts.values())
+        needs_total = sum(counts.get(state, 0) for state in TUI_ATTENTION)
         self._fill_tasks("needs", needs)
         self._fill_tasks("tasks", tasks)
-        self.query_one("#needs").border_title = f"Needs you ({len(needs)})"
+        need_table = self.query_one("#needs", DataTable)
+        need_table.border_title = f"Needs you ({len(needs)}" + (
+            f" of {needs_total}" if not self.query_text and len(needs) < needs_total else "") + ")"
+        if not needs and need_table.has_focus:
+            self.query_one("#tasks", DataTable).focus()
+        need_table.display = bool(needs)
+        empty = self.query_one("#empty-tasks", Static)
+        empty.display = not tasks
+        empty.update("No matching tasks. Press / and clear the filter." if self.query_text else
+                     "No tasks yet. Use aok create <spec.json> or aok plan; see aok --help.")
         suffix = f" of {total}" if len(tasks) < total else ""
         self.query_one("#tasks").border_title = f"Tasks ({len(tasks)}{suffix})"
         name = b.root.name
-        self.title = f"{name} · {len(needs)} need you" if needs else f"{name} · aok"
-        self.query_one("#summary-bar", Static).update(
-            f"{name} · {total} tasks · {len(needs)} need you"
-            + (" · observer (WSL2 to execute)" if self.observer else "")
-            + (" (filtered)" if self.query_text else "")
-            + (" · F1 Tasks / F2 Detail / F3 Accounts" if self.compact_layout else " · Enter: actions")
-            + (" · account refresh failed" if self._account_error else ""))
+        name = terminal_safe(name)
+        self.title = f"{name} · {needs_total} need you" if needs_total else f"{name} · aok"
+        summary = Text("AOK  ", style="bold cyan")
+        summary.append(name, style="bold")
+        summary.append(f"  ·  {total} tasks  ·  ")
+        summary.append(f"{needs_total} need you", style="bold yellow" if needs_total else "dim")
+        active = counts.get("RUNNING", 0) + counts.get("VERIFYING", 0)
+        summary.append(f"  ·  {active} active  ·  {counts.get('DONE', 0)} done")
+        if self.observer:
+            summary.append("  ·  observer", style="yellow")
+        if self.query_text:
+            summary.append(f"  ·  {len(tasks)} visible (filtered)", style="cyan")
+        self.query_one("#summary-bar", Static).update(summary)
         if not self.opened or self.focused is None:
             self.opened = True
             self.query_one("#needs" if needs else "#tasks").focus()
@@ -529,10 +693,15 @@ class BridgeApp(App[None]):
             self.show_detail(self.detail_target[1])
         if self.selected and self.query_text and not any(self.selected == t["task_id"] for t in tasks + needs):
             self._select_task(None)
+        self._update_operator_context()
 
     def _fill_tasks(self, name: str, tasks: list[dict[str, Any]]) -> None:
         table = self.query_one(f"#{name}", DataTable)
-        signature = tuple((t["task_id"], t["state"], t["objective"]) for t in tasks)
+        # A hidden compact pane can have a zero/stale width during resize. Drive
+        # calculation from the last terminal Resize event, not the hidden widget.
+        pane_width = self._layout_width if self.compact_layout else int(self._layout_width * 3 / 8)
+        available = max(8, pane_width - 26)
+        signature = (available, tuple((t["task_id"], t["state"], t["objective"]) for t in tasks))
         if self._row_signatures.get(name) == signature:
             return
         selected = self._cursor_key(name)
@@ -541,14 +710,17 @@ class BridgeApp(App[None]):
             table.clear()
             for t in tasks:
                 state = Text(t["state"], style=STYLE.get(t["state"], ""))
+                objective = Text(terminal_safe((t["objective"].splitlines() or [""])[0]), no_wrap=True)
+                objective.truncate(available, overflow="ellipsis")
                 table.add_row(CURSOR if t["task_id"] == self.selected else "", t["task_id"], state,
-                              Text((t["objective"].splitlines() or [""])[0][:80]), key=t["task_id"])
+                              objective, key=t["task_id"])
             if selected in {t["task_id"] for t in tasks}:
                 table.move_cursor(row=table.get_row_index(selected))
 
     def refresh_agents(self) -> None:
         if not self._accounts_busy:
             self._accounts_busy = True
+            self._update_operator_context()
             self.refresh_accounts()
 
     @work(thread=True, exclusive=False, group="accounts")
@@ -558,24 +730,42 @@ class BridgeApp(App[None]):
             listing = b.list_accounts()
             logins = {a["name"]: a.get("logged_in") for a in listing["accounts"]}
             agents = b.list_agents(logins)
-            self.call_from_thread(self._account_success, agents, listing)
+            if self.is_running:
+                self.call_from_thread(self._account_success, agents, listing)
         except Exception as exc:
-            self.call_from_thread(self._account_failure, str(exc))
+            # A provider probe may finish while the user is quitting; the UI no longer
+            # exists in that case, and its shutdown must not be treated as a fatal refresh.
+            if self.is_running:
+                with contextlib.suppress(RuntimeError):
+                    self.call_from_thread(self._account_failure, str(exc))
         finally:
-            self.call_from_thread(self._account_finished)
+            if self.is_running:
+                with contextlib.suppress(RuntimeError):
+                    self.call_from_thread(self._account_finished)
 
     def _account_finished(self) -> None:
         self._accounts_busy = False
+        self._update_operator_context()
 
     def _account_failure(self, error: str) -> None:
+        error = terminal_safe(redact(error, 300))
+        if self._account_error != error:
+            self.notify(escape(f"Account refresh failed: {error}"), severity="error", timeout=10)
         self._account_error = error
-        self.notify(escape(f"Account refresh failed: {error}"), severity="error", timeout=10)
-        self.refresh_tasks()
+        if self.detail_target and self.detail_target[0] == "account":
+            self.show_account(self.detail_target[1])
+        self.refresh_bindings()
+        self._update_operator_context()
 
     def _account_success(self, agents: dict[str, Any], listing: dict[str, Any]) -> None:
         self._account_error = None
+        self._last_account_refresh = datetime.now().strftime("%H:%M:%S")
         self._fill_agents(agents)
         self._fill_accounts(listing)
+        if self.detail_target and self.detail_target[0] == "account":
+            self.show_account(self.detail_target[1])
+        self.refresh_bindings()
+        self._update_operator_context()
 
     def _fill_agents(self, listing: dict[str, Any]) -> None:
         self.agents_listing = listing["agents"]
@@ -585,7 +775,8 @@ class BridgeApp(App[None]):
             agents.clear()
             for a in listing["agents"]:
                 dot = Text("●", style="green" if a["available"] else "red")
-                agents.add_row(dot, Text(a["agent"]), Text(", ".join(a["roles"]) or "-"), key=a["agent"])
+                agents.add_row(dot, Text(terminal_safe(a["agent"])),
+                               Text(terminal_safe(", ".join(a["roles"]) or "-")), key=a["agent"])
             if selected in {k.value for k in agents.rows}:
                 agents.move_cursor(row=agents.get_row_index(selected))
 
@@ -605,7 +796,9 @@ class BridgeApp(App[None]):
             label = key if ":" not in key else name if name != "-" else provider
             shown_state = state if ":" in key or logged_in == "yes" else (
                 "logged out" if logged_in == "no" else "login unknown")
-            table.add_row(dot, Text(str(label)), shown_state if isinstance(shown_state, Text) else Text(str(shown_state)), key=key)
+            state_text = Text(terminal_safe(shown_state.plain if isinstance(shown_state, Text) else shown_state),
+                              style=shown_state.style if isinstance(shown_state, Text) else "")
+            table.add_row(dot, Text(terminal_safe(label)), state_text, key=key)
         if selected in {k.value for k in table.rows}:
             table.move_cursor(row=table.get_row_index(selected))
         if table.has_focus:
@@ -621,8 +814,8 @@ class BridgeApp(App[None]):
         self.query_one("#quota", ProgressBar).display = self._quota_known and not self.compact_layout
         self.query_one("#quota", ProgressBar).update(progress=pct or 0)
         self.query_one("#quota-label", Static).update(
-            f"project {self.bridge.root.name} · executor {account or '-'} · "
-            f"{quota_text(quota) if pct is not None else 'quota UNKNOWN'}")
+            terminal_safe(f"project {self.bridge.root.name} · executor {account or '-'} · "
+                          f"{quota_text(quota) if pct is not None else 'quota UNKNOWN'}"))
 
     @on(DataTable.RowHighlighted, "#needs, #tasks")
     def task_highlighted(self, event: DataTable.RowHighlighted) -> None:
@@ -635,14 +828,27 @@ class BridgeApp(App[None]):
         if event.data_table.has_focus and event.row_key.value == self._cursor_key("accounts"):
             self.show_account(event.row_key.value)
             self.refresh_bindings()
+            self._update_operator_context()
 
     def show_account(self, key: str) -> None:
         self.detail_target = ("account", key)
-        self.query_one("#detail").border_title = key.partition(":")[2] or display_name(key)
-        self.query_one("#detail-text", Static).update(
-            account_detail(self.accounts_listing, self.agents_listing, key))
+        self.query_one("#detail").border_title = terminal_safe(key.partition(":")[2] or display_name(key))
+        body = account_detail(self.accounts_listing, self.agents_listing, key)
+        if self._account_error:
+            warning = Text("Cached evidence · account refresh failed; actions held.\n\n", style="bold yellow")
+            warning.append_text(body)
+            body = warning
+        self.query_one("#detail-text", Static).update(body)
 
     def on_descendant_focus(self) -> None:
+        # Reflect mouse/Tab focus as well as function-key navigation.
+        focus = self._focus_id()
+        if focus in {"needs", "tasks", "search"}:
+            self.active_pane = "tasks"
+        elif focus in {"accounts", "agents"}:
+            self.active_pane = "accounts"
+        elif focus == "detail":
+            self.active_pane = "detail"
         # Only the list you are in shows its cursor; the others keep a plain look.
         for table in self.screen.query(DataTable):
             table.show_cursor = table.has_focus
@@ -651,6 +857,7 @@ class BridgeApp(App[None]):
         elif self._focus_id() == "accounts" and (key := self._cursor_key("accounts")):
             self.show_account(key)
         self.refresh_bindings()
+        self._update_operator_context()
 
     @work(exclusive=True, group="detail")
     async def show_detail(self, task_id: str) -> None:
@@ -673,6 +880,10 @@ class BridgeApp(App[None]):
         return self.focused.id if self.focused else None
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        global_actions = self.TASK_ACTIONS | self.ACCOUNT_ACTIONS | {
+            "add_account", "pane", "projects", "providers", "refresh", "settings", "search", "quit"}
+        if self.screen is not self.screen_stack[0] and action in global_actions:
+            return False
         if self.observer and action in (self.TASK_ACTIONS - {"patch"}) | self.ACCOUNT_ACTIONS | {"add_account"}:
             return False
         pinned = parameters[0] if parameters and isinstance(parameters[0], str) else None
@@ -684,10 +895,11 @@ class BridgeApp(App[None]):
                 row = self.bridge.store.get(key)
             except NotFound:
                 return False
-            return action in {a for a, _ in task_actions(row)}
+            return action in {a for a, _ in self._visible_actions(row)}
         if action in self.ACCOUNT_ACTIONS:
             key = pinned or self._account_key()
-            return (pinned is not None or self._focus_id() == "accounts") and key is not None and ":" not in key
+            return (not self._account_error and (pinned is not None or self._focus_id() == "accounts")
+                    and key is not None and ":" not in key)
         if action == "add_account":
             return pinned is not None or self._focus_id() == "accounts"
         return True
@@ -698,17 +910,65 @@ class BridgeApp(App[None]):
         if not key:
             return
         if event.data_table.id == "accounts":
-            if self.observer:
+            if self.observer or self._account_error:
                 self.show_account(key)
                 self.action_pane("detail")
                 return
             title, actions = key.partition(":")[-1] or key, account_actions(key)
         else:
             self._select_task(key)
-            title, actions = key, task_actions(self.bridge.store.get(key))
-            if self.observer:
-                actions = [(a, label) for a, label in actions if a == "patch"]
+            title, actions = key, self._visible_actions(self.bridge.store.get(key))
         self._open_menu(title, actions, key)
+
+    @work
+    async def action_projects(self) -> None:
+        self.notify("Reading registered project stores…", timeout=2)
+        try:
+            listing = await asyncio.to_thread(project_tasks, None, 5, self.bridge.root)
+        except (ValueError, RuntimeError, OSError) as exc:
+            self.notify(escape("Project discovery failed: " + redact(str(exc), 300)), severity="error")
+            return
+        body = Text("Registered projects (read only)\n", style="bold")
+        body.append("Tasks are scoped to their Git worktree. Open another project in a new terminal; "
+                    "this dashboard keeps ownership of its current runs.\n\n", style="dim")
+        for project in listing["projects"]:
+            body.append(terminal_safe(project["project"]) + ("  (current)" if Path(project["root"]) == self.bridge.root else "")
+                        + ("  (missing)" if project.get("root_missing") else "") + "\n", style="bold cyan")
+            body.append("  " + terminal_safe(project["root"]) + "\n", style="dim")
+            body.append("  " + " · ".join(f"{k} {v}" for k, v in sorted(project["counts"].items())) + "\n")
+            if not project.get("root_missing"):
+                body.append(f"  cd {terminal_safe(shlex.quote(str(project['root'])))}  then aok tui\n\n")
+        if not listing["projects"]:
+            body.append("No registered project tasks yet.\n")
+        if self.screen is self.screen_stack[0]:
+            self.push_screen(InfoView("Projects / worktrees", body))
+
+    @work
+    async def action_providers(self) -> None:
+        self.notify("Discovering trusted local executables…", timeout=2)
+        try:
+            rows = await asyncio.to_thread(runtime.status, self.bridge.cfg, self.bridge.root)
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.notify(escape("Provider discovery failed: " + redact(str(exc), 300)), severity="error")
+            return
+        body = Text("Provider setup · local discovery (no login probe)\n", style="bold")
+        body.append("Choose only the providers you need. A detected binary is not authenticated "
+                    "or verified for live inference.\n\n", style="dim")
+        for row in rows:
+            command = row["command"]
+            body.append(f"{row['label']}  ", style="bold cyan")
+            body.append(("Detected · " + row["source"]) if row["executable"] else "Not installed / untrusted",
+                        style="green" if row["executable"] else "yellow")
+            body.append("\n")
+            if not row["executable"]:
+                body.append(f"  aok provider {'install' if row['managed_install_supported'] else 'guide'} {command}\n")
+            body.append(f"  aok provider health {command}  ·  aok provider auth {command}\n")
+        if self.observer:
+            body.append("\nObserver host: install/auth/execute on a supported execution host.\n", style="yellow")
+        body.append("\nReview project health: aok doctor --no-auth · aok config-check · aok health\n"
+                    "Configure or authenticate only in a human terminal; no credentials are collected here.\n", style="dim")
+        if self.screen is self.screen_stack[0]:
+            self.push_screen(InfoView("Providers / onboarding", body))
 
     @work
     async def _open_menu(self, title: str, actions: list[tuple[str, str]], key: str) -> None:
@@ -766,7 +1026,7 @@ class BridgeApp(App[None]):
         try:
             yield
         except (ValueError, KeyError, RuntimeError, OSError) as e:
-            self.notify(escape(str(e)), severity="error", timeout=10)
+            self.notify(escape(terminal_safe(redact(str(e), 500))), severity="error", timeout=10)
 
     def _done(self, message: str) -> None:
         self.notify(message)
@@ -785,6 +1045,10 @@ class BridgeApp(App[None]):
     @work
     async def action_resume_task(self, task_id: str | None = None) -> None:
         row = self._selected_task("REWORK", "FAILED", "PAUSED", task_id=task_id)
+        if row and "resume_task" not in {a for a, _ in self._visible_actions(row)}:
+            self.notify("Resume held: inspect recorded state and reconcile external effects or configuration first",
+                        severity="warning")
+            return
         if row:
             answer = await self.push_screen_wait(Ask(
                 f"Resume {row['id']} (optional feedback)", "feedback", required_text=False))
@@ -805,7 +1069,9 @@ class BridgeApp(App[None]):
     @work
     async def action_review(self, task_id: str | None = None) -> None:
         row = self._selected_task("REVIEW", task_id=task_id)
-        if not row:
+        if not row or "review" not in {a for a, _ in self._visible_actions(row)}:
+            self.notify("Review unavailable: wait for the active reviewer or resolve configuration first",
+                        severity="warning")
             return
         answer = await self.push_screen_wait(Ask(
             f"Review {row['id']} (press p first to read the patch)", "notes",
@@ -929,7 +1195,7 @@ class BridgeApp(App[None]):
     def _settings_body(self) -> Text:
         b = self.bridge
         out = Text()
-        out.append(f"Project  {b.root}\n", style="bold")
+        out.append(f"Project  {terminal_safe(b.root)}\n", style="bold")
         out.append("Configuration files\n", style="bold")
         try:
             directory = config_dir(b.root)
@@ -950,7 +1216,7 @@ class BridgeApp(App[None]):
                 out.append("Intended IDE hosts (native discovery unverified)\n", style="bold")
                 selected = [f"{host} ({selection.format})" for host, selection in
                             settings.integrations.hosts.items() if selection.enabled]
-                out.append("  " + (", ".join(selected) or "none requested") + "\n")
+                out.append("  " + terminal_safe(", ".join(selected) or "none requested") + "\n")
             out.append("Check configuration: k or aok config-check\n"
                        "Check workspace adapters: aok integrations check --project .\n"
                        "Check execution providers: aok health\n", style="dim")
@@ -962,12 +1228,12 @@ class BridgeApp(App[None]):
             out.append("Configuration blocked: " + redact(str(exc), 300) + "\n"
                        "Run aok config-check; review conflicting files before editing.\n", style="red")
             return out
-        out.append(f"\nActive routing  {b.orch.source}\n", style="bold")
+        out.append(f"\nActive routing  {terminal_safe(b.orch.source)}\n", style="bold")
         if b.orch.source.startswith("legacy"):
             out.append("Execution profile not configured; default routing applies.\n", style="yellow")
-        out.append(f"Stages   {' → '.join(b.orch.workflow.stages)}\n")
+        out.append(f"Stages   {terminal_safe(' → '.join(b.orch.workflow.stages))}\n")
         for role in b.orch.roles:
-            out.append(f"{role:<9}{', '.join(b.orch.role(role).agents) or '-'}\n")
+            out.append(f"{terminal_safe(role):<9}{terminal_safe(', '.join(b.orch.role(role).agents) or '-')}\n")
         fallback = b.orch.routing.quota_fallback
         out.append(f"Quota fallback  {'on' if fallback.enabled else 'off'}\n")
         out.append("\nEdit an existing file: 1 settings · 2 orchestration · 3 accounts\n", style="dim")

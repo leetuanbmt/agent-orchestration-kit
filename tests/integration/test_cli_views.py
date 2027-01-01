@@ -47,7 +47,10 @@ def test_web_refused_inside_agent(monkeypatch, capsys):
 def project(make_bridge, repo, monkeypatch, capsys):
     monkeypatch.setenv("BRIDGE_PROJECT_ROOT", str(repo))
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
-    b = make_bridge()
+    # This fixture tests the presentation of a verified state, not sandbox confinement.
+    # In a restricted local test host without a backend, explicitly opt out only here.
+    from bridge import sandbox
+    b = make_bridge(verify_sandbox=None if sandbox.backend() else "none")
     task = run(b.create_task(spec()))["task_id"]
     run(b.execute_task(task, wait=True))  # verified: waits in REVIEW for the client
     capsys.readouterr()

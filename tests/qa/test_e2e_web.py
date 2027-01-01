@@ -190,12 +190,12 @@ def test_web_log(dashboard: Dashboard) -> None:
 
 SCENARIOS = ["load", "drawer", "no_token", "xss", "live", "language", "search", "offline", "mobile",
              "loading", "theme", "drawer_layout", "mobile_cards", "attention", "board", "live_region", "shell",
-             "overview", "sidebar", "table_fit", "target_size"]
+             "overview", "sidebar", "table_fit", "target_size", "operator"]
 
 
 # @pt.id QA-E2E-073-web-browser
 # @pt.item The dashboard in a real browser
-# @pt.condition one scenario each: load, drawer, no_token, xss, live, language, search, mobile, offline, loading, theme, drawer_layout, mobile_cards, attention, board, live_region, shell, overview, sidebar, table_fit, target_size (see tests/qa/web/dashboard.cjs)
+# @pt.condition one scenario each: load, drawer, no_token, xss, live, language, search, mobile, offline, loading, theme, drawer_layout, mobile_cards, attention, board, live_region, shell, overview, sidebar, table_fit, target_size, operator (see tests/qa/web/dashboard.cjs)
 # @pt.expected every check of the scenario passes and the page raises no JavaScript error
 # @pt.target bridge/static/app.js, bridge.webui
 # @pt.method e2e (Playwright)
@@ -211,8 +211,8 @@ def test_web_browser(dashboard: Dashboard, scenario: str) -> None:
 
 # @pt.id QA-E2E-099-web-axe
 # @pt.item Dashboard accessibility with axe-core
-# @pt.condition overview, tasks (s=all), board, accounts, settings and REVIEW drawer in both themes at desktop and phone widths
-# @pt.expected all 24 audits have no WCAG 2.0/2.1/2.2 A/AA or best-practice violations
+# @pt.condition overview, tasks (s=all), board, workflows, accounts, settings and REVIEW drawer in both themes at desktop and phone widths
+# @pt.expected all 28 audits have no WCAG 2.0/2.1/2.2 A/AA or best-practice violations
 # @pt.target bridge/static/app.js, bridge.webui
 # @pt.method e2e (Playwright, axe-core)
 # @pt.legacy none
@@ -365,7 +365,7 @@ def test_web_workflow(sandbox: Sandbox) -> None:
 # @pt.id QA-E2E-098-web-visual
 # @pt.item Dashboard visual regression
 # @pt.condition deterministic main views and review drawer in light/dark, plus phone Home
-# @pt.expected 13 screenshots match platform baselines within 0.1 percent, or update baselines when requested
+# @pt.expected 15 screenshots match platform baselines within 0.1 percent, or update baselines when requested
 # @pt.target bridge/static/app.js, bridge/static/app.css
 # @pt.method e2e (Playwright)
 # @pt.legacy none
@@ -400,4 +400,29 @@ def test_web_actions(dashboard: Dashboard) -> None:
     readonly = Dashboard(dashboard.box, proc, url, base, int(base.rsplit(":", 1)[1]),
                          code, dashboard.pid, dashboard.tasks)
     result = readonly.browser("actions", readOnly=True)
+    assert result["ok"] and not result.get("error"), json.dumps(result, indent=1)[:5000]
+
+
+# @pt.id QA-E2E-101-web-account-scope
+# @pt.item Operator switches actual project account scope
+# @pt.condition two registered projects with distinct provider account associations
+# @pt.expected project scope lists only associated account cards; no provider login probe from web
+# @pt.target bridge/static/app.js
+# @pt.method e2e (Playwright)
+# @pt.legacy none
+@needs_browser
+def test_web_operator_account_scope(sandbox: Sandbox) -> None:
+    from tests.qa.conftest import make_project
+    from tests.qa.test_e2e_accounts import claude_accounts
+    sandbox.orchestrator(claude_accounts())
+    assert sandbox.ok("config-check")["ok"]
+    first = sandbox.create("First scope")
+    second_root = make_project(sandbox.base / "scope-two")
+    assert sandbox.cli("init", cwd=second_root).code == 0
+    second = sandbox.ok("create", str(sandbox.spec("Second scope")), cwd=second_root)["task_id"]
+    proc, url = start_web(sandbox)
+    base, _, launch_code = url.partition("/?code=")
+    board = Dashboard(sandbox, proc, url, base, int(base.rsplit(":", 1)[1]), launch_code,
+                      project_id(str(sandbox.root)), {"first": first, "second": second})
+    result = board.browser("account_scope", secondPid=project_id(str(second_root)))
     assert result["ok"] and not result.get("error"), json.dumps(result, indent=1)[:5000]

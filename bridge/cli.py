@@ -57,6 +57,7 @@ def _server_entry() -> dict[str, Any]:
 # Commands a person reads: a table in a terminal, JSON with --json or through a pipe.
 VIEWS = {"branch-review": "branch_review_view", "doctor": "doctor_view", "account-list": "accounts_view", "health": "health_view", "agents": "agents_view",
          "list": "tasks_view", "tasks": "projects_view", "usage": "usage_view",
+         "status": "status_view", "result": "result_view",
          "config-check": "config_view", "config-migrate": "migrate_view",
          "project-account-add": "account_added_view", "config-set": "config_change_view",
          "config-unset": "config_change_view", "project-agent-add": "agent_change_view",
@@ -1089,7 +1090,9 @@ async def _run(args: argparse.Namespace) -> Any:
               "  1. aok doctor       check platform capabilities\n"
               "  2. aok health       check project configuration and agent CLIs\n"
               "  3. aok integrations list   inspect AI tool adapter exports\n"
-              "  4. aok              terminal dashboard (or: aok web)")
+              "  4. aok              terminal dashboard\n"
+              "     aok web --open   localhost web workspace\n"
+              "     aok desktop      optional native desktop workspace")
         if reason := platforms.execution_block_reason():
             print(reason)
         return None
@@ -1360,6 +1363,12 @@ def main(argv: list[str] | None = None) -> None:
                      help="port on 127.0.0.1; 0 picks a free one (default 8765)")
     web.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     web.add_argument("--read-only", action="store_true", help="view only: no actions from the page")
+    desktop = sub.add_parser("desktop", help="optional native desktop workspace (local only)")
+    desktop.add_argument("--port", type=int, default=0,
+                         help="loopback port; 0 picks a free port (default)")
+    desktop.add_argument("--read-only", action="store_true", help="view only: no task actions")
+    desktop.add_argument("--engine", choices=("gtk", "qt"),
+                         help="explicit Linux native renderer; default selects platform renderer")
     sub.add_parser("serve", help="run the MCP stdio server")
     from .artifact_layout import ARTIFACT_TYPES
     artifacts = sub.add_parser("artifacts", help="resolve project artifact directory guidance")
@@ -1635,6 +1644,11 @@ def main(argv: list[str] | None = None) -> None:
 
         webui.serve(args.port, args.open, read_only=args.read_only)
         return
+    if args.cmd == "desktop":
+        from . import desktop
+
+        desktop.run_desktop(port=args.port, read_only=args.read_only, engine=args.engine)
+        return
     if args.cmd in (None, "tui"):
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             p.print_help()
@@ -1649,7 +1663,11 @@ def main(argv: list[str] | None = None) -> None:
             raise
         raise SystemExit(128 + _signalled[0]) from None
     except (ValueError, KeyError, RuntimeError, OSError) as e:
-        print(f"error: {e}", file=sys.stderr)
+        message = str(e)
+        if sys.stderr.isatty():
+            from .render import terminal_safe
+            message = terminal_safe(message)
+        print(f"error: {message}", file=sys.stderr)
         raise SystemExit(1) from e
     if out is not None:
         view = VIEWS.get(args.cmd)
@@ -1666,8 +1684,8 @@ def main(argv: list[str] | None = None) -> None:
                       "width": console.width}
                      if args.cmd == "list" else
                      {"width": console.width}
-                     if args.cmd in ("tasks", "health", "agents") else {})
-            console.print(getattr(render, view)(out, **extra))
+                     if args.cmd in ("tasks", "health", "agents", "status", "result", "provider", "doctor") else {})
+            console.print(getattr(render, view)(render.safe_display_data(out), **extra))
         else:
             print(dumps(out))
             if args.cmd == "list" and len(out) < args.task_total:
