@@ -15,7 +15,7 @@ const I18N = {
     workspace:'Workspace', workspaceAll:'All workspaces', workspaceScope:'Current scope', workspacePick:'Choose workspace', workspaceSettings:'Project settings',
     workspaceSelected:'{n} registered workspaces', workspaceSingle:'1 registered workspace', workspaceRoot:'Work from the named checkout in your terminal.',
     authorityLocal:'Local actions', authorityRead:'Read only', authorityObserver:'Observer', authorityOffline:'Offline', authorityPending:'Connecting',
-    refresh:'Refresh now', triageLabel:'Operator workspace', triageReview:'A decision is waiting', triageReady:'Your next task is ready', triageRunning:'Execution in progress', triageClear:'No action needed right now',
+    refresh:'Refresh now', triageLabel:'Next action', triageReview:'Review pending', triageReady:'Ready to execute', triageRunning:'Execution in progress', triageClear:'No action needed right now',
     triageAttention:'{n} waiting on you · {objective}', triageReadyHint:'{id} · {objective}', triageRunningHint:'{n} active task(s); results appear when verification finishes.', triageClearHint:'Inspect history or create a task in the project terminal.',
     inspectNext:'Inspect next', openNext:'Open next task', viewBoard:'View board', viewHistory:'View task history', openWorkflows:'View workflows',
     providerTitle:'Provider & account operations', providerNote:'Routing state and saved usage only; a shared account totals may span multiple projects. Authentication and installation must be checked in a trusted terminal; this page does not probe providers.',
@@ -134,7 +134,7 @@ const I18N = {
     workspace:'Workspace', workspaceAll:'Tất cả workspace', workspaceScope:'Phạm vi hiện tại', workspacePick:'Chọn workspace', workspaceSettings:'Cài đặt dự án',
     workspaceSelected:'{n} workspace đã đăng ký', workspaceSingle:'1 workspace đã đăng ký', workspaceRoot:'Mở terminal đúng checkout đã nêu.',
     authorityLocal:'Thao tác cục bộ', authorityRead:'Chỉ đọc', authorityObserver:'Quan sát', authorityOffline:'Mất kết nối', authorityPending:'Đang kết nối',
-    refresh:'Làm mới ngay', triageLabel:'Không gian vận hành', triageReview:'Đang có quyết định cần xử lý', triageReady:'Có tác vụ sẵn sàng', triageRunning:'Đang thực thi', triageClear:'Hiện không cần xử lý',
+    refresh:'Làm mới ngay', triageLabel:'Việc tiếp theo', triageReview:'Chờ duyệt', triageReady:'Sẵn sàng thực thi', triageRunning:'Đang thực thi', triageClear:'Hiện không cần xử lý',
     triageAttention:'{n} mục chờ bạn · {objective}', triageReadyHint:'{id} · {objective}', triageRunningHint:'{n} tác vụ đang chạy; kết quả xuất hiện sau xác minh.', triageClearHint:'Xem lịch sử hoặc tạo tác vụ bằng terminal dự án.',
     inspectNext:'Kiểm tra mục tiếp theo', openNext:'Mở tác vụ tiếp theo', viewBoard:'Xem bảng', viewHistory:'Xem lịch sử tác vụ', openWorkflows:'Xem quy trình',
     providerTitle:'Vận hành provider và tài khoản', providerNote:'Chỉ trạng thái định tuyến và mức sử dụng đã ghi nhận; tài khoản dùng chung có thể tính tổng nhiều dự án. Xác thực và cài đặt phải được kiểm tra trong terminal đáng tin cậy; trang không gọi provider.',
@@ -678,33 +678,35 @@ function renderAccountCard(node, account) {
   const head = el('div', undefined, 'account-head'), title = el('div', undefined, 'account-title');
   title.append(el('h3', account.name, 'account-name'));
   if (account.provider) title.append(el('span', account.provider, 'muted'));
-  head.append(title, accountBadge(account)); node.append(head);
-  if (account.lifted) node.append(el('p', tr(account.lifted === 'reset' ? 'liftedReset' : 'liftedCooldown'), 'muted'));
+  const info = el('div', undefined, 'account-info'), usage = el('div', undefined, 'account-usage'), runtime = el('div', undefined, 'account-runtime');
+  head.append(title, accountBadge(account)); info.append(head);
+  if (account.lifted) info.append(el('p', tr(account.lifted === 'reset' ? 'liftedReset' : 'liftedCooldown'), 'muted'));
   if (['quota', 'auth'].includes(account.state)) {
     if (account.error) {
-      const error = el('p', account.error, 'account-error muted'); attr(error, 'title', account.error); node.append(error);
+      const error = el('p', account.error, 'account-error muted'); attr(error, 'title', account.error); info.append(error);
     }
     const since = el('p', tr('sinceTime', {time: relative(account.since)}), 'muted');
     if (account.since != null) attr(since, 'title', new Date(account.since * 1000).toLocaleString(state.lang));
-    node.append(since);
+    info.append(since);
   }
   const windows = account.windows || [];
-  if (!windows.length) node.append(el('p', tr('noQuotaLong'), 'muted'));
-  for (const win of windows) node.append(quotaMeter(win));
+  if (!windows.length) usage.append(el('p', tr('noQuotaLong'), 'muted'));
+  for (const win of windows) usage.append(quotaMeter(win));
   if (account.observed_at != null) {
     const reported = el('p', tr('reportedAt', {time: relative(account.observed_at)}), 'muted');
-    attr(reported, 'title', new Date(account.observed_at * 1000).toLocaleString(state.lang)); node.append(reported);
+    attr(reported, 'title', new Date(account.observed_at * 1000).toLocaleString(state.lang)); usage.append(reported);
   }
-  node.append(el('p', tr('slotsBusy', {running: account.running, max: account.max_concurrency}), 'account-slots'));
-  const slots = el('progress',undefined,'slot-progress'); slots.max=Math.max(1,Number(account.max_concurrency)||1);slots.value=Math.min(slots.max,Math.max(0,Number(account.running)||0)); attr(slots,'aria-label',tr('slotsBusy',{running:account.running,max:account.max_concurrency}));node.append(slots);
+  runtime.append(el('p', tr('slotsBusy', {running: account.running, max: account.max_concurrency}), 'account-slots'));
+  const slots = el('progress',undefined,'slot-progress'); slots.max=Math.max(1,Number(account.max_concurrency)||1);slots.value=Math.min(slots.max,Math.max(0,Number(account.running)||0)); attr(slots,'aria-label',tr('slotsBusy',{running:account.running,max:account.max_concurrency}));runtime.append(slots);
   if (account.agents?.length) {
     const chips = el('div', undefined, 'agent-chips');
     for (const agent of account.agents) {
       const label = [agent.agent, (agent.roles || []).join(', ')].filter(Boolean).join(' · ');
       chips.append(el('span', agent.enabled === false ? `${label} ${tr('agentOff')}` : label, 'chip'));
     }
-    node.append(chips);
+    runtime.append(chips);
   }
+  node.append(info, usage, runtime);
 }
 // Accounts view: fallback policy per project, one card per account, recent automatic switches.
 function renderAccounts(groups) {

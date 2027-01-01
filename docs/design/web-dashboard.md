@@ -7,7 +7,7 @@ the dashboard against this page, and change this page when a rule changes.
 
 ## Operator workspace update
 
-The current surface adds a visible local-action/read-only/offline authority badge, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The older comparison screenshots below are labeled historical; README current images have been replaced with fresh actual captures.
+The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical.
 
 ## Dashboard access
 
@@ -56,7 +56,7 @@ captured from the running dashboard rather than rendered mockups.
 
 **Before:** ![Before command-center refresh](../images/web-command-center-before.png)
 
-**After:** ![Command-center overview](../images/web-overview-light.png)
+**Current flat workbench (later refinement):** ![Current overview](../images/web-overview-light.png)
 
 ## Historical audit (before the previous redesign)
 
@@ -100,15 +100,15 @@ added later, after the threat model below.
 
 | View | Answers | Contents |
 |---|---|---|
-| Home (default) | Questions 1 to 3 | Summary tiles, "Waiting on you" queue with copyable commands (first six, then a toggle), In progress cards with time used, account summary with the quota-fallback line, projects (first eight, then a toggle) |
+| Home (default) | Questions 1 to 3 | Single metric strip, "Waiting on you" queue with copyable commands (first six, then a toggle), In-progress rows with time used, account summary with the quota-fallback line, projects (first eight, then a toggle) |
 | Tasks | Question 4 | Search, status tabs, the task table (phone: compact rows) |
 | Board | Question 4 by stage | Lanes: Needs action, In review, Running, Queued, plus Finished |
-| Accounts | Question 3 in detail | Fallback policy per project, one card per account (state, quota windows, slots, agents), recent automatic switches |
+| Accounts | Question 3 in detail | Fallback policy per project, one row per account (state, quota windows, slots, agents), recent automatic switches |
 | Settings | - | Language, theme, the CLI name and the keyboard shortcuts |
 
 The sidebar holds the product name, these views and the project list: All projects, then each
 project with the number of tasks that need a person, a filter box once there are more than eight,
-and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 232 px wide. Below 1024 px the sidebar
+and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 210 px wide. Below 1024 px the sidebar
 is off-canvas, opened from the menu button.
 
 The task drawer opens from every view (`t=` in the URL) and holds status, the next step, the
@@ -129,15 +129,15 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #F3F5F8 | #0F1115 | page |
-| `--surface` | #FFFFFF | #171A20 | panels, header, drawer |
-| `--surface-2` | #EDF0F5 | #1F232B | quiet buttons, code, lanes |
-| `--surface-3` | #E2E7EF | #2A2F38 | hover |
-| `--border` | #E3E6EB | #2A2F38 | panel and row lines |
+| `--bg` | #F5F5F5 | #171717 | rail and quiet surfaces |
+| `--surface` | #FFFFFF | #1F1F1F | continuous work area, header, drawer |
+| `--surface-2` | #EFEFF0 | #292929 | quiet controls and code |
+| `--surface-3` | #E3E4E6 | #353535 | hover |
+| `--border` | #DADCE0 | #383838 | structural separators |
 | `--border-strong` | #7D8491 | #6B7280 | inputs, pressed controls (3:1) |
 | `--text` | #16181D | #E8EAEE | content |
 | `--text-muted` | #596170 | #A0A7B4 | metadata, labels |
-| `--accent` | #2454D0 | #7AA2FF | focus, selection, progress |
+| `--accent` | #2454B7 | #7AA2FF | focus, selection, progress |
 | `--accent-soft` | #E7EEFD | #202D49 | selected navigation surface |
 | `--st-needs` | #C2410C | #FB923C | needs action |
 | `--st-review` | #9A5B00 | #FBBF24 | awaiting review, quota above 80 % |
@@ -149,9 +149,9 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 Every text color reaches 4.5:1 on `--bg`, `--surface` and `--surface-2` of its theme; the browser
 audit measures it again on the rendered page.
 
-Type: system UI font; 12 / 13 / 14 (body) / 16 (section titles) / 20 (page title) / 30 px (stat values); weight 500
+Type: system UI font; 12 / 13 / 14 (body) / 15 (section titles) / 19 (page title) / 22 px (stat values); weight 500
 for controls, 650 for headings and selected items; tabular figures for counts and times. Spacing:
-4, 8, 12, 16, 24, 32 px. Radius: 7 px for controls, 12 px for panels and cards. Shadows only on the
+4, 8, 12, 16, 24, 32 px. Radius: 3 px for controls, square panels and rows. Shadows only on the
 drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
 `prefers-reduced-motion`.
 
@@ -164,7 +164,7 @@ drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
   surface fill, strong border, weight 600.
 - **Sidebar navigation** for the views and the project scope; an off-canvas sheet with a menu button below 1024 px.
 - **Tabs** for status filters: text with a 2 px accent underline on the selected one.
-- **Panel**: contrasting surface, 12 px radius; row dividers and table/input outlines provide structure. Cards nested within active work use a quiet inset surface.
+- **Section**: continuous neutral surface; structural row dividers, legible control outlines, and spacing provide hierarchy. No decorative panel chrome.
 - **Command**: monospace on `--surface-2` with a copy button; copying falls back to selecting the text.
 - **Meter** for quota windows: `role="meter"` with `aria-valuenow`, a label naming the window, and the
   percentage in text so color is never the only signal.
@@ -191,13 +191,13 @@ drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
   enforces no horizontal scroll at 375 px, focus returning on Escape, the meter labels, the status
   symbols, 24 px targets in the sidebar and the drawer, the drawer's dialog element and the log
   role; focus rings are not checked by the suite.
-- `test_web_axe` runs the axe scenario when `axe-core` is resolvable through Node: 24 audits
-  covering all five views and the open task drawer in both themes at desktop and phone widths.
+- `test_web_axe` runs the axe scenario when `axe-core` is resolvable through Node: 28 audits
+  covering all six views and the open task drawer in both themes at desktop and phone widths.
   Provide it with `npm install -g axe-core@4.10.3` and a `NODE_PATH` containing the global
   packages, or a `NODE_PATH` containing an existing axe-core installation; otherwise it skips.
-- `test_web_visual` compares 13 screenshots (each view in both themes, the drawer, phone Home)
+- `test_web_visual` compares 15 screenshots (each view in both themes, the drawer, phone Home)
   with baselines in `tests/qa/web/visual/<platform>/`, on a fixed clock with timestamps and paths
-  normalised. Baselines exist for macOS only; other platforms skip it. After an intended visual
+  normalised. Current Linux baselines are provided; macOS baselines are historical and need fresh native verification. After an intended visual
   change, update them with `QA_E2E=1 QA_VISUAL_UPDATE=1 uv run --frozen pytest -q
   tests/qa/test_e2e_web.py::test_web_visual` and review the new images before committing.
 - For this redesign, audits outside the repository were run on real data (37 projects) as well

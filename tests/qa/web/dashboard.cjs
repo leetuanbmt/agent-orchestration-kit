@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const checks = [];
@@ -936,8 +937,8 @@ const scenarios = {
       const box = document.getElementById('sidebar').getBoundingClientRect();
       return { width: box.width, left: box.left, position: getComputedStyle(document.getElementById('sidebar')).position };
     });
-    check('the sidebar is a fixed 232 px column on a wide screen',
-          column.width === 232 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
+    check('the sidebar is a fixed 210 px column on a wide screen',
+          column.width === 210 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
     await settingsNav.click();
     check('the Settings view holds the languages and the theme',
           await page.locator('#settings-view #languages').isVisible() && await page.locator('#settings-view #theme').isVisible());
@@ -1299,7 +1300,27 @@ const scenarios = {
 };
 
 (async () => {
-  const browser = await chromium.launch(process.env.AOK_CHROMIUM_EXECUTABLE ? { executablePath: process.env.AOK_CHROMIUM_EXECUTABLE } : {});
+  const options = process.env.AOK_CHROMIUM_EXECUTABLE ? { executablePath: process.env.AOK_CHROMIUM_EXECUTABLE } : {};
+  // A screenshot gate must compare the same renderer and font inventory, not the
+  // fonts installed by a runner's operating system. Isolate only Linux visual runs.
+  if (cfg.scenario === 'visual' && process.platform === 'linux') {
+    const dir = path.join(__dirname, 'visual-fonts');
+    const expected = ['NotoMono-Regular.ttf', 'NotoSans-Bold.ttf', 'NotoSans-Regular.ttf',
+      'NotoSansMath-Regular.ttf', 'NotoSansSymbols2-Regular.ttf'];
+    const manifest = fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8').trim().split('\n')
+      .map(line => line.match(/^([a-f0-9]{64})  ([A-Za-z0-9-]+\.ttf)$/));
+    const actual = fs.readdirSync(dir).filter(name => /\.ttf$/i.test(name)).sort();
+    if (JSON.stringify(actual) !== JSON.stringify(expected) || manifest.length !== expected.length ||
+      manifest.some((entry, i) => !entry || entry[2] !== expected[i] ||
+        crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, entry[2]))).digest('hex') !== entry[1])) {
+      throw new Error('Linux visual font inventory is incomplete or changed');
+    }
+    const env = {...process.env, FONTCONFIG_FILE: path.join(dir, 'fonts.conf'),
+      FONTCONFIG_PATH: dir, XDG_CACHE_HOME: path.join(cfg.shots, 'visual-font-cache')};
+    delete env.FONTCONFIG_SYSROOT;
+    options.env = env;
+  }
+  const browser = await chromium.launch(options);
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'en-US',
     ...(cfg.scenario === 'visual' ? { timezoneId: 'UTC' } : {}) });
   if (cfg.cookie && cfg.scenario !== 'no_token') {

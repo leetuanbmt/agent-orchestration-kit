@@ -1,0 +1,10 @@
+{
+  "wheel": "agent_orchestration_kit-0.1.0-py3-none-any.whl",
+  "sha256": "19f7c0c3711db43220403a54877cc1f814f72fbbcd6518a22444c5e988ddbc01",
+  "entries": 87,
+  "files": {
+    "bridge/static/app.css": "6a52c49923a93b311c8d44604270d44750cc76dca11cb3bdb15d476043c38a0d",
+    "bridge/static/app.js": "6816239761df53da45ff29d1b16efdc390e23e7e7744fefce31295c91bc4899f",
+    "bridge/desktop.py": "5d32d7fcd5957900f6b348a428116a0dc8cc1079b8c06fa0560d0686e9593409"
+  }
+}

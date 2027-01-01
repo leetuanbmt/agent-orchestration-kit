@@ -647,7 +647,7 @@ The normal command requires a graphical session; no authentication or human appr
 changes. Windows remains read-only. The image below is a **real QtWebEngine offscreen smoke test**,
 not physical desktop or macOS/Windows verification.
 
-<img alt="AOK native QtWebEngine offscreen smoke: read-only operator workspace" src="docs/artifacts/operator-ui/desktop/desktop-offscreen-overview.png" width="900">
+<img alt="AOK native QtWebEngine offscreen smoke: read-only operator workspace" src="docs/artifacts/flat-ui/desktop/desktop-offscreen-overview.png" width="900">
 
 ### Web dashboard
 
@@ -668,7 +668,7 @@ lists the views and the projects; choosing a project scopes every view. The view
 - **Tasks and Board.** A searchable table with status tabs (project and worktree filters appear
   when there is more than one; columns that would repeat one value are left out), and a board with
   Needs action, In review, Running and Queued lanes and finished work folded underneath.
-- **Accounts.** One card per account: available, out of quota or login needed, each quota window
+- **Accounts.** One row per account: available, out of quota or login needed, each quota window
   as a meter with its reset time, slots in use and the agents on it; the quota-fallback policy of
   each project and the recent automatic switches, each opening its task.
 - **Task drawer.** Status, a lifecycle stepper, the next step with its command, verification
@@ -681,8 +681,7 @@ lists the views and the projects; choosing a project scopes every view. The view
 It refreshes every 3 s and says when the bridge cannot be reached, keeping the last data on screen.
 Light, dark or the system theme and English or Vietnamese sit in the Settings view; on a phone the
 sidebar opens from the menu button and each task becomes a compact row. A state is shown by a symbol and a
-label, never by color alone. The design rules and the accessibility checks are in
-[docs/design/web-dashboard.md](docs/design/web-dashboard.md).
+label, never by color alone. The [flat workbench design](docs/design/operator-workspace/flat-web.md) and [actual before/after captures](docs/artifacts/flat-ui/web/README.md) document the current UI. Accessibility and security rules are in [docs/design/web-dashboard.md](docs/design/web-dashboard.md).
 
 <img alt="Accounts view in the dark theme: quota windows and recorded account routing state" src="docs/images/web-accounts-dark.png" width="900">
 <img alt="Actual workflow workspace — registered tasks and evidence" src="docs/images/web-workflows-light.png" width="900">

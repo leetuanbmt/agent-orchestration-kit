@@ -1,0 +1,18 @@
+# Visual refinement — Lead acceptance
+
+User: "Tôi cần một giao diện phẳng chuyển nghiệp và đẹp hơn, hiện tai như AI generated." This is a visual correction to AOK, initially developed independently from the behavior/authorization work of PR #94. The first hosted run completed with 115 E2E passes and a single environmental visual comparison failure; the flat refinement and a locally reproduced deterministic visual gate correction will land together on the still-unmerged PR to conserve CI. Base local 8b6c448, exact PR #94 tree e43c40129d207108605e9a0eabee8e6cd6357ce4.
+
+## Research before new visual implementation
+
+- [Poteto/Noodle](https://github.com/poteto/noodle/tree/82d2921c52370f23f29086de81ccfb600939c037), MIT, actual `ui/src/app.css`, `ui/src/noodle.css`, `ui/src/components/Dashboard.tsx`: compact sidebar and aligned sortable rows with semantic status. Adopt density and shared information territory, not its yellow/monospace visual identity or Go/React runtime.
+- [GitHub Desktop](https://github.com/desktop/desktop/tree/729d4d751cf51ec4db69a34717781896ef3c3b05), MIT, actual [changes list](https://github.com/desktop/desktop/blob/729d4d751cf51ec4db69a34717781896ef3c3b05/app/styles/ui/changes/_changes-list.scss), [repository list](https://github.com/desktop/desktop/blob/729d4d751cf51ec4db69a34717781896ef3c3b05/app/styles/ui/_repository-list.scss), [variables](https://github.com/desktop/desktop/blob/729d4d751cf51ec4db69a34717781896ef3c3b05/app/styles/_variables.scss). Adopt compact fixed-scale toolbar, list/inspection relationships and hierarchy via spacing and surfaces, not Electron or copied implementation. No unfamiliar feature work/rewrite required.
+
+## Target: professional operational workbench, not marketing dashboard
+
+- Neutral contiguous backgrounds with restrained accent. Flat rows, concise headers, no large colored hero banner, repeated decorative card borders, large rounded floating panels, gradients, oversized vanity numbers or badge proliferation.
+- Preserve actionable next task, exact project/branch scope, authority, provider/account health and review evidence. Hierarchy comes from typographic scale, spacing, alignment and semantic status icons/text. Scope, authority and refresh remain obvious.
+- Home at 1440×900: compact command and triage row, metric band, task/attention table and account/registered workspace information visible without gratuitous scroll. Prioritize actual operator decisions over generic copy.
+- Tasks, Board, Workflows, Accounts, Settings and drawer share the same workbench tokens, readable tables, subtle separators where necessary; no decorative card frames. Responsive 390px must remain usable, no horizontal overflow for real user flows, 44px targets and keyboard focus intact. Dark/light contrast and localization remain functional.
+- Compare current vs redesigned UI using the same actual synthetic multi-project fixture and exact real browser runtime. Measure before/after layout (hero footprint, first useful task location, content density, overflow); actual screenshot inspection is required, not CSS-only claims.
+- No changed runtime endpoints, access controls, execution/model permissions or business behavior. Do not claim native OS GUI verification from responsive Web; shared Desktop renderer is validated only on actual available test environment.
+- Preflight: actual Web operator journeys, accessibility and visual regression; regenerate only affected visual baselines and fresh README screenshots after real observation. Keep source-pinned OSS research and before/after evidence. Update the existing failed PR #94 only after local evidence is complete; no unnecessary hosted reruns.
