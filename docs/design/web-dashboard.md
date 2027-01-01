@@ -54,8 +54,12 @@ capacity and overview; Tasks and Board remain available for broader navigation.
 See [product design and local evidence](../artifacts/product-review-workbench/README.md) and the
 [engineering-first visual candidate](../artifacts/engineering-workbench-visual/README.md).
 The owner selected a combination of Zed/Orca workbench structure and Linear triage, prioritizing
-the engineering workflow. The shared graphite/mint and light neutral palette is consistent across
-views; the compact Inbox uses 52 px chrome. Visual approval remains pending.
+the engineering workflow. After direct Orca renderer research, the owner required design thinking only, preserving AOK
+functionality and workflows. The neutral graphite/light palette is consistent across views.
+Wide Inbox uses a 54 px icon rail, a single task/project explorer, 48 px toolbar,
+existing scope controls, and an unframed detail surface. Scope controls return to their
+mobile sidebar locations when resizing. See [Orca-informed flat UI](../artifacts/orca-informed-flat-ui/README.md).
+Visual approval remains pending.
 
 ## Command center refresh
 
@@ -152,16 +156,16 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #F3F4F2 | #151817 | rail and quiet surfaces |
-| `--surface` | #FFFFFF | #1B1E1C | continuous work area, header, drawer |
-| `--surface-2` | #F6F7F5 | #222623 | quiet controls and code |
-| `--surface-3` | #E6EAE6 | #303732 | hover |
-| `--border` | #E0E5E0 | #343B36 | structural separators |
-| `--border-strong` | #7B8780 | #829089 | inputs, pressed controls (3:1) |
-| `--text` | #16231E | #EFF2EF | content |
-| `--text-muted` | #52645A | #A4B3AA | metadata, labels |
-| `--accent` | #12695B | #80DFC0 | focus, selection, progress |
-| `--accent-soft` | #E3F3ED | #243E33 | selected navigation surface |
+| `--bg` | #F5F5F5 | #202020 | rail and quiet surfaces |
+| `--surface` | #FFFFFF | #191919 | continuous work area, header, drawer |
+| `--surface-2` | #F8F8F8 | #242424 | quiet controls and code |
+| `--surface-3` | #E9E9EA | #303030 | hover |
+| `--border` | #E2E3E5 | #353535 | structural separators |
+| `--border-strong` | #777B82 | #83858A | inputs, pressed controls (3:1) |
+| `--text` | #1C1D20 | #F1F1F2 | content |
+| `--text-muted` | #5E626A | #A9A9AD | metadata, labels |
+| `--accent` | #3C56A7 | #B5C2FF | focus, selection, progress |
+| `--accent-soft` | #EDEDF2 | #303033 | selected navigation surface |
 | `--st-needs` | #C2410C | #FB923C | needs action |
 | `--st-review` | #935700 | #F0BD70 | awaiting review, quota above 80 % |
 | `--st-running` | #2359A0 | #90B7F8 | running |

@@ -299,13 +299,17 @@ def test_web_capacity(sandbox: Sandbox) -> None:
 @needs_browser
 def test_web_many_projects(sandbox: Sandbox) -> None:
     from tests.qa.conftest import make_project
+    from bridge import sandbox as confinement
 
+    fallback = {"verify_sandbox": "none"} if not confinement.backend() else {}
+    if fallback:
+        sandbox.config(**fallback)  # disposable fixture only
     roots = [sandbox.root]
     for name in ("project-two", "project-three"):
         root = make_project(sandbox.base / name)
         assert sandbox.cli("init", cwd=root).code == 0
         from tests.conftest import write_runtime_settings
-        write_runtime_settings(root, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"))
+        write_runtime_settings(root, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"), **fallback)
         roots.append(root)
     paths = ["src/app.py", *[f"src/file{i}.py" for i in range(8)], ".cache/result.txt"]
     for root in roots:

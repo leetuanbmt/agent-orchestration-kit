@@ -923,7 +923,18 @@ function renderProviderOps(accounts) {
   guidedCommands($('provider-commands'),[['providerList','aok provider list'],['providerHealth','aok provider health'],['providerDoctor','aok doctor --no-auth']]);
 }
 
+function placeWorkspaceChrome() {
+  const docked=inlineInspector();
+  document.querySelector('.workspace-wordmark').hidden=!docked;
+  const projectList=$('project-scope-list');
+  const listParent=docked?$('inbox-projects-slot'):$('sidebar');
+  if(projectList.parentElement!==listParent) listParent.append(projectList);
+  const scope=$('workspace-context');
+  if(docked && scope.parentElement!==$('topbar')) $('topbar').insertBefore(scope,$('topbar').querySelector('.status-tools'));
+  else if(!docked && scope.parentElement!==$('content')) $('content').prepend(scope);
+}
 function renderOverview() {
+  placeWorkspaceChrome();
   attr($('app'),'data-view',state.view);
   document.documentElement.lang = state.lang; text($('brand-text'), tr('brand'));
   text($('brand-caption'), tr('brandCaption')); text($('skip-content'), tr('skipContent'));
@@ -947,6 +958,7 @@ function renderOverview() {
   patch($('nav'), VIEWS, x => x, x => [state.view, counts[x] || 0, !!overview], (node, view) => {
     const tab = button(undefined, () => { closeSidebar(true); setState({view,t:''}); }, 'nav-item');
     tab.append(navIcon(view), el('span', viewLabel(view), 'nav-label'));
+    attr(tab,'title',viewLabel(view));
     if (counts[view]) tab.append(el('span', counts[view], 'nav-count'));
     if (state.view === view) attr(tab, 'aria-current', 'page');
     node.replaceChildren(tab);
@@ -1601,6 +1613,18 @@ function groupInspector(body, task, actions) {
     summary.append(el('span',scope?`${tr('scope_violations')}: ${scope}`:tr('scopeClear')));
     panes.decision.prepend(hint,summary);
   } else panes.decision.append(el('p',tr('inspectorNoAction'),'decision-hint'));
+  // Group the existing evidence elements into content and supporting metadata.
+  // No extra data fetch, action or task workflow is introduced.
+  const checks=panes.evidence.querySelector('[data-section="checks"]');
+  const scope=panes.evidence.querySelector('[data-section="scope_violations"]');
+  const files=panes.evidence.querySelector('[data-section="files"]');
+  const final=panes.evidence.querySelector('[data-section="final"]');
+  if(checks && scope && files && final) {
+    const content=el('div',undefined,'evidence-content');
+    const supporting=el('div',undefined,'evidence-supporting');
+    checks.before(content); content.append(checks,final);
+    content.after(supporting); supporting.append(scope,files);
+  }
   // Decision on a valid selected task remains available after poll; no form on observer hosts.
   body.append(tabs,...Object.values(panes));
   for(const [key,pane] of Object.entries(panes)) pane.hidden=key!==inspectorPane;
@@ -1778,7 +1802,7 @@ $('project-more').onclick = () => { projectsExpanded = !projectsExpanded; render
 $('menu-button').onclick = () => { if (sidebarOpen) closeSidebar(true); else openSidebar(); };
 $('scrim').onclick = () => closeSidebar(true);
 narrow.addEventListener('change', () => { sidebarOpen = false; syncSidebar(); });
-wideInbox.addEventListener('change', () => {if(state.view==='inbox'){renderDetail();if(state.t && !inlineInspector()) $('close').focus();}});
+wideInbox.addEventListener('change', () => {if(state.view==='inbox'){placeWorkspaceChrome();renderDetail();if(state.t && !inlineInspector()) $('close').focus();}});
 $('worktree').onchange = event => setState({w: event.target.value});
 $('group-worktree').onclick = () => setState({g: state.g === '1' ? '' : '1'});
 $('clear').onclick = clearFilters; $('empty-clear').onclick = clearFilters;

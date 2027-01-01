@@ -114,6 +114,16 @@ const scenarios = {
     check('approval removes exactly the reviewed item', await queue.count()===1 && await rev1.isVisible());
     const exact = await page.evaluate(async ({pid,tid})=>(await (await fetch('/api/projects/'+pid+'/tasks/'+tid)).json()).state,{pid:cfg.secondPid,tid:cfg.tasks.review2});
     check('real runtime records approval as DONE',exact==='DONE',exact);
+    // Same scope controls are reparented only for the flat desktop layout.
+    check('project selection is in the unified workspace explorer',await page.locator('#inbox-projects-slot #project-nav').isVisible());
+    await page.locator(`#project-nav [data-key="p:${cfg.secondPid}"] button`).click();
+    check('existing project scope clears selection and shows the correct empty queue',await queue.count()===0 && await page.locator('#drawer').isHidden());
+    await page.locator('#project-nav [data-key="all"] button').click();
+    check('all-project scope restores the other real review',await rev1.isVisible());
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#menu-button').click();
+    check('same project controls are restored in mobile navigation',await page.locator('#sidebar #project-nav').isVisible());
+    await page.keyboard.press('Escape');
   },
 
   async fde_member(page) {
@@ -565,6 +575,14 @@ const scenarios = {
     check('fallback lists all three projects', projects.length === 3 && new Set(projects).size === 3 && names.every(n => projects.includes(n)));
     check('account cards precede fallback', await page.evaluate(() =>
       !!(document.getElementById('account-cards').compareDocumentPosition(document.getElementById('fallback-panels')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    await open(page, '#view=inbox');
+    await page.locator('#inbox-list .inbox-row').first().waitFor();
+    check('flat explorer retains all nine real attention items',await page.locator('#inbox-list .inbox-row').count()===9);
+    check('project explorer remains reachable with loaded queue',await page.locator('#inbox-projects-slot #project-nav').isVisible());
+    await page.locator('#inbox-list .inbox-row').first().click();
+    await page.locator('#drawer .check-list').waitFor();
+    await page.screenshot({path:cfg.shots+'/flat-loaded-workbench.png'});
+    await page.keyboard.press('Escape');
     for (const width of [1440, 390]) {
       await page.setViewportSize({width, height: 900});
       for (const view of ['overview', 'board', 'accounts']) {

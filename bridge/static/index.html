@@ -15,7 +15,7 @@
     <aside id="sidebar">
       <div id="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M8 8h6v6H8zm10 10h6v6h-6zM18 8h6v6h-6zM8 18h6v6H8z" fill="currentColor" opacity=".9"/><path d="M14 11h4M11 14v4M21 14v4M14 21h4" stroke="currentColor" stroke-width="2"/></svg></span><span class="brand-copy"><span id="brand-text"></span><small id="brand-caption"></small></span></div>
       <nav id="nav" aria-label="Main"></nav>
-      <div class="side-section">
+      <div id="project-scope-list" class="side-section">
         <h2 id="projects-heading" class="side-heading"></h2>
         <label class="project-filter" id="project-filter-box" hidden><span id="project-filter-label" class="sr-only"></span><input id="project-filter" type="search" autocomplete="off"></label>
         <div id="project-nav" role="group" aria-labelledby="projects-heading"></div>
@@ -27,7 +27,7 @@
     <div id="main-column">
       <header class="topbar" id="topbar">
         <button id="menu-button" type="button" aria-controls="sidebar" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button>
-        <div class="page-heading"><h1 id="page-title"></h1><p id="page-subtitle"></p></div>
+        <div class="page-heading"><span class="workspace-wordmark" aria-hidden="true" hidden>AOK</span><h1 id="page-title"></h1><p id="page-subtitle"></p></div>
         <div class="status-tools"><span id="authority" class="authority"></span>
           <span id="live" class="live" role="status"></span>
           <button id="refresh" type="button" class="refresh-button" aria-label="Refresh">↻</button></div>
@@ -47,6 +47,7 @@
             <div id="inbox-filters" class="inbox-filters" role="group"></div>
             <div id="inbox-list" role="list"></div>
             <div id="inbox-empty" hidden><p id="inbox-empty-message"></p><button id="inbox-all-tasks" type="button"></button></div>
+            <div id="inbox-projects-slot"></div>
           </section>
           <section id="inbox-inspector" aria-label="Task inspector">
             <div id="inbox-placeholder"><h2 id="inbox-placeholder-title"></h2><p id="inbox-placeholder-hint"></p><button id="inbox-first" type="button" class="primary-button" hidden></button></div>
