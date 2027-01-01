@@ -1,6 +1,6 @@
 # AOK Companion — Android and iOS
 
-A small native observer for an AOK execution host. The Android app uses the platform WebView and the iOS app uses WKWebView. The authenticated responsive AOK dashboard is the same Web product users see on Desktop and in the browser; it is not a second task engine, provider login UI, shell, cloud relay, or a mobile viewport advertised as a native build.
+A native read-only observer for an AOK execution host. Android uses Kotlin platform Views; iOS uses SwiftUI native navigation and lists. Both use the existing scoped HTTPS companion contract, not a WebView or a port of the Desktop/Web dashboard. Attention is the default, Projects provides exact checkout context, and Connection manages the local session. Recorded checks, scope violations and the agent's report are distinct. There is no second task engine, provider login, shell, cloud relay, remote approval or execution.
 
 ## Install and connect
 
@@ -12,18 +12,20 @@ A small native observer for an AOK execution host. The Android app uses the plat
    ```
 
 2. For a phone on the same trusted private network, the owner deliberately selects the host's private IPv4 bind address and the certificate's trusted hostname. A trusted private DNS/VPN path or owner-managed secure tunnel is required; do **not** expose the local dashboard or companion to the public Internet. `localhost` on a physical phone normally means that phone, not the computer.
-3. Open AOK Companion and enter the exact **HTTPS origin** printed by the host. Do not paste a complete pairing URL, password or token. The Web pairing form asks for the one-use code separately. Restart the host session to obtain a fresh code; never reuse a denied/expired one.
+3. Open AOK Companion and enter the exact **HTTPS origin** printed by the host. Do not paste a complete pairing URL, password or token. The native pairing screen asks for the one-use code only after probing the exact HTTPS host. Restart the host session to obtain a fresh code; never reuse a denied/expired one.
 4. Inspect the project/task, run status and recorded evidence. The UI is observer-only. All execution/approval, provider installation, auth and logs remain on the trusted host.
-5. Use **Reload** to reconnect/refresh from the origin without automatically repeating a pairing POST. **Disconnect** clears the app's browser state; stopping the companion host revokes access. Closing and reopening the native app requires a new one-use pairing code.
+5. Use **Refresh** to load the latest scoped evidence without repeating a pairing POST. **Disconnect** clears in-memory credentials and observed data; stopping the companion host revokes the server session. Closing and reopening the native app requires a new one-use pairing code.
 
 ### Android
 
-Requirements: JDK 21, official Android SDK `platforms;android-36`, `build-tools;36.0.0`, platform tools for install/testing, Python 3 and Bash. No app-side Gradle/runtime dependencies or embedded Python/Node runtime. From repository root:
+Requirements: JDK 21, official Android SDK `platforms;android-36`, `build-tools;36.0.0`, platform tools for install/testing, Python 3, Bash, curl and unzip. The direct build obtains the pinned Kotlin 2.2.21 compiler archive from JetBrains and checks its SHA-256 before extraction into the ignored local build cache (or use an explicitly configured matching KOTLIN_HOME). No Gradle/Compose graph, WebView UI, or embedded Python/Node runtime; the Kotlin standard library is packaged into the APK. From repository root:
 
 ```sh
 export ANDROID_HOME=/path/to/android-sdk
 sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
 mobile/scripts/test-origin.sh
+# Optional local real-TLS transport preflight; requires uv sync --locked
+mobile/scripts/test-android-transport.sh
 mobile/scripts/build-android.sh debug
 adb install mobile/android/build/aok-companion-debug.apk
 ```
@@ -39,7 +41,7 @@ Release trusts the OS system CA store only. Debug builds optionally trust a devi
 
 ### iOS
 
-Open `mobile/ios/AOKCompanion.xcodeproj` in Xcode on macOS. The app uses UIKit, WKWebView, a non-persistent data store and OS-default App Transport Security. Minimum target iOS 15, phone/tablet. For simulator:
+Open `mobile/ios/AOKCompanion.xcodeproj` in Xcode on macOS. The app uses a native SwiftUI interface hosted by UIKit, an ephemeral URLSession with an explicit memory-only session cookie, same-origin requests, redirect refusal, and OS-default App Transport Security. Minimum target iOS 15, phone/tablet. For simulator:
 
 ```sh
 mobile/scripts/build-ios.sh
@@ -51,6 +53,6 @@ A physical-device IPA/App Store build needs a publisher-controlled signing team/
 
 ## Native QC
 
-The path-filtered workflow [mobile-native](../.github/workflows/mobile-native.yml) compiles actual Android and iOS sources and drives installed native apps with Android UIAutomator/ADB and iOS XCTest respectively against a real AOK CLI-created task, TLS server, one-use code and independent state check. It deliberately requires native platforms; a missing emulator/simulator or failed test fails the job. It uploads normal debug APK, unsigned release artifact and evidence only after all Android checks pass; never the test-CA APK or keystore. iOS artifact is a simulator app, not a signed device IPA.
+The path-filtered workflow [mobile-native](../.github/workflows/mobile-native.yml) compiles actual Android and iOS sources and drives installed native apps with Android UIAutomator/ADB and iOS XCTest respectively against real AOK CLI-created project tasks, a TLS server, one-use code and independent state checks. Scripted provider fixtures never certify live model inference. It deliberately requires native platforms; a missing emulator/simulator or failed test fails the job. It uploads normal debug APK, unsigned release artifact and evidence only after all Android checks pass; never the test-CA APK or keystore. iOS artifact is a simulator app, not a signed device IPA.
 
-Local baseline and remaining gaps: [mobile companion verification](../docs/artifacts/mobile-companion/README.md). A package build alone is not proof of a usable native screen or production mobile release.
+Local candidate evidence: [native companion vertical slice](../docs/artifacts/native-companion-vertical-slice/README.md). The older WebView baseline [verification](../docs/artifacts/mobile-companion/README.md) does not establish native rendering. A compiled APK, Swift transport harness, or browser screenshot is not proof of a usable native screen or production mobile release. Installed Android/iOS journeys and independent visual review require real emulator/simulator or physical-device runs.

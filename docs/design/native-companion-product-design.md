@@ -1,19 +1,17 @@
 # AOK native mobile companion: independent product design brief
 
-Status: **brainstorm / design candidate, not implemented or native-verified**. Owner at 18:43 ICT
+Status: **native source candidate; transport/component evidence is tracked separately. Installed native UI and visual acceptance are not verified.** Owner at 18:43 ICT
 explicitly asked not to port Web UI to app; prior request: Android Kotlin, iOS Swift. AOK
 business workflow and existing authorization are the source of truth; visual references supply
 design thinking, never external product functionality.
 
 ## 1. Zero-trust current state
 
-Remote candidate and current local source: Android MainActivity.java wraps WebView; iOS
-App.swift wraps WKWebView. The mobile README explicitly describes the same responsive Web product.
+Original published candidate: Android MainActivity.java wrapped WebView; iOS
+App.swift wrapped WKWebView. The local candidate replaces these with Kotlin platform Views and SwiftUI native screens. The mobile README explicitly describes the same responsive Web product.
 That is a native shell, not a native product experience. Existing iOS launch and Android
 distribution evidence belongs to the earlier PR #99 snapshot; it does not verify this design.
-The earlier Kotlin WIP was local only and is not in this checkout: reconstruct or recover it
-before writing implementation. Android SDK, Kotlin compiler, Java compiler, Swift/Xcode and
-KVM are not available on this attached host. No native screens or builds are claimed.
+An earlier Kotlin-only conversion was insufficient because it retained the shell. The native source candidate now uses pinned Kotlin and deliberately avoids adding a new Gradle/Compose dependency graph. iOS uses SwiftUI for the new native screens while keeping the existing UIKit app lifecycle; no Web product screen is reused. Local CLI and transport checks are separate from native rendering, signing, device and visual evidence.
 
 The companion is explicit selected-project, private-network TLS, read-only. Actual server source
 is bridge/companion.py, bridge/webui.py and bridge/progress.py. Verified existing real TLS
@@ -62,18 +60,12 @@ keyboard insets and touch targets are acceptance, not polish. No fake notificati
 delivery until separate authenticated event capability exists.
 
 Platform design:
-- **iOS Swift/UIKit** for current iOS 15 deployment target and existing app stack: UINavigationController,
-  UITabBarController, native list content configurations, Dynamic Type and accessible labels, native
-  system appearances. No WKWebView for product screens, no new UIKit-to-SwiftUI migration merely
-  for style. Use version-available system chrome; newer iOS effects stay proportional and native.
+- **iOS SwiftUI + UIKit app lifecycle** for current iOS 15 target: native NavigationView, TabView, list and adaptive controls, Dynamic Type and accessible labels, native system appearance. The previous UIKit app had only WebView content, so there is no product UIKit screen hierarchy to preserve; SwiftUI uses system frameworks without a new dependency or custom navigation engine. No WKWebView for product screens. Use version-available system chrome; newer iOS effects stay proportional and native.
   Reference: https://developer.apple.com/design/human-interface-guidelines/tab-bars
   and https://developer.apple.com/design/human-interface-guidelines/toolbars.
 - **Android Kotlin**: choose native Material 3 design and standard Android navigation. Evaluate
   stable Jetpack Compose + Material 3 for native screens versus framework Views (existing app
-  build is direct SDK, no Gradle). Compose is likely the better new product UI toolkit if
-  reproducible build/size/startup and accessibility are verified; it adds build-time dependencies,
-  so no framework migration until a real pinned build proves feasibility. Use Kotlin in either
-  approach, preserve min API 26 unless an explicit product decision changes it. Reference:
+  build is direct SDK, no Gradle). Selected for this slice: native framework Views with a pinned Kotlin build, preserving the direct SDK pipeline. Compose would introduce a new build/plugin graph without measured value yet. Preserve min API 26; evaluate Compose only with reproducible performance, accessibility and maintenance evidence. Reference:
   https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts.
 - Desktop is a different workstation UX (keyboard, mouse, dense evidence and worktree context);
   do not port that composition to phone. The renderer platform capability and actual native

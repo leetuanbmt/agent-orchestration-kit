@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the small platform-native Android client using the official Android SDK
-# directly. No application libraries or custom Gradle plugin dependencies.
+# directly with pinned Kotlin. No Compose/Gradle or additional UI runtime.
 set -euo pipefail
 cd "$(dirname "$0")/../android"
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -11,6 +11,8 @@ for binary in aapt2 d8 apksigner zipalign; do
   [[ -x "$TOOLS/$binary" ]] || { echo "Missing Android build-tools;36.0.0 ($binary)." >&2; exit 2; }
 done
 [[ -f "$ANDROID_JAR" ]] || { echo "Missing Android platforms;android-36." >&2; exit 2; }
+# shellcheck source=kotlin-toolchain.sh
+source ../scripts/kotlin-toolchain.sh
 mode=${1:-debug}
 case "$mode" in
   debug|release) ;;
@@ -48,10 +50,12 @@ fi
 "$TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest src/main/AndroidManifest.xml \
   --java "$tmp/gen" --version-code 1 --version-name 0.1.0 \
   "${flags[@]}" -o "$tmp/base.apk" "$tmp/res.zip"
-find src/main/java "$tmp/gen" -type f -name '*.java' -print0 |
+find "$tmp/gen" -type f -name '*.java' -print0 |
   xargs -0 javac -encoding UTF-8 --release 8 -classpath "$ANDROID_JAR" -d "$tmp/classes"
+"$KOTLINC" src/main/kotlin -jvm-target 1.8 -no-reflect \
+  -classpath "$ANDROID_JAR:$tmp/classes" -d "$tmp/classes"
 jar --create --file "$tmp/classes.jar" -C "$tmp/classes" .
-"$TOOLS/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$tmp/dex" "$tmp/classes.jar"
+"$TOOLS/d8" --release --lib "$ANDROID_JAR" --min-api 26 --output "$tmp/dex" "$tmp/classes.jar" "$KOTLIN_STDLIB"
 python3 - "$tmp/base.apk" "$tmp/dex" <<'PY'
 import pathlib, sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "a", zipfile.ZIP_DEFLATED) as apk:

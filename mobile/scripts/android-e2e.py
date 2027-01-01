@@ -15,9 +15,12 @@ import time
 import xml.etree.ElementTree as ET
 
 from companion_fixture import certs, run
+from android_fixture import seed, unchanged
 
 PACKAGE = "dev.aok.companion"
-OBJECTIVE = "Inspect companion readiness report"
+OBJECTIVE = "Inspect native Android checkout alpha"
+OTHER_OBJECTIVE = "Inspect native Android checkout beta"
+HIDDEN_OBJECTIVE = "Inspect native Android checkout hidden"
 MOBILE = Path(__file__).resolve().parents[1]
 SERIAL = os.environ["ANDROID_SERIAL"]
 AOK = str(Path(os.environ.get("AOK", shutil.which("aok") or "aok")).resolve())
@@ -37,7 +40,8 @@ def nodes():
     return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/aok-ui.xml", timeout=10)).iter("node"))
 
 
-def find(predicate, description):
+def find(predicate, description, scroll=False):
+    polls = 0
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         try:
@@ -48,13 +52,31 @@ def find(predicate, description):
                     return item.attrib
         except (RuntimeError, ET.ParseError, subprocess.TimeoutExpired):
             pass
+        polls += 1
+        if scroll and polls % 3 == 0:
+            # Real native list scrolling; the accessibility row may be below
+            # the first viewport (e.g. workflow before standalone tasks).
+            sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())
+            if sizes:
+                width, height = map(int, sizes[-1])
+                adb("shell", "input", "swipe", str(width // 2), str(height * 7 // 10),
+                    str(width // 2), str(height * 3 // 10), "350")
         time.sleep(2)
     raise AssertionError(f"UI not observed: {description}")
 
 
 def text_node(value):
-    return find(lambda a: value in (a.get("text", ""), a.get("content-desc", ""))
-                or value in a.get("text", ""), value)
+    return find(lambda a: value in a.get("text", "") or value in a.get("content-desc", ""), value)
+
+
+def button_node(value):
+    return find(lambda a: a.get("class") == "android.widget.Button" and a.get("text") == value,
+                f"native button {value}")
+
+
+def row_node(value):
+    return find(lambda a: a.get("clickable") == "true" and value in a.get("content-desc", ""),
+                f"native row {value}", scroll=True)
 
 
 def tap(attr):
@@ -86,12 +108,12 @@ def reset_process():
 
 def connect(url):
     field = find(lambda a: a.get("content-desc") == "Host HTTPS origin", "host input")
-    # Setup field is empty on process restart; explicit Disconnect retains it.
+    # Setup field is empty on process restart; explicit Disconnect may retain origin.
     assert not field.get("text") or field.get("text") == "https://host.example:8766", "old endpoint should not be restored"
     tap(field)
     input_text(url)
     hide_keyboard()
-    tap(text_node("Connect"))
+    tap(button_node("Connect"))
 
 
 def screenshot(name):
@@ -111,28 +133,8 @@ def main():
     checks = []
     with tempfile.TemporaryDirectory(prefix="aok-mobile-test-") as directory:
         root = Path(directory)
-        fixture = root / "aok-mobile-dogfood"
-        fixture.mkdir()
-        home = root / "home"
-        home.mkdir()
-        env = {k: v for k, v in os.environ.items() if k not in {"AGENT_BRIDGE_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR"}}
-        env["HOME"] = str(home)
-        env["AGENT_BRIDGE_HOME"] = str(home / ".agent-bridge")
-        source = fixture / "sample.py"
-        source.write_text("def ready():\n    return True\n")
-        run(["git", "init", "-q", str(fixture)], env=env)
-        run(["git", "add", "."], cwd=fixture, env=env)
-        run(["git", "-c", "user.email=aok@example.invalid", "-c", "user.name=AOK QC",
-             "commit", "-qm", "seed"], cwd=fixture, env=env)
-        head = run(["git", "rev-parse", "HEAD"], cwd=fixture, env=env)
-        source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
-        run([AOK, "init", str(fixture)], env=env)
-        spec = root / "task.json"
-        spec.write_text(json.dumps({"objective": OBJECTIVE, "allowed_paths": ["sample.py"],
-                                    "acceptance_criteria":["Report contains source revision"]}))
-        created = json.loads(run([AOK, "create", str(spec)], cwd=fixture, env=env))
-        assert created["task_id"] == "T0001" and created["state"] == "READY" and created["attempts"] == 0
-        checks.append("real CLI init/create; READY task; 0 provider calls")
+        fixtures, initial, env = seed(root, AOK, (OBJECTIVE, OTHER_OBJECTIVE, HIDDEN_OBJECTIVE))
+        checks.append("real CLI init/create/execute; RED/GREEN verifier; alpha REVIEW, beta READY; duplicate T0001; 2 scripted, 0 native provider calls")
         ca, chain, key = certs(root)
         build_dir = MOBILE / "android/build"
         normal = build_dir / "aok-companion-debug.apk"
@@ -142,7 +144,7 @@ def main():
         run([str(MOBILE / "scripts/build-android.sh"), "debug", str(build_dir)],
             env=dict(os.environ, AOK_ANDROID_TEST_CA=str(ca)), timeout=180)
         test_apk = build_dir / "aok-companion-test-ca-debug.apk"
-        server = subprocess.Popen([AOK, "companion", "--project", str(fixture), "--host", "localhost",
+        server = subprocess.Popen([AOK, "companion", "--project", str(fixtures[0]), "--project", str(fixtures[1]), "--host", "localhost",
                                    "--port", "0", "--cert", str(chain), "--key", str(key)],
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         port = None
@@ -178,49 +180,79 @@ def main():
             reset_process()
             connect(endpoint)
             text_node("Connect to your workspace")
-            password = find(lambda a: a.get("password") == "true" and "EditText" in a.get("class", ""),
-                            "pairing code field")
+            password = find(lambda a: a.get("password") == "true" and a.get("content-desc") == "Pairing code",
+                            "native pairing code field")
             tap(password)
             input_text("invalid-token", secret=True)
             hide_keyboard()
-            tap(text_node("Connect"))
+            tap(button_node("Pair"))
             text_node("Pairing code rejected")
             checks.append("wrong pairing code rejected by actual AOK server")
-            password = find(lambda a: a.get("password") == "true" and "EditText" in a.get("class", ""),
-                            "pairing code field after rejection")
+            password = find(lambda a: a.get("password") == "true" and a.get("content-desc") == "Pairing code",
+                            "native pairing code field after rejection")
             tap(password)
             input_text(code, secret=True)
             hide_keyboard()
-            tap(text_node("Connect"))
-            text_node(OBJECTIVE)
+            tap(button_node("Pair"))
             text_node("Companion · selected projects · view only")
-            screenshot("android-observer-workspace")
-            tap(text_node("Open next task"))
+            text_node("1 need attention")
+            text_node(OBJECTIVE)
+            screenshot("android-native-attention")
+            tap(row_node(OBJECTIVE))
+            text_node("Task details")
             text_node("T0001")
             text_node(OBJECTIVE)
-            screenshot("android-task-detail")
-            # Actual observer UX must not present execution or approval.
+            text_node("native-alpha")
+            text_node("Review pending")
+            screenshot("android-native-task-detail-alpha")
+            # Actual native observer UX must not present execution or approval controls.
             displayed = {n.attrib.get("text") for n in nodes()}
             assert not ({"Run", "Approve", "Submit review", "Cancel task"} & displayed)
-            checks.append("paired native workspace, task detail and observer-only controls")
+            adb("shell", "input", "keyevent", "4")
+            tap(button_node("Projects"))
+            text_node("Selected workspaces")
+            text_node("native-alpha")
+            text_node("native-beta")
+            assert not any("native-hidden" in (n.attrib.get("text", "") + n.attrib.get("content-desc", "")) for n in nodes())
+            screenshot("android-native-projects")
+            tap(row_node("native-beta"))
+            tap(row_node(OTHER_OBJECTIVE))
+            text_node("Task details")
+            text_node("T0001")
+            text_node(OTHER_OBJECTIVE)
+            text_node("native-beta")
+            assert not any(OBJECTIVE in (n.attrib.get("text", "") + n.attrib.get("content-desc", "")) for n in nodes())
+            screenshot("android-native-task-detail-beta")
+            checks.append("native attention, scoped projects, exact duplicate task IDs, no mutation controls")
+            adb("shell", "input", "keyevent", "4")
+            tap(row_node("Plan Android beta evidence"))
+            text_node("2 members returned by the scoped workflow route")
+            screenshot("android-native-workflow")
+            tap(row_node("Inspect workflow step 2"))
+            text_node("Task details")
+            text_node("T0003")
+            text_node("Inspect workflow step 2")
+            adb("shell", "input", "keyevent", "4")
+            tap(button_node("Connection"))
+            text_node("Execution host")
+            text_node("Workspace freshness")
+            screenshot("android-native-connection")
+            checks.append("native connection freshness and read-only scope")
             reset_process()
             connect(endpoint)
             text_node("Connect to your workspace")
             checks.append("process restart clears app session and requires new code")
             adb("uninstall", PACKAGE)
             checks.append("uninstalled disposable APK")
-            state = json.loads(run([AOK, "status", "T0001"], cwd=fixture, env=env))
-            assert state["state"] == "READY" and state["attempts"] == 0
-            assert run(["git", "rev-parse", "HEAD"], cwd=fixture, env=env) == head
-            assert hashlib.sha256(source.read_bytes()).hexdigest() == source_hash
-            checks.append("independent CLI and Git prove observer made no task/source changes")
+            unchanged(AOK, fixtures, initial, env)
+            checks.append("independent CLI and Git prove all 3 projects unchanged")
         finally:
             if port:
                 adb("reverse", "--remove", "tcp:" + port)
             server.terminate()
             server.wait(timeout=10)
         receipt = {"result": "PASS", "target": adb("shell", "getprop", "ro.build.version.sdk").decode().strip(),
-                   "fixture_head": head.decode().strip(), "fixture_source_sha256": source_hash,
+                   "fixture_projects": initial,
                    "native_debug_apk_sha256": hashlib.sha256(normal.read_bytes()).hexdigest(),
                    "fixture_ca_debug_apk_sha256": hashlib.sha256(test_apk.read_bytes()).hexdigest(),
                    "checks": checks}

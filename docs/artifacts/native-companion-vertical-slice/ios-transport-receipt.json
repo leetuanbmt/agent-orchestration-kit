@@ -1,0 +1,36 @@
+{
+  "result": "VERIFIED_LINUX_SWIFT_FOUNDATION_TRANSPORT",
+  "swift": "6.2.3",
+  "language_mode": "5",
+  "origin_checks_passed": 27,
+  "transport_policy_checks_passed": 31,
+  "native_swiftui_parse": "PASS",
+  "native_xcode_build": "BLOCKED_NO_MACOS_XCODE",
+  "installed_simulator_e2e": "BLOCKED_NOT_RUN",
+  "native_visual_review": "BLOCKED_NOT_RUN",
+  "host_regression": {
+    "passed": 3,
+    "seconds": 4.33
+  },
+  "tls_checks": [
+    "untrusted CA rejected, independent server UNKNOWN_CA and no HTTP",
+    "trusted fixture CA wrong hostname rejected before HTTP",
+    "correct TLS pairing and bad-code denial",
+    "two exact selected projects with duplicate T0001",
+    "actual AOK review/check and scope-blocked task evidence",
+    "actual request detail and unauthorized project refused",
+    "server-side expiry, disconnect and used-code rejection",
+    "fixture CLI state, Git, product source and protected file unchanged",
+    "Linux test CA isolated read-only mount, global CA SHA256 unchanged"
+  ],
+  "provider": "scripted fixture, no live inference",
+  "source_sha256": {
+    "mobile/ios/AOKCompanion/Origin.swift": "844e89b7e3bd36db1a0e8bfe2814eb76ddd282b17e309ddc1f049ea4ca29621c",
+    "mobile/ios/AOKCompanion/CompanionClient.swift": "f5daa70fdcbba44847c85da84373964987cebd2bdbe49b31aa9be3bc99140880",
+    "mobile/ios/AOKCompanion/App.swift": "d5409f1abdc51c15fdf9b630aae6fc9b8d5090e0d7ca66fb3de0b0b38b30841a",
+    "mobile/ios/AOKCompanionUITests/CompanionUITests.swift": "d2131852c9f1db826418a2d25edb27a7b6060783ab27053db0f1f162400df28e",
+    "mobile/ios/tests/TransportTests.swift": "998336a35a9640eba04ffa3d58951836e612d4b5dbcbe0eb09aa268c10629fab",
+    "mobile/scripts/ios-e2e.py": "6e88d7b39f26019c74fe863ac1daea8737caf4398023d5b538ff2f8a04daa060",
+    "mobile/ios/AOKCompanion.xcodeproj/project.pbxproj": "a6b160756162690c9f08938662398501affed6498cc07f573142c2cf31303ff4"
+  }
+}

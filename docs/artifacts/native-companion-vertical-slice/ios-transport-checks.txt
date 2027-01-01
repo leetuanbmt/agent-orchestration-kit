@@ -1,0 +1,3 @@
+Untrusted TLS refused; independent server UNKNOWN_CA alert
+Trusted CA but mismatched hostname refused before HTTP
+Native Swift Foundation TLS: pairing, scope, server-side expiry and disconnect PASS

@@ -1,0 +1,59 @@
+{
+  "result": "VERIFIED_JVM_TRANSPORT",
+  "projects": [
+    {
+      "pid": "eafebf2148dd",
+      "head": "9d6b976c65843df6539ed51fe4e58ca77308becf",
+      "source_sha256": "bceeba6b9074ff5101596a96b67221c833264527e1adec7f980646c0f8b7f9bf",
+      "status": " M sample.py\n",
+      "state": "REVIEW",
+      "attempts": 1,
+      "workflow": null
+    },
+    {
+      "pid": "72fefbf2467e",
+      "head": "c46945bf5fc21275cdc74e8005d42a1b6848ffca",
+      "source_sha256": "abcaf9d9eefa1198aa72e5674b2a9724e027f6866337fb14db377ecfca765ed1",
+      "status": "",
+      "state": "READY",
+      "attempts": 0,
+      "workflow": {
+        "id": "W0001",
+        "tasks": [
+          {
+            "task_id": "T0002",
+            "state": "READY",
+            "attempts": 0
+          },
+          {
+            "task_id": "T0003",
+            "state": "BACKLOG",
+            "attempts": 0
+          }
+        ]
+      }
+    },
+    {
+      "pid": "fcaa129d839b",
+      "head": "46d73d0f74148cf4da0fe21db5a45da6eb8cef53",
+      "source_sha256": "ff7ea2e62d7cd15d8e1b19477c3bed894263d19c3fbd3db805a7e1c497283035",
+      "status": "",
+      "state": "READY",
+      "attempts": 0,
+      "workflow": null
+    }
+  ],
+  "selected_projects": 2,
+  "unselected_projects": 1,
+  "native_emulator": "BLOCKED_NOT_RUN",
+  "scripted_provider_calls": 2,
+  "native_provider_calls": 0,
+  "fixture_red_green": true,
+  "workflow_test": "actual scoped W0001 full membership and missing overview member authorization",
+  "expiry_test": "actual server, isolated 1-second TTL",
+  "scope_loss_test": "actual server 404 after temporary fixture DB absence, then restored",
+  "source_unchanged": true,
+  "scope": "Same production Kotlin transport/model source compiled for JVM; not Android WebView, emulator, installation or UI evidence",
+  "kotlin_version": "2.2.21",
+  "runtime_base": "d05792688614f6cb7b081e1fd582409889e8c39b"
+}
