@@ -380,23 +380,28 @@ def test_config_init(repo, tmp_path):
         return proc.wait(), out.decode()
 
     code, out = in_terminal()
-    target = repo / '.aok' / 'orchestrator.yaml'
+    target = repo / '.aok' / 'settings.yaml'
     assert code == 0, out
-    assert target.read_text() == (KIT / 'examples' / 'single-agent.yaml').read_text()
-    assert ((repo / '.aok' / 'accounts.yaml').read_text()
-            == (KIT / 'examples' / 'single-agent.accounts.yaml').read_text())
+    import yaml
+    raw = yaml.safe_load(target.read_text())
+    assert raw["version"] == 2
+    assert raw["orchestration"]["accounts"]["codex-work"]["login"] == "codex-work"
+    assert "home" not in raw["orchestration"]["accounts"]["codex-work"]
+    assert not (repo / '.aok/orchestrator.yaml').exists()
+    assert not (repo / '.aok/accounts.yaml').exists()
     ignored = subprocess.run(['git', '-C', str(repo), 'check-ignore', '-q', str(target)])
-    assert ignored.returncode == 0
+    assert ignored.returncode == 1
     check = subprocess.run([exe, 'config-check'], cwd=repo, capture_output=True, text=True,
                            env=env)
-    assert check.returncode == 0 and str(target) in check.stdout, check.stdout + check.stderr
-    target.write_text('# mine\n')
+    assert check.returncode == 0 and '.aok/settings.yaml' in check.stdout, check.stdout + check.stderr
+    before = target.read_bytes()
     code, out = in_terminal()
-    assert code == 1 and 'exists' in out
-    assert target.read_text() == '# mine\n'
-    target.unlink()  # the accounts file alone also blocks, and nothing is written
+    assert code == 1 and 'existing orchestration profile' in out
+    assert target.read_bytes() == before
+    sidecar = repo / '.aok/accounts.yaml'
+    sidecar.write_text('# mine\n')
     code, out = in_terminal()
-    assert code == 1 and 'exists' in out and not target.exists()
+    assert code == 1 and target.read_bytes() == before
 
 
 # @pt.id KIT-SETUP-013-in-repo-symlinks

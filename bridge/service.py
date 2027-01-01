@@ -665,7 +665,7 @@ class Bridge:
                 warnings.append(item("account_quota",
                                      f"account {name} is marked out of quota{detail}",
                                      "wait for the quota window to reset, or enable "
-                                     "routing.quota_fallback in .aok/orchestrator.yaml"))
+                                     "orchestration.routing.quota_fallback in .aok/settings.yaml"))
             elif mark.get("state") == "auth":
                 warnings.append(item("account_auth",
                                      f"account {name} needs a new login{detail}",

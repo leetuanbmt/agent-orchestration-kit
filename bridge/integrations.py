@@ -398,13 +398,14 @@ def check_integrations(project: str | Path) -> dict:
         findings.extend(_selection_conflicts(settings))
     # Host activation config does not select a provider/account executor. A new
     # clone/worktree typically lacks the ignored local execution profile.
-    from .config import config_dir
+    from .config import config_dir, load_project_settings
 
+    project_settings = load_project_settings(root)
     local_profile = root / config_dir(root) / "orchestrator.yaml"
-    if not local_profile.exists() and not local_profile.is_symlink():
+    if not (project_settings and project_settings.orchestration is not None) and not local_profile.exists() and not local_profile.is_symlink():
         findings.append(_finding(
             "EXECUTION_PROFILE_UNCONFIGURED", "warning",
-            "no explicit local orchestrator profile; IDE host selection does not select the executor provider/account",
+            "no explicit orchestration profile; IDE host selection does not select the executor provider/account",
             "Choose a local profile intentionally (aok config-init single-agent or single-claude), "
             "then run config-check, agents and health. If using the legacy route, verify that choice instead.",
             path=local_profile.relative_to(root).as_posix(),

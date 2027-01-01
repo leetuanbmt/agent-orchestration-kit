@@ -1,0 +1,47 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only",
+        "Setup guide",
+        "Leave the workspace unchanged."
+      ]
+    },
+    {
+      "mouse_click": "Inspect only",
+      "row": 10,
+      "column": 7
+    },
+    {
+      "keys": "\u001b[<0;7;10M\u001b[<0;7;10m"
+    },
+    {
+      "observed": [
+        "Read-only workspace inspection",
+        "None"
+      ]
+    },
+    {
+      "keys": "\u001b"
+    },
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only"
+      ]
+    },
+    {
+      "mouse_click": "Cancel",
+      "row": 12,
+      "column": 7
+    },
+    {
+      "keys": "\u001b[<0;7;12M\u001b[<0;7;12m"
+    }
+  ]
+}

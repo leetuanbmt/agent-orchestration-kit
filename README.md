@@ -101,7 +101,7 @@ Open a new shell after updating PATH. On native Windows use observer mode; for e
 
 ## Quick start
 
-For a fresh Git project on macOS/Linux with no existing AOK configuration, the Codex-only example is the shortest setup; no Claude or other provider installation is required.
+For a fresh Git project, run bare `aok` to open guided setup: inspect read-only, view the guide, choose an existing sign-in, a machine registry login or an isolated project account, review and Apply. Cancel does not write; provider authentication remains an explicit official action. [Actual terminal setup evidence](docs/artifacts/onboarding-unified-settings/README.md). The CLI alternative below selects the Codex-only example; no Claude or other provider installation is required.
 
 ```bash
 cd /path/to/your-git-project
@@ -135,12 +135,11 @@ Project-bound integrations support Claude Code, Codex, Antigravity, OpenCode and
 
 | Location | Responsibility |
 |---|---|
-| `.aok/settings.yaml` | Tracked, owner-reviewed project settings: runtime security, verification, artifacts and selected integrations |
-| `.aok/orchestrator.yaml` | Local agents, roles, routing and workflow settings |
-| `.aok/accounts.yaml` | Local account references, quota, concurrency (never commit credentials) |
+| `.aok/settings.yaml` | Version 2 tracked owner-reviewed settings: runtime, integrations, artifacts, orchestration (accounts, agents, roles, routing, workflow) |
+| Machine provider stores / private registry | Credentials and machine-specific auth homes; project YAML contains login references only |
 | `~/.agent-bridge/` | Machine-local auth references, state, locks, logs and audit history; legacy storage name retained |
 
-Use `aok config-check` after edits and `aok config-migrate` to preview older layout migration. Only owners change protected runtime policy. Keep project documentation and tests in their existing locations using `artifacts.paths`; greenfield projects may choose defaults, while brownfield projects retain their established structure. [Configuration guide](docs/configuration-guide.md) · [Artifact paths and conventions](docs/artifact-layout.md).
+Use `aok config-check` after edits and `aok config-migrate` to preview older layout migration, then apply explicitly with private backups. Active v2 together with legacy sidecars is blocked; no silent override. Only owners change protected runtime policy. Keep project documentation and tests in their existing locations using `artifacts.paths`; greenfield projects may choose defaults, while brownfield projects retain their established structure. [Configuration guide](docs/configuration-guide.md) · [Artifact paths and conventions](docs/artifact-layout.md).
 
 ## Workflow lifecycle
 

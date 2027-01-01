@@ -13,15 +13,15 @@ human authority as the existing CLI. No new dependencies or secondary state stor
 | Work | Enter opens only currently applicable actions; human approval remains an explicit confirmation |
 | Recover | Failed/stale refresh is visible even after notifications disappear; re-run with r. Unresolved external effects hold resume; inspect and use human reconcile-effect |
 | Navigate | 1 Tasks, 2 Evidence, 3 Accounts, 4 registered Projects (read-only; open another terminal), 5 provider setup; F1–F5 remain optional |
-| Configure | s opens shared runtime/local orchestration/account settings; official provider commands remain explicit human terminal actions |
+| Configure | s opens the unified owner-reviewed `.aok/settings.yaml`; official provider commands remain explicit human terminal actions |
+| Onboard | Bare `aok` in a fresh Git project presents a flat guided menu: inspect or learn without writes, choose the provider/account source, review and explicitly apply or cancel |
 | Small terminal | Single active pane below 112 columns, bounded objective text, empty states instead of empty panels; resizing/1 (F1) retains the selected task when still present |
 | Automation | `aok status/result --json` and piped output retain the prior structured contract; the human TTY presents evidence and next action |
 
 An empty or filtered table may emit `row_key=None`; ignore that queued event without redirecting a valid selection. Search may reach zero rows, then restore results without crashing. Numeric keys remain literal input while typing, and settings modal shortcuts retain their meaning.
 
-The workspace does not automatically sign in, install providers, start a new project, edit
-credentials, or reconcile external effects. Native Windows is an execution observer; existing
-project setup/configuration behavior is unchanged. Cached account evidence is marked stale and
+The workspace does not automatically sign in, install providers, initialize a project without explicit Apply, edit credentials, or reconcile external effects. Native Windows is an execution observer; existing
+project setup uses the same configuration contract; installed Windows behavior remains unverified. Cached account evidence is marked stale and
 account actions are held if refresh fails. Account discovery uses the existing worker, no
 parallel repeated login probes or new network requests; provider discovery is local and is
 not authentication or proof of inference.
@@ -45,3 +45,5 @@ earlier candidate and disposable scripted fixtures; those screenshots show the e
 recorded account routing is not live provider authentication. No owner visual approval is inferred.
 
 [Corrected compact TUI capture and regression receipt](../../artifacts/tui-empty-navigation/README.md).
+
+[Guided setup captures, before/after scenarios and PTY receipts](../../artifacts/onboarding-unified-settings/README.md).

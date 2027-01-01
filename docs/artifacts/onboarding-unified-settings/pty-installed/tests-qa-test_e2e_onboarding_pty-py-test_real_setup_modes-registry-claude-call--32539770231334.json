@@ -1,0 +1,55 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Choose an account source",
+        "Project-specific account"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    },
+    {
+      "observed": [
+        "Registered machine login",
+        "my-login"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    },
+    {
+      "observed": [
+        "Review before writing",
+        "Apply setup",
+        "scoped writes",
+        "Bash disabled"
+      ]
+    },
+    {
+      "keys": "\u001b[Z\r"
+    },
+    {
+      "observed": [
+        "Tasks",
+        "Quit"
+      ]
+    },
+    {
+      "keys": "q"
+    }
+  ]
+}

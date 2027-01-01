@@ -1,0 +1,17 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only"
+      ]
+    },
+    {
+      "keys": "\u001b"
+    }
+  ]
+}

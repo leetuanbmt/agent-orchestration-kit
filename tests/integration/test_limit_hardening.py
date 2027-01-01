@@ -424,7 +424,8 @@ workflow: {{stages: [execute, test]}}
         "agents: {a-man: {adapter: claude-cli, account: own}}\n")
     write_runtime_settings(root, max_attempts=2)
     out = asyncio.run(cli._run(argparse.Namespace(cmd="config-check")))
-    assert out["ok"] is True and len(out["deprecated"]) == 4, out
+    assert out["ok"] is True and len(out["deprecated"]) == 5, out
+    assert out["migration_required"] is True
     assert any("max_attempts in .aok/settings.yaml is ignored" in d for d in out["deprecated"])
 
     (ai / "settings.yaml").unlink()
@@ -437,7 +438,8 @@ roles: {executor: a-own}
 workflow: {stages: [execute, test]}
 """)
     clean = asyncio.run(cli._run(argparse.Namespace(cmd="config-check")))
-    assert clean["ok"] is True and "deprecated" not in clean
+    assert clean["ok"] is True and clean["migration_required"] is True
+    assert len(clean["deprecated"]) == 1
 
 
 def _dead_pid() -> int:

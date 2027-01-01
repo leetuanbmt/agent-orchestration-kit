@@ -108,3 +108,12 @@ fixes, had six known failures (QA-BUG-001..006); see [the QA report](e2e-qa-repo
 | QA-E2E-093-session-closed-mid-run | The Claude Code session (MCP server) closes while a task runs | a task started through MCP on a hanging agent; the client disconnects | the task is PAUSED (INTERRUPTED) with its attempt given back, the agent is killed, and a resume from the CLI reaches REVIEW | PASS |
 | QA-E2E-094-storage-commands | Storage housekeeping a user can run | storage status, prune (preview, then apply after a project folder was deleted), gc preview | status names the central store; prune lists the deleted folder and removes it only with --apply, which refuses with the pids while any aok process runs; gc previews without deleting | PASS |
 | QA-E2E-095-tui-without-terminal | Running the dashboard command without a terminal | `aok` with no subcommand and stdout piped | a short usage text instead of a broken screen, no traceback | PASS |
+
+## Guided workspace setup and unified configuration
+
+The [installed POSIX PTY scenario evidence](../artifacts/onboarding-unified-settings/README.md)
+contains the exact 11/11 fixture scenarios (fresh setup, read-only/cancel/non-TTY, existing and
+fresh project accounts, global registered login, Claude opt-in, migration, concurrent modifications,
+restart, mouse), plus actual process-exit recovery tests. This coverage does not certify native
+Windows/macOS or real provider authentication. The project-local selectors are in
+[terminal-workspace](../verification/terminal-workspace.json) and [installation](../verification/installation.json).

@@ -16,15 +16,15 @@ def _write(root, path, content):
     return target
 
 
-def test_settings_lists_each_owner_and_intent(repo):
+def test_settings_lists_canonical_owner_and_legacy_inputs(repo):
     _write(repo, ".aok/settings.yaml", "version: 1\nintegrations:\n  hosts:\n    codex: {enabled: true}\n")
     _write(repo, ".aok/accounts.yaml", "accounts: {}\n")
     # Use the service's actual default routing; optional files need not exist.
     app = tui.BridgeApp(Bridge(repo))
     body = app._settings_body().plain
     assert ".aok/settings.yaml  [present]" in body
-    assert ".aok/orchestrator.yaml  [optional / not configured]" in body
-    assert ".aok/accounts.yaml  [present]" in body
+    assert ".aok/orchestrator.yaml" not in body
+    assert ".aok/accounts.yaml  [legacy; read-only]" in body
     assert "codex (workspace)" in body and "claude (workspace)" not in body
     assert "native discovery unverified" in body and "aok integrations check --project ." in body
     assert "aok config-check" in body and "aok health" in body
@@ -42,10 +42,9 @@ def test_settings_no_silent_legacy_selection_or_mixed_edit(repo):
 
 
 def test_settings_key_selects_correct_existing_file(repo, monkeypatch):
-    settings = _write(repo, ".aok/settings.yaml", "version: 1\n")
+    settings = _write(repo, ".aok/settings.yaml", "version: 2\n")
     app = tui.BridgeApp(Bridge(repo))
     # Stub editor only. Dashboard and file checking are real.
-    accounts = _write(repo, ".aok/accounts.yaml", "accounts: {}\n")
     monkeypatch.setenv("VISUAL", "editor")
     called = []
     monkeypatch.setattr(app, "suspend", nullcontext)
@@ -59,11 +58,8 @@ def test_settings_key_selects_correct_existing_file(repo, monkeypatch):
             await pilot.press("s", "1")
             await pilot.pause()
             assert called[-1][0] == ["editor", str(settings)]
-            await pilot.press("3")
-            await pilot.pause()
-            assert called[-1][0] == ["editor", str(accounts)]
             before = len(called)
-            await pilot.press("2")
+            await pilot.press("3", "2")
             await pilot.pause()
             assert len(called) == before  # no implicit new file or editor target
     run(drive())

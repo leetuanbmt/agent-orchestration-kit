@@ -101,7 +101,7 @@ Mở shell mới sau khi cập nhật PATH. Windows native chỉ quan sát; đ�
 
 ## Bắt đầu nhanh
 
-Với dự án Git mới trên macOS/Linux chưa có cấu hình AOK, ví dụ Codex-only là đường cài đặt ngắn nhất, không cần cài Claude hoặc provider khác.
+Với dự án Git mới, chạy `aok` để mở wizard TUI: inspect read-only, xem hướng dẫn, chọn login có sẵn hoặc cấu hình account riêng, review và Apply. Cancel không ghi file; đăng nhập provider vẫn là thao tác chính thức riêng. [Evidence TUI thực tế](docs/artifacts/onboarding-unified-settings/README.md). Cách chạy CLI dưới đây chọn Codex-only, không cần cài Claude hay provider khác.
 
 ```bash
 cd /path/to/your-git-project
@@ -135,12 +135,11 @@ Tích hợp theo dự án hỗ trợ Claude Code, Codex, Antigravity, OpenCode v
 
 | Đường dẫn | Trách nhiệm |
 |---|---|
-| `.aok/settings.yaml` | Settings dự án được track và owner review: bảo mật runtime, verification, artifact và integration |
-| `.aok/orchestrator.yaml` | Agent, role, routing và workflow local |
-| `.aok/accounts.yaml` | Account reference, quota và concurrency local (không commit credential) |
+| `.aok/settings.yaml` | Settings v2 duy nhất, tracked và owner review: runtime, integrations, artifacts, orchestration (account, agent, role, routing, workflow) |
+| Kho provider và machine registry riêng | Credential và auth home riêng của máy; YAML chỉ chứa login reference |
 | `~/.agent-bridge/` | Auth reference, state, lock, log và lịch sử audit trên máy; lưu tên storage cũ để bảo toàn dữ liệu |
 
-Chạy `aok config-check` sau khi thay đổi, và `aok config-migrate` để xem trước migration từ layout cũ. Chỉ owner thay đổi runtime policy được bảo vệ. Giữ tài liệu và test theo cấu trúc dự án qua `artifacts.paths`: Greenfield có thể chọn mặc định, Brownfield giữ convention đã có. [Hướng dẫn cấu hình](docs/configuration-guide.md) · [Artifact paths](docs/artifact-layout.md).
+Chạy `aok config-check` sau khi thay đổi, và `aok config-migrate` để xem trước migration từ layout cũ rồi Apply sau khi backup riêng. Nếu v2 và sidecar cũ cùng hoạt động thì từ chối, không tự ghi đè. Chỉ owner thay đổi runtime policy được bảo vệ. Giữ tài liệu và test theo cấu trúc dự án qua `artifacts.paths`: Greenfield có thể chọn mặc định, Brownfield giữ convention đã có. [Hướng dẫn cấu hình](docs/configuration-guide.md) · [Artifact paths](docs/artifact-layout.md).
 
 ## Vòng đời workflow
 

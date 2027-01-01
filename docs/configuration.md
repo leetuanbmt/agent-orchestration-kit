@@ -5,34 +5,31 @@
 New to the settings? Start with the [configuration guide](configuration-guide.md); this page
 lists every key and default.
 
-AOK has one tracked project settings file, `.aok/settings.yaml` under its dedicated project-local directory. Runtime
-settings and integration intent are separate namespaces in that file; account and routing
-data remain separate local, ignored files (never publish credentials).
+Version 2 uses `.aok/settings.yaml` as the only tracked project configuration document.
 
-| File | Owns | Tracked by git |
-|---|---|---|
-| `.aok/settings.yaml` | `version: 1`, `runtime:` safety/timeouts/verification/business pins, `integrations:` host selection, `artifacts:` semantic directory mapping | Yes; owner reviews changes as security changes |
-| `.aok/accounts.yaml` | Local account references/provider/home/limits | No |
-| `.aok/orchestrator.yaml` | Local agents, roles, routing and workflow stages | No |
+| Namespace | Owner |
+|---|---|
+| `runtime` | Safety, timeouts, verification, business pins |
+| `integrations` | Host selection |
+| `artifacts` | Semantic directory mapping |
+| `orchestration` | Account references/limits, agents, roles, routing, workflow |
 
-New installations create `.aok/settings.yaml` if absent. `.aok/.gitignore` keeps local account/routing declarations, backups and exported logs out of Git; only settings.yaml and .gitignore are shareable. The machine-private database and live logs remain outside the worktree, preserving task evidence and preventing accidental commits. The owner-managed YAML is never a credential store.
+The actual provider login, secret and machine-specific auth home stay in provider-managed
+stores and the private machine registry. An account home must never be copied into the
+tracked v2 document. With no orchestration profile the legacy client/Codex route applies.
 
-**Migration:** existing projects with only `.ai/config.json` can be read for compatibility,
-but migrate explicitly before changing runtime settings. `aok config-migrate` previews;
-`aok config-migrate --apply` backs up the original and writes the new YAML, then removes
-the old JSON. If both active files exist, AOK refuses ambiguous configuration; reconcile the
-files with the owner rather than choosing an override or deleting unreviewed values.
-The known legacy `.ai/accounts.yaml` and `.ai/orchestrator.yaml` are also moved into `.aok/` during explicit migration; unrelated user files are not deleted. Live DB, provider credentials and original logs are not moved. Customized legacy runtime routing (embedded accounts, non-default default_account or auto_switch) requires an owner-reviewed conversion to local account/orchestration files before migration; AOK refuses rather than copying machine-local home references into tracked settings or guessing routes. Older `workflow.verify_*` placements
-still load only when not duplicated in `.aok/settings.yaml.runtime`; move them under runtime by hand.
-Without local orchestrator settings, the existing legacy client/Codex role resolver applies.
+Legacy version 1 and split configuration are read for compatibility. `aok config-migrate`
+previews, `aok config-migrate --apply` backs up and consolidates the files. It validates
+routing equivalence and moves isolated home bindings into the private registry; conflicts
+and unknown input fail closed. The state database and credentials are never migrated into YAML.
 
-## `.aok/orchestrator.yaml` and `.aok/accounts.yaml`
+## Orchestration profile
 
 Start from a shipped example and validate it:
 
 ```bash
 aok config-init                # list the examples
-aok config-init orchestrator   # write .aok/orchestrator.yaml and .aok/accounts.yaml; refuses if either exists
+aok config-init orchestrator   # write orchestration in .aok/settings.yaml; refuses an existing profile
 aok config-check               # schema and account-home isolation; errors name the field (exit 1)
 aok agents                     # resolved roles, agents and availability
 ```
@@ -47,43 +44,41 @@ parsed as YAML, the whole configuration is validated first, and nothing is writt
 `project-account-limits` and `project-account-remove` are meant to be run by a human: they refuse to run without a terminal,
 and the `.claude/settings.json` that `aok init` installs also denies `config-init` to Claude Code.
 
-`.aok/accounts.yaml`:
+A complete example (register `work` and `review` on the machine first):
 
 ```yaml
-accounts:
-  codex-work:  {provider: openai,    home: ~/.codex-accounts/homes/work}
-  claude-main: {provider: anthropic, home: ~/.claude-accounts/main, max_concurrency: 1}
-  shared:      {login: work, limits: {weekly_pct: 90}}   # a machine registry login, see below
+version: 2
+runtime: {}
+orchestration:
+  accounts:
+    codex-work: {login: work}
+    claude-main: {login: review, max_concurrency: 1}
+  agents:
+    claude: {adapter: client}
+    claude-headless: {adapter: claude-cli, account: claude-main}
+    codex-a: {adapter: codex-cli, account: codex-work}
+  roles:
+    planner: claude-headless
+    executor: {agents: [codex-a], strategy: ordered}
+    reviewer: claude
+  routing:
+    quota_fallback: {enabled: false, min_remaining_pct: 10}
+  workflow:
+    stages: [plan, execute, test, review]
+    max_rework: 2
 ```
 
-`.aok/orchestrator.yaml`:
-
-```yaml
-version: 1
-agents:
-  claude:          {adapter: client}                         # the MCP caller
-  claude-headless: {adapter: claude-cli, account: claude-main, model: sonnet}
-  codex-a:         {adapter: codex-cli,  account: codex-work}
-roles:
-  planner: claude-headless
-  executor: {agents: [codex-a], strategy: ordered}
-  reviewer: claude                                           # you review via bridge_review_task
-routing:
-  quota_fallback: {enabled: false, min_remaining_pct: 10}
-workflow:
-  stages: [plan, execute, test, review]
-  max_rework: 2
-```
+The keys below are relative to `orchestration`.
 
 | Section | Keys |
 |---|---|
-| `version` | Must be `1`. |
-| `accounts.<id>` (in `accounts.yaml`) | `provider`: `openai`, `anthropic`, `google` or `opencode`. `home`: isolated auth home; omit it to use the CLI's inherited global login (opencode accepts no `home`). `login`: the name of a machine registry login instead; provider and home come from the registry (`home` is then refused, a `provider` must match). `max_concurrency`: 1–8, default 1. `token_env` (anthropic only): the name of a variable holding a `claude setup-token` token or a Console API key, see [Accounts](#accounts). `credential: keychain` (anthropic only, macOS): keep that secret in the login Keychain instead; `credential: file` (anthropic only, any host, the one to use on Linux): keep it in `~/.agent-bridge/credentials/<id>`, a `0600` file in a `0700` directory. Either is exclusive with `token_env`, and `config-check` warns about every account that still uses `token_env`. `credential_kind`: `oauth_token` (default) or `api_key`, what the secret is. `limits`: optional per-account limits, see [Per-account limits](#per-account-limits-opt-in). |
+| `version` (orchestration schema) | Optional; defaults to `1`. Project document version is `2`. |
+| `accounts.<id>` | `provider`: `openai`, `anthropic`, `google` or `opencode`. Omit `login` to use the CLI's inherited global login. Direct `home` is prohibited in v2. `login`: the name of a machine registry login instead; provider and home come from the registry (`home` is then refused, a `provider` must match). `max_concurrency`: 1–8, default 1. `token_env` (anthropic only): the name of a variable holding a `claude setup-token` token or a Console API key, see [Accounts](#accounts). `credential: keychain` (anthropic only, macOS): keep that secret in the login Keychain instead; `credential: file` (anthropic only, any host, the one to use on Linux): keep it in `~/.agent-bridge/credentials/<id>`, a `0600` file in a `0700` directory. Either is exclusive with `token_env`, and `config-check` warns about every account that still uses `token_env`. `credential_kind`: `oauth_token` (default) or `api_key`, what the secret is. `limits`: optional per-account limits, see [Per-account limits](#per-account-limits-opt-in). |
 | `agents.<id>` | `adapter`: `codex-cli`, `claude-cli`, `client`, `opencode-cli` or `agy-cli`. `account` (required except for `client`), optional `provider` (must match the adapter), `model`, `capabilities` (subset of `[read, write]`), `allow_write` (default true for `codex-cli`, false otherwise), `allow_bash` (`claude-cli` only), `timeout_s` (≥ 30), `enabled` (default true). |
 | `roles.<name>` | An agent id, or `{agents: [...], default: <agent>, strategy: ordered \| explicit \| quota, requires: read \| write}`. `default` is tried first; the other agents are fallbacks in list order. `quota` picks the eligible agent whose account has the most remaining quota (unknown quota last, ties in list order). `default` cannot be combined with `strategy: explicit` or `quota`. |
 | `routing.slot_wait_s` | 0–86400, default 1800. How long `bridge_run_workflow` keeps retrying, with backoff from 5 s to 60 s, a task whose account slots (or the worktree's writer slot) are held by another bridge process. `0` ends the workflow `WAITING` at once, as before. |
 | `routing.quota_fallback` | `enabled` (default false), `min_remaining_pct` (default 10), `agents` (candidates in order; default: the executor role's agents), `max_switches` (1–20, default 3), `keep_sessions` (default false). See [Per-account limits](#per-account-limits-opt-in). |
-| `workflow` | `stages`: ordered subset of `plan, execute, test, review`, default `[execute, test, review]`; must include `execute` and at least one of `test` / `review`. `max_rework`: 0–4, default 2. `review_policy`: `always` (existing behavior) or `risk_based` (only owner-approved low-risk deterministic checks can skip LLM review). `verify_sandbox` and `verify_writable` are still read here but are deprecated: set them in `.aok/settings.yaml`, see [Verification sandbox](#verification-sandbox). |
+| `workflow` | `stages`: ordered subset of `plan, execute, test, review`, default `[execute, test, review]`; must include `execute` and at least one of `test` / `review`. `max_rework`: 0–4, default 2. `review_policy`: `always` (existing behavior) or `risk_based` (only owner-approved low-risk deterministic checks can skip LLM review). `verify_sandbox` and `verify_writable` are legacy placements: set them under runtime in `.aok/settings.yaml`, see [Verification sandbox](#verification-sandbox). |
 | `security` | `project_isolation` and `human_approval_for_sensitive_actions`. Both are fixed to `true`; the keys exist only to make the policy explicit. |
 
 Ids use `[a-z0-9_-]`, at most 32 characters. Validation rejects unknown keys, unknown ids, an
@@ -103,8 +98,7 @@ Role rules:
 
 ### Shipped examples
 
-Each example is a pair: `examples/<name>.yaml` becomes `.aok/orchestrator.yaml` and
-`examples/<name>.accounts.yaml` becomes `.aok/accounts.yaml`.
+The existing example fragments are combined by `config-init` into `orchestration`. Example auth homes are bound in the private machine registry; project YAML contains login references.
 
 | Example | Planner | Executor | Reviewer |
 |---|---|---|---|
@@ -178,10 +172,11 @@ worktree is diffed again after verification and judged like the agent's changes.
 
 ## Canonical `.aok/settings.yaml`
 
-The versioned YAML has three namespaces: `runtime`, `integrations` and `artifacts`. The table below
-lists the keys inside `runtime`; unknown/duplicate keys fail validation. Copy only values
-you change. Protected path defaults are always retained. The full starter is
-[`templates/aok.example.yaml`](../templates/aok.example.yaml). See [host configuration](integrations.md) and [project artifact layout](artifact-layout.md).
+The versioned YAML has four namespaces: `runtime`, `integrations`, `artifacts` and `orchestration`.
+The table below lists the keys inside `runtime`; unknown/duplicate keys fail validation.
+Protected path defaults are always retained. See [host configuration](integrations.md)
+and [project artifact layout](artifact-layout.md).
+
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -209,8 +204,8 @@ you change. Protected path defaults are always retained. The full starter is
 
 ## Accounts
 
-An account is one login with its own auth home. A project declares the accounts it uses in
-`.aok/accounts.yaml`. Machine-wide logins are created with `aok account-add`, and a
+An account is one login with its own auth home. A project declares the accounts it uses under
+`orchestration.accounts`. Machine-wide logins are created with `aok account-add`, and a
 project uses one only by declaring it with `login:`.
 
 | Provider | Adapter | What `home` sets |
@@ -311,17 +306,17 @@ onto it.
 ### Per-account limits (opt-in)
 
 An account can carry its own usage limits. An account without a `limits` block behaves exactly
-as before. Limits live with the account in `.aok/accounts.yaml` (still read from an account in
+as before. Limits live with the account under `orchestration.accounts` (still read from an account in
 `orchestrator.yaml` or a directly referenced registry login, both deprecated). They are
 human-owned, and no agent, MCP tool or UI can change them. `config-migrate` copies a registry
 login's limits into the project so no cap is lost.
 
 ```yaml
-# .aok/accounts.yaml
+# settings.yaml orchestration fragment
 accounts:
   claude-main:
     provider: anthropic
-    home: ~/.claude-accounts/main
+    login: review
     limits:
       five_hour_pct: 85          # stop at 85 % of the 5-hour window
       weekly_pct: 90             # stop at 90 % of the weekly window
@@ -329,7 +324,7 @@ accounts:
       reserve_usd: 2             # held for each run until its cost is known
   codex-work:
     provider: openai
-    home: ~/.codex-accounts/homes/work
+    login: work
     limits:
       any_window_pct: 95         # every window the provider reports
       budget_usd: {month: 50}
@@ -425,9 +420,7 @@ every account with limits.
 
 | Path | Tracked | Content |
 |---|---|---|
-| `.aok/settings.yaml` | Yes | Runtime settings and host integrations |
-| `.aok/accounts.yaml` | No | The project's accounts and their limits |
-| `.aok/orchestrator.yaml` | No | Agents, roles, routing, workflow |
+| `.aok/settings.yaml` | Yes | Runtime, integrations, artifacts, orchestration and account references |
 | `.aok/backup-<UTC timestamp>/` | No | Private backup of migrated or edited settings |
 | `.aok/logs/` | No | Explicit human-only redacted completed-attempt snapshots; never authoritative live log |
 | `$AGENT_BRIDGE_HOME/projects/<project>/worktrees/<worktree>/` | Never | `bridge.db`, `logs/`, per-run temp files, `worktree.json`, `migration.json` after migration |

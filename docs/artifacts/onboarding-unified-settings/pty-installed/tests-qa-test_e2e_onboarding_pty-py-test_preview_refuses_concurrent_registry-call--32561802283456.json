@@ -1,0 +1,51 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Choose an account source"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Provider and account",
+        "Review"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    },
+    {
+      "observed": [
+        "Review before writing",
+        "Apply setup"
+      ]
+    },
+    {
+      "keys": "\u001b[Z\r"
+    },
+    {
+      "observed": [
+        "Registered accounts changed"
+      ]
+    },
+    {
+      "keys": "\t\t\r"
+    }
+  ]
+}

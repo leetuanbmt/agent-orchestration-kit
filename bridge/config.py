@@ -166,16 +166,30 @@ class BridgeConfig(BaseModel):
 
 
 class ProjectSettings(BaseModel):
-    """One public settings document; accounts/roles retain separate local ownership."""
+    """Version 2 owns all project configuration; version 1 is migration input."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
-    version: Literal[1]
+    version: Literal[1, 2]
+    orchestration: dict | None = None
     runtime: BridgeConfig = Field(default_factory=BridgeConfig)
     integrations: IntegrationSettings = Field(default_factory=IntegrationSettings)
     artifacts: ArtifactSettings = Field(default_factory=ArtifactSettings)
 
     @model_validator(mode="after")
     def safe_artifact_paths(self) -> ProjectSettings:
+        if self.version == 1 and "orchestration" in self.model_fields_set:
+            raise ValueError("orchestration requires project settings version 2")
+        if self.version == 2 and self.runtime.accounts:
+            raise ValueError("account homes must use private machine registry login references")
+        if self.orchestration is not None:
+            allowed = {"version", "accounts", "agents", "roles", "routing", "workflow", "security"}
+            if set(self.orchestration) - allowed:
+                raise ValueError("unknown orchestration key")
+            accounts = self.orchestration.get("accounts") or {}
+            if not isinstance(accounts, dict) or any(not isinstance(a, dict) for a in accounts.values()):
+                raise ValueError("orchestration.accounts must map names to records")
+            if any("home" in a for a in accounts.values()):
+                raise ValueError("account homes belong in the private machine registry")
         self.artifacts.validate_protected(self.runtime.protected_paths)
         return self
 
@@ -183,7 +197,7 @@ class ProjectSettings(BaseModel):
     @classmethod
     def version_is_integer(cls, value):
         if not isinstance(value, dict) or type(value.get("version")) is not int:
-            raise ValueError("version must be integer 1")
+            raise ValueError("version must be integer 1 or 2")
         return value
 
 
@@ -311,7 +325,12 @@ def load_project_settings(root: Path) -> ProjectSettings | None:
     if config_dir(root) == LEGACY_AI_DIR:
         return None
     text = read_project_config_text(root, SETTINGS_FILE)
-    return None if text is None else parse_project_settings(text)
+    if text is None:
+        return None
+    settings = parse_project_settings(text)
+    if settings.version == 2 and any(read_project_config_bytes(root, f"{AI_DIR}/{p}") is not None for p in LOCAL_FILES):
+        raise ValueError("ambiguous version 2 settings with old orchestration/account sidecars; inspect migration backup")
+    return settings
 
 
 def config_from_texts(canonical: str | None, legacy: str | None) -> BridgeConfig:

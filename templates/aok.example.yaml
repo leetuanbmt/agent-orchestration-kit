@@ -1,5 +1,5 @@
-# Example: copy to .aok/settings.yaml. Never put secrets here; accounts and routing stay local.
-version: 1
+# Example: copy to .aok/settings.yaml. Never put credentials or machine account homes here.
+version: 2
 runtime:
   sandbox: workspace-write
   # Enable in collaborative projects; use dedicated linked task worktrees.

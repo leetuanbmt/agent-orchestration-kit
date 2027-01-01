@@ -54,7 +54,7 @@ aok config-init claude-executor
 aok config-check
 ```
 
-`init` installs the MCP server, rules and skill but does **not** create `.aok/orchestrator.yaml`.
+`init` installs the MCP server, rules and skill but creates settings but does **not** select an explicit execution profile.
 `project-account-*` and `project-agent-*` stop with `orchestrator.yaml is missing: start one with
 config-init first` until it exists. `config-init` refuses to overwrite either file.
 
@@ -84,7 +84,7 @@ aok project-account-add <name> --provider anthropic --credential keychain --cred
 aok account-set-token <name>    # prompts for the sk-ant-api... key
 ```
 
-`project-account-add` writes the account to `.aok/accounts.yaml` and prints an agent line under
+`project-account-add` writes the account reference to `orchestration.accounts` in settings and prints an agent line under
 `paste`. Add the agent yourself in the next step.
 
 ### 4. Add an agent for the account

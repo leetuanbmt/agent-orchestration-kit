@@ -1,0 +1,26 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Review migration",
+        "Inspect only"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Apply migration",
+        "private backup"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    }
+  ]
+}

@@ -96,6 +96,42 @@
       ],
       "driver": "tests/integration/test_platform_installer.py",
       "command": "python scripts/verify_project_checks.py tests/integration/test_platform_installer.py::test_upgrade_removes_only_aok_owned_inert_claude_write_rules tests/unit/test_claude_sandbox.py::test_canonical_edit_rule_covers_write_with_protected_paths"
+    },
+    {
+      "id": "migration-interrupted-registry",
+      "kind": "recovery",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok config-migrate",
+      "steps": [
+        "Inject actual process exit at a transaction boundary using disposable project and private registry."
+      ],
+      "expected": "Process exits after registry commit; legacy config remains unchanged; retry reuses binding.",
+      "evidence": [
+        "Exit code, immutable legacy input / backup bytes and registry identity assertions."
+      ],
+      "driver": "tests/unit/test_unified_settings.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_unified_settings.py::test_abrupt_migration_retry_after_registry_binding"
+    },
+    {
+      "id": "migration-interrupted-settings",
+      "kind": "recovery",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok config-migrate",
+      "steps": [
+        "Inject actual process exit at a transaction boundary using disposable project and private registry."
+      ],
+      "expected": "Process exits after settings write; mixed authority blocks; private backup preserved; explicit reviewed restoration then migration succeeds.",
+      "evidence": [
+        "Exit code, immutable legacy input / backup bytes and registry identity assertions."
+      ],
+      "driver": "tests/unit/test_unified_settings.py",
+      "command": "python scripts/verify_project_checks.py tests/unit/test_unified_settings.py::test_abrupt_migration_after_settings_write_holds_mixed_authority"
     }
   ]
 }

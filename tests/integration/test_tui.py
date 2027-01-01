@@ -410,7 +410,7 @@ def test_tui_number_navigation_and_search(make_bridge, fake_claude, fake_others,
             await pilot.press("enter", "s")
             assert isinstance(app.screen, SettingsView)
             await pilot.press("1", "2", "3")
-            assert calls == ["settings", "orchestration", "accounts"]
+            assert calls == ["settings"]  # v2 settings editor is the sole project config target
             assert isinstance(app.screen, SettingsView)
             await pilot.press("escape", "f2")
             assert app.active_pane == "detail"

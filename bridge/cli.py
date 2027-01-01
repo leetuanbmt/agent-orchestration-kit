@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 from typing import Any, get_args
 
-from . import install, orchestrator, osutil
+from . import install, orchestrator, osutil, project_settings
 from . import platforms, runtime, runtime_trust
 from .accounts import (Account, CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env, capture_env_secrets,
                        delete_credential_file, global_auth_fingerprint, keychain_available,
@@ -29,7 +29,7 @@ from .accounts import (Account, CREDENTIAL_KINDS, KEYCHAIN_SERVICE, account_env,
                        store_credential_file, unregister)
 from .config import (AI_DIR, LEGACY_AI_DIR, SETTINGS_FILE, LEGACY_SETTINGS, BridgeConfig, config_dir, ensure_ai_dir, find_root,
                      load_config, config_from_texts, read_project_config_bytes,
-                     strict_yaml_mapping, strict_yaml_value, legacy_runtime_mapping)
+                     strict_yaml_mapping, strict_yaml_value, load_project_settings, parse_project_settings)
 from .executor import AGENT_ENV
 from .models import TaskKind
 from .registry import registry_dir
@@ -207,15 +207,35 @@ def _managed_paths() -> tuple[Path, Path, Path]:
     if config_dir(root) == LEGACY_AI_DIR:
         raise ValueError("legacy .ai configuration is migration-only; run aok config-migrate --apply first")
     ai = root / AI_DIR
+    settings = load_project_settings(root)
+    if settings is not None and settings.version == 2:
+        if settings.orchestration is None:
+            raise ValueError("no explicit execution profile; use aok config-init or guided setup first")
+        return root, root / SETTINGS_FILE, root / SETTINGS_FILE
     if not (ai / orchestrator.ORCHESTRATOR_FILE).exists():
         raise ValueError(f"{ai / orchestrator.ORCHESTRATOR_FILE} is missing: start one with "
                          "`aok config-init` first")
     return root, ai / orchestrator.ORCHESTRATOR_FILE, ai / orchestrator.MANAGED_FILE
 
 
-def _write_managed(yaml_path: Path, path: Path, data: dict) -> None:
+def _read_managed(path: Path, root: Path) -> tuple[dict, dict | None]:
+    if path == root / SETTINGS_FILE:
+        originals = project_settings.snapshot(root)
+        raw = strict_yaml_mapping(originals[SETTINGS_FILE].decode())
+        return {"accounts": dict(raw["orchestration"].get("accounts") or {})}, originals
+    return orchestrator.load_managed(path), None
+
+
+def _write_managed(yaml_path: Path, path: Path, data: dict, *, root: Path,
+                   originals: dict | None) -> None:
     """Only a merged config that loads is written, and atomically."""
     import yaml
+    if originals is not None:
+        raw = strict_yaml_mapping(originals[SETTINGS_FILE].decode())
+        raw["orchestration"]["accounts"] = data.get("accounts") or {}
+        content = project_settings.serialize(raw, load_registry(), root)
+        _write_config_changes(root, {SETTINGS_FILE: content}, originals)
+        return
     orchestrator.parse(yaml_path.read_text(), str(yaml_path), load_registry(), data, str(path))
     tmp = path.with_suffix(".yaml.tmp")
     tmp.write_text("# Project accounts. Managed by `aok project-account-*`; agents and "
@@ -229,84 +249,20 @@ _MANAGED_HEADER = ("# Project accounts. Managed by `aok project-account-*`; agen
 
 
 def _config_migrate(args: argparse.Namespace) -> dict[str, Any]:
-    import yaml
-    from .security import redact_obj
     root = find_root()
-    directory = config_dir(root)
-    cfg = load_config(root)
-    names = (SETTINGS_FILE, LEGACY_SETTINGS,
-             *(f"{d}/{p}" for d in (AI_DIR, LEGACY_AI_DIR)
-               for p in (orchestrator.ORCHESTRATOR_FILE, orchestrator.MANAGED_FILE)))
-    original = {name: read_project_config_bytes(root, name) for name in names}
-    moves: list[str] = []
-    changes: dict[str, bytes | None] = {}
-    preview: dict[str, str] = {}
-    legacy = directory == LEGACY_AI_DIR
-    if legacy:
-        # Historical direct CODEX_HOME/routing settings cannot be copied into
-        # the shared project settings document. Their translation needs an
-        # explicit owner-reviewed local execution profile.
-        defaults = BridgeConfig()
-        if (cfg.accounts or cfg.default_account != defaults.default_account
-                or cfg.auto_switch != defaults.auto_switch):
-            raise ValueError(
-                "legacy runtime account/routing settings require an owner-reviewed local profile; "
-                "no files changed. Preserve the private original and review a manual transition "
-                "to .aok/accounts.yaml and .aok/orchestrator.yaml before retiring the legacy configuration."
-            )
-        raw = (legacy_runtime_mapping(original[LEGACY_SETTINGS].decode("utf-8"))
-               if original[LEGACY_SETTINGS] is not None else {})
-        text = yaml.safe_dump({"version": 1, "runtime": raw}, sort_keys=False, allow_unicode=True)
-        new_cfg = config_from_texts(text, None)
-        if new_cfg.model_dump() != cfg.model_dump():
-            raise ValueError("runtime YAML migration would change the effective settings")
-        changes[SETTINGS_FILE] = text.encode("utf-8")
-        preview[SETTINGS_FILE] = text
-        if original[LEGACY_SETTINGS] is not None:
-            changes[LEGACY_SETTINGS] = None
-            moves.append(f"{LEGACY_SETTINGS} -> {SETTINGS_FILE} (runtime); remove legacy after backup")
-    if original[f"{directory}/{orchestrator.ORCHESTRATOR_FILE}"] is not None:
-        plan = orchestrator.migration_plan(root, cfg)
-        if plan["changed"]:
-            for name, text in ((orchestrator.MANAGED_FILE, _MANAGED_HEADER +
-                                yaml.safe_dump(plan["accounts_yaml"], sort_keys=True)),
-                               (orchestrator.ORCHESTRATOR_FILE,
-                                yaml.safe_dump(plan["orchestrator_yaml"], sort_keys=False))):
-                key = f"{AI_DIR}/{name}"
-                changes[key] = text.encode("utf-8")
-                preview[key] = text
-            moves.extend(plan["moves"])
-    if legacy:
-        for name in (orchestrator.MANAGED_FILE, orchestrator.ORCHESTRATOR_FILE):
-            source, target = f"{LEGACY_AI_DIR}/{name}", f"{AI_DIR}/{name}"
-            if original[source] is not None:
-                if target not in changes:
-                    changes[target] = original[source]
-                    preview[target] = original[source].decode("utf-8")
-                changes[source] = None
-                moves.append(f"{source} -> {target}; remove legacy after backup")
+    original, changes, moves, registry_before, registry_after = project_settings.plan_migration(root)
     if not changes:
         return {"changed": False, "applied": False, "moves": [],
-                "note": "already on the one-owner layout; nothing written"}
+                "note": "already on the canonical layout, or no configuration exists"}
     if not args.apply:
-        return {"changed": True, "applied": False, "moves": redact_obj(moves),
-                **{name: "# Validated migration output; content omitted from preview for privacy.\n"
-                   for name in preview},
-                "note": "apply backs up original files to .aok/backup-<UTC stamp>/; "
-                        "known legacy configuration files are removed only after migration. Nothing was written."}
-    # A crash before removal leaves an ambiguous pair and fails closed rather than
-    # selecting a partially migrated config.
-    changes = dict(sorted(changes.items(), key=lambda item: item[1] is None))
-    backup = _write_config_changes(root, changes, original)
-    if legacy:
-        # Never remove an unrelated or user-modified legacy file (including an old
-        # ignore marker whose installer ownership has not been proved here).
-        old_dir = root / LEGACY_AI_DIR
-        if old_dir.is_dir() and not old_dir.is_symlink():
-            with contextlib.suppress(OSError):
-                old_dir.rmdir()  # succeeds only when empty
+        return {"changed": True, "applied": False, "moves": moves,
+                SETTINGS_FILE: "# Validated migration output; content omitted from preview for privacy.\n",
+                "note": "Nothing was written. Applying saves private backups, then retires legacy files. "
+                        "Review project account references before sharing the tracked settings."}
+    backup = project_settings.with_registry(registry_before, registry_after,
+        lambda: _write_config_changes(root, changes, original))
     return {"changed": True, "applied": True, "backup": str(backup) if backup else None,
-            "moves": redact_obj(moves), "written": [name for name, value in changes.items() if value is not None],
+            "moves": moves, "written": [name for name, value in changes.items() if value is not None],
             "removed": [name for name, value in changes.items() if value is None]}
 
 
@@ -396,6 +352,13 @@ def _load_layout(texts: dict[str, str | None]) -> tuple[Any, BridgeConfig]:
     import yaml
     cfg = config_from_texts(texts.get(SETTINGS_FILE), texts.get("config.json"))
     registry = load_registry()
+    canonical = texts.get(SETTINGS_FILE)
+    if canonical is not None:
+        settings = parse_project_settings(canonical)
+        if settings.version == 2:
+            if any(texts.get(n) is not None for n in (orchestrator.ORCHESTRATOR_FILE, orchestrator.MANAGED_FILE, "config.json")):
+                raise ValueError("version 2 settings conflicts with legacy configuration")
+            return project_settings.resolve_orchestration(settings, registry), cfg
     orch_text = texts.get(orchestrator.ORCHESTRATOR_FILE)
     if orch_text is None:
         return orchestrator.with_verify_settings(orchestrator.legacy(cfg, registry), cfg), cfg
@@ -496,8 +459,10 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
             value = strict_yaml_value(args.value)
         except (ValueError, yaml.YAMLError) as e:
             raise ValueError(f"value is not valid YAML: {e}") from None
+    settings = load_project_settings(root)
+    unified = settings is not None and settings.version == 2
     legacy = not (ai / orchestrator.ORCHESTRATOR_FILE).exists()
-    name = _file_of(parts[0], legacy)
+    name = SETTINGS_FILE if unified else _file_of(parts[0], legacy)
     names = (orchestrator.ORCHESTRATOR_FILE, orchestrator.MANAGED_FILE, "config.json", SETTINGS_FILE)
     paths = {n: (n if n == SETTINGS_FILE else LEGACY_SETTINGS if n == "config.json" else f"{AI_DIR}/{n}")
              for n in names}
@@ -510,7 +475,9 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
     if name == SETTINGS_FILE:
         if texts["config.json"] is not None:
             raise ValueError(f"{LEGACY_SETTINGS} is migration-only; run aok config-migrate --apply first")
-        if parts[0] not in ("runtime", "integrations", "artifacts"):
+        if unified and parts[0] in ("accounts", *_ORCH_KEYS):
+            parts = ["orchestration", *parts]
+        elif parts[0] not in ("runtime", "integrations", "artifacts", "orchestration"):
             parts = ["runtime", *parts]
     try:
         old_orch, old_cfg = _load_layout(texts)
@@ -525,6 +492,10 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
         raise ValueError(f"{paths[name]}: invalid YAML: {e}") from None
     if not isinstance(data, dict):
         raise ValueError(f"{paths[name]}: expected a mapping at the top level")
+    if unified and parts[:2] == ["orchestration", "accounts"] and len(parts) > 2 and old_orch is not None:
+        name_key = parts[2]
+        if name_key in old_orch.accounts_from_registry and name_key not in ((data.get("orchestration") or {}).get("accounts") or {}) and (unset or len(parts) > 3):
+            raise ValueError("registry account must be explicitly declared by login reference first")
     if parts[0] == "accounts" and len(parts) > 1:
         account = parts[1]
         raw_orch = yaml.safe_load(texts[orchestrator.ORCHESTRATOR_FILE] or "") or {}
@@ -554,6 +525,8 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
         new_text = yaml.safe_dump(data, sort_keys=False)
     new_texts = {**texts, name: new_text}
     new_orch, new_cfg = _load_layout(new_texts)
+    if unified:
+        project_settings.serialize(data, load_registry(), root)
     before = (set(orchestrator.deprecated(old_orch, old_cfg)) if old_orch is not None else set())
     created = [d for d in orchestrator.deprecated(new_orch, new_cfg) if d not in before]
     if created:
@@ -579,7 +552,7 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
 
 def _project_account_add(args: argparse.Namespace) -> dict[str, Any]:
     root, yaml_path, path = _managed_paths()
-    data = orchestrator.load_managed(path)
+    data, originals = _read_managed(path, root)
     current = orchestrator.load(root, load_config(root))
     agent = args.agent or f"agent-{args.name}"
     if args.name in current.accounts_in_orchestrator or args.name in (data.get("accounts") or {}):
@@ -628,6 +601,10 @@ def _project_account_add(args: argparse.Namespace) -> dict[str, Any]:
     if args.model:
         spec["model"] = args.model
     # Only the account goes into accounts.yaml; agents and roles are the human's to paste.
+    registry_before = load_registry()
+    registry_after = dict(registry_before)
+    if originals is not None:
+        account = project_settings.bind_home(root, args.name, account, registry_after)
     data = {**data, "accounts": {**(data.get("accounts") or {}), args.name: account}}
     paste = {"agents": f"{agent}: {json.dumps(spec)}"}
     command = f"aok project-agent-add {agent} --account {args.name} --role executor --apply"
@@ -636,7 +613,11 @@ def _project_account_add(args: argparse.Namespace) -> dict[str, Any]:
     # The isolation check routing applies, before anything is written.
     resolve_profile(args.name, provider, resolve_home, root, args.token_env,
                     args.credential, args.credential_kind)
-    _write_managed(yaml_path, path, data)
+    if originals is not None:
+        project_settings.with_registry(registry_before, registry_after,
+            lambda: _write_managed(yaml_path, path, data, root=root, originals=originals))
+    else:
+        _write_managed(yaml_path, path, data, root=root, originals=originals)
     if home is not None and not home.exists():
         home.mkdir(mode=0o700, parents=True)
         if provider == "openai":
@@ -665,17 +646,25 @@ def _edit_orchestrator(args: argparse.Namespace, edit: Any) -> dict[str, Any]:
 
     import yaml
     root, path, managed = _managed_paths()
+    unified = path == root / SETTINGS_FILE
+    originals = project_settings.snapshot(root) if unified else None
+    raw = strict_yaml_mapping(originals[SETTINGS_FILE].decode()) if unified else None
     try:
-        data = yaml.safe_load(path.read_text()) or {}
+        data = raw["orchestration"] if unified else yaml.safe_load(path.read_text()) or {}
     except yaml.YAMLError as e:
         raise ValueError(f"{path}: invalid YAML: {e}") from None
     if not isinstance(data, dict):
         raise ValueError(f"{path}: expected a mapping at the top level")
     new = copy.deepcopy(data)
     out = edit(new, orchestrator.load(root, load_config(root)))
-    out |= {"file": f".aok/{orchestrator.ORCHESTRATOR_FILE}", "applied": False}
+    out |= {"file": path.relative_to(root).as_posix(), "applied": False}
     if new == data:
         return out | {"changed": False, "note": "unchanged; nothing written"}
+    if unified:
+        raw["orchestration"] = new
+        content = project_settings.serialize(raw, load_registry(), root)
+        backup = _write_config_changes(root, {SETTINGS_FILE: content}, originals) if args.apply else None
+        return out | {"changed": True, "applied": bool(args.apply), "backup": str(backup) if backup else None}
     new_text = yaml.safe_dump(new, sort_keys=False)
     orchestrator.parse(new_text, str(path), load_registry(), orchestrator.load_managed(managed),
                        str(managed))
@@ -761,7 +750,7 @@ def _project_agent_remove(args: argparse.Namespace) -> dict[str, Any]:
         agents = data.get("agents") or {}
         if name not in agents:
             if name in orch.agents:
-                raise ValueError(f"agent {name} is not declared in .aok/orchestrator.yaml; "
+                raise ValueError(f"agent {name} is not declared in the project orchestration profile; "
                                  f"change it in .aok/{orchestrator.MANAGED_FILE}")
             return {"action": "remove", "agent": name, "roles": {}, "pinned_tasks": []}
         roles = data.get("roles") or {}
@@ -808,7 +797,7 @@ def _project_account_limits(args: argparse.Namespace) -> dict[str, Any]:
     """Set or clear the 5-hour and weekly limits of an account in .aok/accounts.yaml; other
     limit keys (budget_usd, pricing, ...) are kept."""
     root, yaml_path, path = _managed_paths()
-    data = orchestrator.load_managed(path)
+    data, originals = _read_managed(path, root)
     accounts = dict(data.get("accounts") or {})
     _own_account(args.name, accounts, path, root)
     entry = dict(accounts[args.name])
@@ -825,13 +814,13 @@ def _project_account_limits(args: argparse.Namespace) -> dict[str, Any]:
     else:
         entry.pop("limits", None)
     accounts[args.name] = entry
-    _write_managed(yaml_path, path, {**data, "accounts": accounts})
+    _write_managed(yaml_path, path, {**data, "accounts": accounts}, root=root, originals=originals)
     return {"account": args.name, "limits": entry.get("limits") or {}}
 
 
 def _project_account_remove(args: argparse.Namespace) -> dict[str, Any]:
     root, yaml_path, path = _managed_paths()
-    data = orchestrator.load_managed(path)
+    data, originals = _read_managed(path, root)
     accounts = dict(data.get("accounts") or {})
     _own_account(args.name, accounts, path, root)
     legacy_agents = data.get("agents") or {}
@@ -854,7 +843,7 @@ def _project_account_remove(args: argparse.Namespace) -> dict[str, Any]:
     executor = [a for a in data.get("executor") or [] if a not in gone]
     data = {"accounts": accounts, **({"agents": agents} if agents else {}),
             **({"executor": executor} if executor else {})}
-    _write_managed(yaml_path, path, data)
+    _write_managed(yaml_path, path, data, root=root, originals=originals)
     deleted = False
     if entry.get("credential") == "keychain":
         done = keychain("delete-generic-password", "-s", KEYCHAIN_SERVICE,
@@ -1147,11 +1136,15 @@ async def _run(args: argparse.Namespace) -> Any:
         root = find_root()
         cfg_here = load_config(root)
         orch = orchestrator.load(root, cfg_here)
+        settings = load_project_settings(root)
+        migration_required = (config_dir(root) == LEGACY_AI_DIR or bool(settings and settings.version == 1)
+                              or any(read_project_config_bytes(root, f"{AI_DIR}/{n}") is not None
+                                     for n in (orchestrator.ORCHESTRATOR_FILE, orchestrator.MANAGED_FILE)))
         out: dict[str, Any] = {
             "ok": True, "source": orch.source, "runtime_source": cfg_here.source_file,
-            "migration_required": config_dir(root) == LEGACY_AI_DIR,
+            "migration_required": migration_required,
             "execution_profile_unconfigured": orch.source.startswith("legacy"),
-            "settings_status": ("MIGRATION_REQUIRED" if config_dir(root) == LEGACY_AI_DIR else
+            "settings_status": ("MIGRATION_REQUIRED" if migration_required else
                                 "VALID" if (root / SETTINGS_FILE).is_file() else "MISSING"),
             "stages": orch.workflow.stages,
             "review_policy": orch.workflow.review_policy,
@@ -1165,8 +1158,8 @@ async def _run(args: argparse.Namespace) -> Any:
         if warnings:
             out["warnings"] = warnings
         moved = orchestrator.deprecated(orch, cfg_here)
-        if config_dir(root) == LEGACY_AI_DIR:
-            moved.insert(0, "legacy .ai configuration is migration-only; run aok config-migrate --apply")
+        if migration_required:
+            moved.insert(0, "legacy configuration: preview aok config-migrate, then apply to consolidate settings")
         if moved:
             out["deprecated"] = moved
         errors = []
@@ -1197,29 +1190,30 @@ async def _run(args: argparse.Namespace) -> Any:
     if args.cmd == "config-init":
         root = find_root()
         if config_dir(root) == LEGACY_AI_DIR:
-            raise ValueError("legacy .ai configuration is migration-only; run aok config-migrate --apply first")
-        load_config(root)
-        target = root / AI_DIR / orchestrator.ORCHESTRATOR_FILE
-        accounts_target = root / AI_DIR / orchestrator.MANAGED_FILE
-        for existing in (target, accounts_target):
-            if existing.exists():
-                print(f"refused: {existing} exists; edit it or remove it first", file=sys.stderr)
-                raise SystemExit(1)
-        ensure_ai_dir(root)
-        shutil.copyfile(EXAMPLES / f"{args.example}.yaml", target)
-        written = [target]
-        settings = root / SETTINGS_FILE
-        if not settings.exists():
-            with settings.open("x", encoding="utf-8") as f:
-                f.write("version: 1\nruntime: {}\n")
-            written.append(settings)
+            raise ValueError("legacy configuration is migration-only; run aok config-migrate --apply")
+        originals = project_settings.snapshot(root)
+        if any(originals[f"{AI_DIR}/{p}"] is not None for p in
+               (orchestrator.ORCHESTRATOR_FILE, orchestrator.MANAGED_FILE)):
+            raise ValueError("existing orchestration profile; migrate it instead of overwriting")
+        raw = strict_yaml_mapping(originals[SETTINGS_FILE].decode()) if originals[SETTINGS_FILE] else {"version": 2}
+        if raw.get("orchestration") is not None:
+            raise ValueError("existing orchestration profile; edit it instead")
+        profile = strict_yaml_mapping((EXAMPLES / f"{args.example}.yaml").read_text())
         accounts_source = EXAMPLES / f"{args.example}.accounts.yaml"
         if accounts_source.exists():
-            shutil.copyfile(accounts_source, accounts_target)
-            written.append(accounts_target)
-        print("wrote " + "\nwrote ".join(map(str, written)) +
-              f"\nEdit accounts in {accounts_target} and agents in {target}, "
-              "then run: aok config-check")
+            orchestrator._with_managed(profile, strict_yaml_mapping(accounts_source.read_text()))
+        raw["version"] = 2
+        for key in orchestrator.VERIFY_KEYS:
+            if key in (profile.get("workflow") or {}):
+                example_value = profile["workflow"].pop(key)
+                raw.setdefault("runtime", {}).setdefault(key, example_value)
+        registry_before = load_registry()
+        registry_after = dict(registry_before)
+        raw["orchestration"] = project_settings.bind_profile(root, profile, registry_after)
+        content = project_settings.serialize(raw, registry_after, root)
+        project_settings.with_registry(registry_before, registry_after,
+            lambda: _write_config_changes(root, {SETTINGS_FILE: content}, originals))
+        print(f"wrote {root / SETTINGS_FILE}\nReview orchestration.accounts and orchestration.agents; run aok config-check")
         return None
     if args.cmd == "config-migrate":
         return _config_migrate(args)
@@ -1460,7 +1454,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("health", help="adapters, logins, quota and task counts; exit 1 when "
                               "not OK")
     sub.add_parser("config-check", help="validate .aok/settings.yaml and local accounts/orchestrator configuration (or legacy-only input)")
-    sub.add_parser("config-init", help="HUMAN ONLY: start .aok/orchestrator.yaml from an "
+    sub.add_parser("config-init", help="HUMAN ONLY: start an orchestration profile in .aok/settings.yaml from an "
                                        "example; without one, list the examples").add_argument(
         "example", nargs="?", choices=[p.stem for p in _example_files()])
     sub.add_parser("config-migrate", help="HUMAN ONLY: migrate legacy runtime JSON to .aok/settings.yaml and split local "
@@ -1541,7 +1535,7 @@ def main(argv: list[str] | None = None) -> None:
                                                   ".aok/accounts.yaml and its Keychain token; "
                                                   "its home is kept"
                    ).add_argument("name")
-    pag = sub.add_parser("project-agent-add", help="HUMAN ONLY: add an agent to .aok/orchestrator.yaml "
+    pag = sub.add_parser("project-agent-add", help="HUMAN ONLY: add an agent to .aok/settings.yaml "
                                                    "(and to a role); previews unless --apply")
     pag.add_argument("agent")
     target = pag.add_mutually_exclusive_group(required=True)
@@ -1555,7 +1549,7 @@ def main(argv: list[str] | None = None) -> None:
     pag.add_argument("--role", help="also add the agent to this role")
     pag.add_argument("--default", action="store_true", help="make it the role's default (first)")
     prem = sub.add_parser("project-agent-remove", help="HUMAN ONLY: remove an agent and its role "
-                                                       "entries from .aok/orchestrator.yaml; "
+                                                       "entries from .aok/settings.yaml; "
                                                        "previews unless --apply")
     prem.add_argument("agent")
     for cmd in (pag, prem):

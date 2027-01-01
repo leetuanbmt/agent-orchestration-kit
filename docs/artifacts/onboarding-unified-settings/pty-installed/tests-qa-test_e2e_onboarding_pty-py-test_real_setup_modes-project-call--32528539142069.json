@@ -1,0 +1,68 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Choose an account source",
+        "Project-specific account"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    },
+    {
+      "observed": [
+        "Provider and account",
+        "Review"
+      ]
+    },
+    {
+      "keys": "\t"
+    },
+    {
+      "keys": "\u001b[200~project-codex\u001b[201~"
+    },
+    {
+      "keys": "\t"
+    },
+    {
+      "keys": "\u001b[200~/tmp/aok-onboarding-wheel-pty-180664f/test_real_setup_modes_project_0/home/isolated-provider\u001b[201~"
+    },
+    {
+      "keys": "\t"
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Review before writing",
+        "Apply setup"
+      ]
+    },
+    {
+      "keys": "\u001b[Z\r"
+    },
+    {
+      "observed": [
+        "Tasks",
+        "Quit"
+      ]
+    },
+    {
+      "keys": "q"
+    }
+  ]
+}

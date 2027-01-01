@@ -138,7 +138,7 @@ aok provider health claude
 
 ## 4. Thiết lập repository
 
-`aok init` tạo `.aok/settings.yaml` nếu chưa có cấu hình. Dự án còn JSON cũ: dùng `aok config-migrate` preview rồi human `aok config-migrate --apply` để backup, chuyển sang YAML và loại bỏ file legacy. Nếu cả hai file active tồn tại, AOK từ chối ambiguity; không tự xóa giá trị chưa review.
+`aok` mở wizard TUI trên Git workspace mới: inspect không ghi file, chọn account/provider, review rồi Apply. `aok init` tạo `.aok/settings.yaml` v2 nếu chưa có cấu hình. Dự án còn JSON/sidecars cũ: dùng `aok config-migrate` preview rồi human `aok config-migrate --apply` để backup, chuyển sang YAML và loại bỏ file legacy. Nếu cả hai file active tồn tại, AOK từ chối ambiguity; không tự xóa giá trị chưa review.
 
 ### 4.1. Existing project (brownfield)
 
@@ -177,7 +177,7 @@ Nếu repo đã có Git/history, không chạy `git init` hay tạo lại file. 
 
 ### 4.3. Lựa chọn mẫu theo workflow
 
-Chạy một **trong** các lựa chọn (terminal interactive). Chỉ chạy `config-init <example>` nếu cả hai file account/orchestrator chưa tồn tại. Với setup có sẵn, `config-check` và `config-migrate` preview trước khi sửa, không ghi đè.
+Chạy một **trong** các lựa chọn (terminal interactive). Chỉ chạy `config-init <example>` nếu chưa có orchestration profile. Với setup có sẵn, `config-check` và `config-migrate` preview trước khi sửa, không ghi đè.
 
 | Nhu cầu | Mẫu | Runtime cần |
 |---|---|---|
@@ -206,9 +206,7 @@ Claude-only: dùng `aok config-init single-claude` và login `claude-work` ở m
 
 | File | Trách nhiệm / ownership |
 |---|---|
-| `.aok/settings.yaml` | Runtime/sandbox/verification/business pins dưới `runtime`; chọn host workspace/plugin dưới `integrations`; semantic paths dưới `artifacts.paths`. File duy nhất cho project settings, tracked và owner review. |
-| `.aok/accounts.yaml` | Account của project, home/login reference, concurrency, quota. Không chứa secret, không commit. |
-| `.aok/orchestrator.yaml` | Agent, account mapping, adapter, role, workflow, routing. Local, không commit theo mặc định của kit. |
+| `.aok/settings.yaml` | Runtime, integrations, artifacts và orchestration (login reference, limits, agent, role, workflow, routing). File duy nhất cho project settings, tracked và owner review. Auth home và secret không nằm trong file này. |
 | `.aok/logs/` | Bản export log redacted do human yêu cầu; ignore Git. Live DB/logs vẫn ở kho riêng ngoài worktree. |
 | `.aok/backup-*/` | Backup migration/setting, private, ignore Git. |
 | `~/.agent-bridge/` (hoặc `AGENT_BRIDGE_HOME`) | Machine registry, auth homes, state/mutex/log ngoài repo. Owner quản lý. |

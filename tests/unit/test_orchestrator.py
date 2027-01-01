@@ -83,19 +83,22 @@ def test_config_init_writes_both_files(tmp_path, monkeypatch, capsys):
     assert names[:len(expected)] == expected
     assert not any(n.endswith(".accounts") for n in names)
     init()
-    assert orch.read_text() == (EXAMPLES / "single-agent.yaml").read_text()
-    assert accounts.read_text() == (EXAMPLES / "single-agent.accounts.yaml").read_text()
-    for keep, other in ((orch, accounts), (accounts, orch)):
-        other.unlink()
-        before = keep.read_text()
-        with pytest.raises(SystemExit) as exc:
-            init("orchestrator")
-        assert exc.value.code == 1
-        assert keep.read_text() == before and not other.exists()
-        other.write_text("# mine\n")
-    with pytest.raises(SystemExit):  # both exist again: nothing is overwritten
+    settings = root / ".aok/settings.yaml"
+    raw = yaml.safe_load(settings.read_text())
+    assert raw["version"] == 2
+    assert raw["orchestration"]["accounts"]["codex-work"]["login"] == "codex-work"
+    assert "home" not in raw["orchestration"]["accounts"]["codex-work"]
+    assert not orch.exists() and not accounts.exists()
+    before = settings.read_bytes()
+    with pytest.raises(ValueError, match="existing orchestration profile"):
         init("orchestrator")
-    assert orch.read_text() == accounts.read_text() == "# mine\n"
+    assert settings.read_bytes() == before
+    for sidecar in (orch, accounts):
+        sidecar.write_text("# conflict\n")
+        with pytest.raises(ValueError):
+            init("orchestrator")
+        assert settings.read_bytes() == before
+        sidecar.unlink()
 
 
 # @pt.id KIT-ORCH-001b-config-example

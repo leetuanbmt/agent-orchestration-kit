@@ -49,7 +49,7 @@ LEGACY_ACTIVE = (LEGACY_SETTINGS, ".ai/accounts.yaml", ".ai/orchestrator.yaml")
 CANONICAL_ACTIVE = (SETTINGS_FILE, ".aok/accounts.yaml", ".aok/orchestrator.yaml")
 DEFAULT_SETTINGS = (
     b"# Project-owned AOK settings. Never store credentials here.\n"
-    b"version: 1\nruntime: {}\nintegrations:\n  hosts:\n"
+    b"version: 2\nruntime: {}\nintegrations:\n  hosts:\n"
     b"    claude:\n      enabled: true\n      format: workspace\n"
     b"artifacts:\n"
     b"  paths:\n"
@@ -276,7 +276,7 @@ def _recover_install(target: Path, manifest: Path, *, rollback: bool = False) ->
 
 
 def install(target: Path, force: bool = False, server: dict | None = None,
-            kit: Path = KIT) -> list[str]:
+            kit: Path = KIT, *, settings_seed: bytes | None = None) -> list[str]:
     """Install rules, skill, settings, MCP server and managed instructions."""
     target = target.resolve()
     if target == kit or subprocess.run(
@@ -288,7 +288,7 @@ def install(target: Path, force: bool = False, server: dict | None = None,
                  "uv tool install --editable <kit checkout>")
     with _install_guard(target):
         _recover_install(target, _manifest_path(target))
-        return _install(target, force, server, kit)
+        return _install(target, force, server, kit, settings_seed)
 
 
 def _managed_server_name(record: dict, servers: dict) -> str:
@@ -340,13 +340,15 @@ def _workspace_selection(t: _Target) -> tuple[bool, bytes | None, bytes | None, 
             print("Legacy .ai configuration retained; run aok config-migrate --apply to migrate",
                   file=sys.stderr)
             return True, None, None, LEGACY_DIR
-        return True, None, DEFAULT_SETTINGS, AOK_DIR
+        return True, None, (DEFAULT_SETTINGS if not current_names else DEFAULT_SETTINGS.replace(b"version: 2", b"version: 1", 1)), AOK_DIR
     if current.stat().st_size > 1024 * 1024:
         sys.exit(SETTINGS_FILE + " exceeds 1 MiB")
     raw = current.read_bytes()
     # Keep historical setup.sh usable without importing dependencies for the exact
     # immutable default seed. All owner-authored YAML uses the shared strict parser.
     if raw == DEFAULT_SETTINGS:
+        if len(current_names) > 1:
+            sys.exit("Version 2 settings conflicts with legacy sidecars; inspect migration backups")
         return True, raw, None, AOK_DIR
     try:
         from .config import load_project_settings
@@ -401,7 +403,8 @@ def _managed_text(content: bytes, span: tuple[int, int] | None, block: bytes) ->
     return content[:span[0]] + block + content[span[1]:]
 
 
-def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[str]:
+def _install(target: Path, force: bool, server: dict | None, kit: Path,
+             settings_seed: bytes | None = None) -> list[str]:
     t = _Target(target)
     server = server or uv_server(kit)
     manifest_path = _manifest_path(target)
@@ -410,6 +413,14 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
     _canonical_manifest_paths(manifest)
     changes: dict[str, bytes | None] = {}
     claude_workspace, config_before, seed, metadata_dir = _workspace_selection(t)
+    if settings_seed is not None:
+        if config_before is not None or metadata_dir != AOK_DIR or any(t.read(n) is not None for n in CANONICAL_ACTIVE):
+            raise ValueError("project configuration changed; restart guided setup")
+        from .config import parse_project_settings
+        new_settings = parse_project_settings(settings_seed.decode("utf-8"))
+        selected = new_settings.integrations.selected("claude")
+        claude_workspace = bool(selected and selected.format == "workspace")
+        seed = settings_seed
     if not claude_workspace and ("claude" in manifest or manifest["json"] or any(
             name.startswith(".claude/") for name in manifest["files"])):
         sys.exit("Claude workspace files were previously managed by AOK; run aok uninstall, "

@@ -60,9 +60,7 @@ ACTION_KEYS = {
     "use_account": "u", "clear_account": "x", "remove_account": "d", "add_account": "n",
 }
 CONFIG_FILES = {
-    "settings": (SETTINGS_FILE, "Shared runtime policy and IDE integration intent · 1"),
-    "orchestration": (f"{AI_DIR}/orchestrator.yaml", "Local agents, roles and workflow · 2"),
-    "accounts": (f"{AI_DIR}/accounts.yaml", "Local account references and limits · 3"),
+    "settings": (SETTINGS_FILE, "Runtime, project account references, roles, workflow and IDE intent · 1"),
 }
 NO_SELECTION = getattr(Select, "NULL", getattr(Select, "BLANK", None))
 
@@ -316,8 +314,6 @@ class PatchView(ModalScreen[None]):
 class SettingsView(ModalScreen[None]):
     BINDINGS = [Binding("escape,q,s", "app.pop_screen", "Close"),
                 Binding("1,e", "app.edit_config('settings')", "Project settings"),
-                Binding("2", "app.edit_config('orchestration')", "Orchestration"),
-                Binding("3", "app.edit_config('accounts')", "Accounts"),
                 Binding("k", "app.check_config", "Check configuration")]
 
     def __init__(self, body: Any):
@@ -1250,6 +1246,13 @@ class BridgeApp(App[None]):
                 state = "present" if present else ("missing" if key == "settings" else "optional / not configured")
                 out.append(f"  {name}  [{state}]\n")
                 out.append(f"    {description}\n", style="dim")
+            legacy_files = [f"{AI_DIR}/{name}" for name in ("accounts.yaml", "orchestrator.yaml")
+                            if read_project_config_bytes(b.root, f"{AI_DIR}/{name}") is not None]
+            if legacy_files or (settings is not None and settings.version == 1):
+                out.append("Legacy layout (migration input only)\n", style="yellow")
+                for name in legacy_files:
+                    out.append(f"  {name}  [legacy; read-only]\n")
+                out.append("Run aok config-migrate, review the preview, then --apply.\n", style="yellow")
             if settings is None:
                 out.append("Project settings missing; defaults are not proof of setup. "
                            "Run aok init to configure the project.\n", style="yellow")
@@ -1277,7 +1280,7 @@ class BridgeApp(App[None]):
             out.append(f"{terminal_safe(role):<9}{terminal_safe(', '.join(b.orch.role(role).agents) or '-')}\n")
         fallback = b.orch.routing.quota_fallback
         out.append(f"Quota fallback  {'on' if fallback.enabled else 'off'}\n")
-        out.append("\nEdit an existing file: 1 settings · 2 orchestration · 3 accounts\n", style="dim")
+        out.append("\nEdit settings.yaml: 1 or e\n", style="dim")
         return out
 
     def action_settings(self) -> None:
@@ -1296,11 +1299,13 @@ class BridgeApp(App[None]):
                 self.notify("Legacy .ai configuration: run aok config-migrate --apply first",
                             severity="warning")
                 return
+            if target != "settings":
+                self.notify("Legacy configuration: run aok config-migrate --apply first",
+                            severity="warning")
+                return
             name, _ = CONFIG_FILES[target]
             if read_project_config_bytes(self.bridge.root, name) is None:
-                command = ("aok init" if target == "settings" else
-                           "aok config-init to choose an example")
-                self.notify(f"{name} does not exist. Run {command}.", severity="warning")
+                self.notify(f"{name} does not exist. Run aok init.", severity="warning")
                 return
             path = self.bridge.root / name
             editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or ("notepad" if os.name == "nt" else "vi")
@@ -1336,25 +1341,26 @@ def run_tui() -> None:
     except RuntimeError as e:
         sys.exit(f"{e}\nRun aok inside a git project, or aok init <dir>.")
     try:
-        if config_dir(root) == LEGACY_AI_DIR:
-            sys.exit("Legacy .ai configuration detected. Run aok config-migrate to preview, "
-                     "then aok config-migrate --apply.")
+        directory = config_dir(root)
         settings = load_project_settings(root)
-        local = any(read_project_config_bytes(root, name) is not None
-                    for name, _ in list(CONFIG_FILES.values())[1:])
+        local = any(read_project_config_bytes(root, f"{directory}/{filename}") is not None
+                    for filename in ("accounts.yaml", "orchestrator.yaml"))
     except (ValueError, OSError) as exc:
         sys.exit(f"Configuration blocked: {redact(str(exc), 300)}\n"
                  "Run aok config-check before opening the dashboard.")
-    if settings is None and not local:
-        answer = input(f"Project settings missing in {root}. Configure aok here? [y/N] ")
-        if answer.strip().lower() != "y":
+    needs_setup = settings is None and not local and directory != LEGACY_AI_DIR
+    migration = directory == LEGACY_AI_DIR or local
+    missing_profile = settings is not None and settings.version == 2 and settings.orchestration is None
+    if needs_setup or migration or missing_profile:
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            sys.exit("Workspace setup requires an interactive terminal. "
+                     "Run aok init or aok config-migrate --apply explicitly.")
+        from .onboarding import run_onboarding
+        if not run_onboarding(root, migration=migration,
+                              allow_continue=(missing_profile or (migration and directory != LEGACY_AI_DIR and
+                                              settings is not None and settings.version == 1)),
+                              existing_profile_missing=missing_profile):
             return
-        from .cli import _server_entry
-        for name in install.install(root, server=_server_entry()):
-            print("updated", name)
-    elif settings is None:
-        print("Local orchestration/accounts found, but project settings are missing. "
-              "Defaults apply; run aok init to complete setup.")
     observer = platforms.execution_block_reason() is not None
     bridge = Bridge(root, create=not observer)
     if not observer:

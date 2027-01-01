@@ -120,7 +120,7 @@ def test_preview_writes_nothing(project, monkeypatch):
     before = snapshot(project)
     out = run(False)
     assert out["applied"] is False and out["changed"] is True
-    assert ".aok/accounts.yaml" in out and ".aok/orchestrator.yaml" in out and ".aok/settings.yaml" in out
+    assert ".aok/accounts.yaml" not in out and ".aok/orchestrator.yaml" not in out and ".aok/settings.yaml" in out
     assert "Nothing was written" in out["note"]
     assert snapshot(project) == before
     assert not list((project / ".ai").glob("backup-*"))
@@ -147,18 +147,22 @@ def test_apply(project, monkeypatch):
     assert [str(b) for b in backups] == [out["backup"]]
     assert (backups[0] / "orchestrator.yaml").read_bytes() == orch_before
     assert (backups[0] / "accounts.yaml").read_bytes() == managed_before
-    assert (project / ".aok/accounts.yaml").read_text().startswith("# Project accounts.")
+    settings = yaml.safe_load((project / ".aok/settings.yaml").read_text())
+    assert settings["version"] == 2
+    assert not (project / ".aok/accounts.yaml").exists()
+    assert not (project / ".aok/orchestrator.yaml").exists()
+    assert all("home" not in v for v in settings["orchestration"]["accounts"].values())
     assert not (ai / "accounts.yaml").exists() and not (ai / "orchestrator.yaml").exists()
     after = orchestrator.load(project, BridgeConfig())
     assert after.model_dump() == current
-    assert not (after.accounts_in_orchestrator or after.accounts_from_registry
-                or after.agents_in_accounts_file)
+    assert not (after.accounts_from_registry or after.agents_in_accounts_file)
     snap = snapshot(project)
     again = run(True)
     assert again["changed"] is False and again["applied"] is False
     assert snapshot(project) == snap
     assert len(list((project / ".aok").glob("backup-*"))) == 1
-    assert registry.read_bytes() == reg_before
+    assert {k: load_registry()[k] for k in json.loads(reg_before)} == json.loads(reg_before)
+    assert set(load_registry()) - set(json.loads(reg_before)) == {"printless004", "claude-thuyseatch", "vydnt"}
 
 
 # @pt.id T0142-guards

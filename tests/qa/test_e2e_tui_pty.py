@@ -45,6 +45,13 @@ def test_terminal_user_run_and_read_patch(sandbox: Sandbox):
     reader = threading.Thread(target=drain, daemon=True); reader.start()
     try:
         deadline = time.monotonic()+15
+        while b"Open existing dashboard" not in captured and time.monotonic()<deadline and proc.poll() is None:
+            time.sleep(.1)
+        assert b"Open existing dashboard" in captured
+        for _ in range(4):
+            os.write(master, b"\t"); time.sleep(.2)
+        os.write(master, b"\r")  # deliberate choice of the established fallback profile
+        deadline = time.monotonic()+15
         # Navigation renders before task rows; wait for the actual context-dependent action.
         while b"Run task" not in captured and time.monotonic()<deadline and proc.poll() is None:
             time.sleep(.1)
@@ -105,8 +112,7 @@ def test_terminal_user_reads_project_settings(sandbox: Sandbox):
     try:
         wait_for(b"Run task")
         os.write(master, b"s")
-        wait_for(b".aok/settings.yaml", b".aok/orchestrator.yaml", b".aok/accounts.yaml",
-                 b"native discovery unverified", b"Close")
+        wait_for(b".aok/settings.yaml", b"native discovery unverified", b"Close")
         os.write(master, b"q")  # modal Close shortcut
         wait_for(b"Tasks", b"Quit")
         os.write(master, b"q")  # global Quit shortcut
@@ -180,6 +186,10 @@ def test_terminal_operator_projects_providers_and_result(sandbox: Sandbox):
 
     master, slave, proc = spawn("tui")
     try:
+        wait_for(master, proc, b"Open existing dashboard")
+        for _ in range(4):
+            os.write(master, b"\t"); time.sleep(.2)
+        os.write(master, b"\r")
         wait_for(master, proc, b"Projects", b"Providers", b"Run task")
         os.write(master, b"\x1bOS")  # xterm F4
         wait_for(master, proc, b"Registered projects", b"read only")
@@ -250,6 +260,10 @@ def test_terminal_empty_project_and_portable_navigation(sandbox: Sandbox):
         pytest.fail(f"missing {needles}: {bytes(data[-3000:])!r}")
 
     try:
+        wait_for(b"Open existing dashboard")
+        for _ in range(4):
+            os.write(master, b"\t"); time.sleep(.2)
+        os.write(master, b"\r")
         wait_for(b"No tasks yet", b"Quit")
         os.write(master, b"2")
         wait_for(b"No task selected")

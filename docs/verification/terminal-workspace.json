@@ -140,6 +140,132 @@
       ],
       "driver": "tests/qa/test_e2e_tui_pty.py",
       "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_tui_pty.py::test_terminal_empty_project_and_portable_navigation"
+    },
+    {
+      "id": "workspace-onboarding-inspection",
+      "kind": "security",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Open a fresh Git project through bare aok; inspect, cancel, restart and invoke without a TTY."
+      ],
+      "expected": "No project/global registry writes until explicit Apply; safe noninteractive refusal; guided menu reopens.",
+      "evidence": [
+        "Actual POSIX PTY events and exit, project/machine registry before/after assertions; separate rendered fixture screenshots."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_fresh_setup_inspect_cancel_restart_and_non_tty"
+    },
+    {
+      "id": "workspace-onboarding-account-selection",
+      "kind": "normal",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Choose inherited provider, previously registered machine login or separate project account; review, apply and reopen."
+      ],
+      "expected": "Only one project settings YAML, account home and credentials outside Git, dashboard opens and reopens. Actual provider auth remains separate.",
+      "evidence": [
+        "Actual POSIX PTY events and exit, project/machine registry before/after assertions; separate rendered fixture screenshots."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_real_setup_modes"
+    },
+    {
+      "id": "workspace-onboarding-migration",
+      "kind": "recovery",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Preview old v1 plus sidecars, cancel, reopen, apply explicitly and restart."
+      ],
+      "expected": "No preview writes; private backup preserves originals; one v2 configuration; legacy files retired; routing preserved.",
+      "evidence": [
+        "Actual POSIX PTY events and exit, project/machine registry before/after assertions; separate rendered fixture screenshots."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_migration_preview_cancel_apply_and_reopen"
+    },
+    {
+      "id": "workspace-onboarding-concurrent-edit",
+      "kind": "negative",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Modify settings from another process between preview and Apply."
+      ],
+      "expected": "Stale Apply blocked, concurrent owner changes preserved.",
+      "evidence": [
+        "Actual POSIX PTY events and exit, project/machine registry before/after assertions; separate rendered fixture screenshots."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_preview_refuses_concurrent_configuration"
+    },
+    {
+      "id": "workspace-onboarding-existing-settings",
+      "kind": "alternative",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Start an initialized v2 project without orchestration, configure a profile."
+      ],
+      "expected": "Existing owner runtime preserved; no reinstall or duplicate sidecar.",
+      "evidence": [
+        "Actual POSIX PTY events and exit, project/machine registry before/after assertions; separate rendered fixture screenshots."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_configure_existing_unbound_profile"
+    },
+    {
+      "id": "workspace-onboarding-mouse",
+      "kind": "normal",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Click native terminal mouse events on Inspect and Cancel in a clean Git project."
+      ],
+      "expected": "Read-only inspection visible; project and isolated HOME unchanged.",
+      "evidence": [
+        "Actual POSIX PTY events and exit, project/machine registry before/after assertions; separate rendered fixture screenshots."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_mouse_inspection_is_read_only"
+    },
+    {
+      "id": "workspace-onboarding-registry-change",
+      "kind": "negative",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok (bare executable)",
+      "steps": [
+        "Change the machine registry while inherited sign-in setup is on review screen."
+      ],
+      "expected": "Apply refuses stale account binding; preserve the new registry bytes and untouched project files.",
+      "evidence": [
+        "Actual PTY events and byte equality assertions."
+      ],
+      "driver": "tests/qa/test_e2e_onboarding_pty.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_onboarding_pty.py::test_preview_refuses_concurrent_registry"
     }
   ]
 }

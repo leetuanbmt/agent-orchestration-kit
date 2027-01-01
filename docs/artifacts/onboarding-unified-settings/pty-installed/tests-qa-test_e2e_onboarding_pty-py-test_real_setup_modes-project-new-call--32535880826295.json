@@ -1,0 +1,66 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Initialize",
+        "Inspect only"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Choose an account source",
+        "Project-specific account"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    },
+    {
+      "observed": [
+        "Provider and account",
+        "Review"
+      ]
+    },
+    {
+      "keys": "\t"
+    },
+    {
+      "keys": "\u001b[200~project-codex\u001b[201~"
+    },
+    {
+      "keys": "\t"
+    },
+    {
+      "keys": "\t"
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Review before writing",
+        "Apply setup",
+        "Create fresh private auth home"
+      ]
+    },
+    {
+      "keys": "\u001b[Z\r"
+    },
+    {
+      "observed": [
+        "Tasks",
+        "Quit"
+      ]
+    },
+    {
+      "keys": "q"
+    }
+  ]
+}

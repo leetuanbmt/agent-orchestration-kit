@@ -1,0 +1,53 @@
+{
+  "command": "aok (bare executable)",
+  "terminal": "80x24 POSIX PTY",
+  "fixture": true,
+  "exit_code": 0,
+  "events": [
+    {
+      "observed": [
+        "Configure profile",
+        "Open existing dashboard"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Choose an account source",
+        "Project-specific account"
+      ]
+    },
+    {
+      "keys": "\r"
+    },
+    {
+      "observed": [
+        "Provider and account",
+        "Review"
+      ]
+    },
+    {
+      "keys": "\t\r"
+    },
+    {
+      "observed": [
+        "Review before writing",
+        "Apply setup"
+      ]
+    },
+    {
+      "keys": "\u001b[Z\r"
+    },
+    {
+      "observed": [
+        "Tasks",
+        "Quit"
+      ]
+    },
+    {
+      "keys": "q"
+    }
+  ]
+}

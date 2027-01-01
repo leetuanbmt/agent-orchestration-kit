@@ -210,7 +210,7 @@ def usage_view(report: dict[str, Any]) -> Group:
                           _amount(check.get("threshold"), unit),
                           _amount(check.get("remaining"), unit), _when(check.get("resets_at")),
                           Text(source, style="dim") if source == "unavailable" else source, mark)
-    note = Text("\nLimits are set by a human in .aok/orchestrator.yaml "
+    note = Text("\nLimits are set by a human in .aok/settings.yaml "
                 "(accounts.<name>.limits); --json for the full data.", style="dim")
     return Group(table, note)
 
@@ -315,8 +315,8 @@ def config_view(c: dict[str, Any]) -> Group:
         move = Text("\nMove\n", style="bold yellow")
         for d in c["deprecated"]:
             move.append(f"  {d}\n", style="yellow")
-        move.append("Run `aok config-migrate` to migrate the legacy namespace and split local accounts/roles; "
-                    "move workflow.verify_* to .aok/settings.yaml under runtime by hand.\n", style="dim")
+        move.append("Run `aok config-migrate` to consolidate project configuration; "
+                    "review the preview before applying (including any workflow.verify_* moves).\n", style="dim")
         parts.append(move)
     if c.get("warnings"):
         warn = Text("\nWarnings\n", style="bold yellow")
@@ -333,7 +333,7 @@ def migrate_view(m: dict[str, Any]) -> Group:
     for i, move in enumerate(m["moves"], 1):
         moves.append(f"  {i}. {move}\n")
     if m["applied"]:
-        written = ", ".join(m.get("written", [".aok/accounts.yaml", ".aok/orchestrator.yaml"]))
+        written = ", ".join(m.get("written", [".aok/settings.yaml"]))
         removed = ", ".join(m.get("removed", []))
         done = Text(f"\nWrote {written}\n" + (f"Removed {removed}\n" if removed else "") +
                     f"Backup  {m['backup']}\n", style="green")
@@ -345,7 +345,7 @@ def migrate_view(m: dict[str, Any]) -> Group:
             continue
         parts.append(Text(f"\n{name}", style="bold underline"))
         parts.append(Syntax(m[name], "yaml", background_color="default", word_wrap=True))
-    parts.append(Text("\nNothing written. Comments in orchestrator.yaml are not kept.",
+    parts.append(Text("\nNothing written. Comments in migrated files are not kept.",
                       style="yellow"))
     parts += _steps(["aok config-migrate --apply  "
                      "(backs up the originals to .aok/backup-<stamp>/)"])
@@ -383,14 +383,16 @@ def account_added_view(a: dict[str, Any]) -> Group:
     head.append(f"agent {a['agent']} · home {a['home'] or '-'}\n", style="dim")
     head.append(f"written to {a['file']}\n", style="dim")
     paste = a["paste"]
+    unified = a["file"].endswith("settings.yaml")
+    where = "`orchestration.agents:` in .aok/settings.yaml" if unified else "`agents:` in .aok/orchestrator.yaml"
     parts: list[RenderableType] = [
-        head, Text("Add this line under `agents:` in .aok/orchestrator.yaml:\n", style="bold"),
+        head, Text(f"Add this line under {where}:\n", style="bold"),
         _raw(paste["agents"])]
     if hint := paste.get("roles.executor"):
         parts.append(Text(f"\nExecutor: {hint}"))
     steps = [a["next"]]
     if a.get("agent_command"):
-        parts.append(Text("\nOr let the bridge edit orchestrator.yaml:", style="bold"))
+        parts.append(Text("\nOr let the bridge edit the orchestration profile:", style="bold"))
         steps.insert(0, a["agent_command"])
     return Group(*parts, *_steps(steps))
 

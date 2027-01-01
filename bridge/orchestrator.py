@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from .accounts import load_registry
 from .registry import registry_dir
-from .config import AI_DIR, LEGACY_AI_DIR, BridgeConfig, config_dir, read_project_config_text
+from .config import AI_DIR, LEGACY_AI_DIR, BridgeConfig, config_dir, read_project_config_text, load_project_settings, SETTINGS_FILE, strict_yaml_value
 
 ORCHESTRATOR_FILE = "orchestrator.yaml"
 # Written only by the human-only `project-account-add/-remove` commands; merged under
@@ -421,6 +421,10 @@ def legacy(cfg: BridgeConfig, registry: dict | None = None) -> OrchestratorConfi
 def account_owner(orch: OrchestratorConfig, name: str) -> str:
     """Where a human changes this account's settings."""
     directory = LEGACY_AI_DIR if LEGACY_AI_DIR in Path(orch.source).parts else AI_DIR
+    if orch.source == SETTINGS_FILE:
+        if name in orch.accounts_from_registry or name in orch.catalog:
+            return f"machine registry; declare a login reference in {SETTINGS_FILE} orchestration.accounts"
+        return f"orchestration.accounts.{name} in {SETTINGS_FILE}"
     if name in orch.accounts_in_orchestrator:
         return f"accounts.{name} in {directory}/orchestrator.yaml (move it to {AI_DIR}/accounts.yaml)"
     if name in orch.accounts_from_registry:
@@ -433,6 +437,8 @@ def account_owner(orch: OrchestratorConfig, name: str) -> str:
 
 def deprecated(orch: OrchestratorConfig, cfg: BridgeConfig) -> list[str]:
     """Settings layouts that still load but should move; empty for a clean config."""
+    if orch.source == SETTINGS_FILE:
+        return []
     out = [f"{n}: declared in orchestrator.yaml; move it to {AI_DIR}/accounts.yaml"
            for n in orch.accounts_in_orchestrator]
     out += [f"{n}: registry login used without a project declaration; its limits come from "
@@ -518,8 +524,8 @@ def parse(text: str, source: str = ORCHESTRATOR_FILE,
           registry: dict | None = None, managed: dict | None = None,
           managed_source: str = MANAGED_FILE) -> OrchestratorConfig:
     try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as e:
+        data = strict_yaml_value(text)
+    except (ValueError, yaml.YAMLError) as e:
         raise ValueError(f"{source}: invalid YAML: {e}") from e
     if not isinstance(data, dict):
         raise ValueError(f"{source}: expected a mapping at the top level")
@@ -678,6 +684,10 @@ def load(root: Path, cfg: BridgeConfig) -> OrchestratorConfig:
     directory = config_dir(root)
     path = root / directory / ORCHESTRATOR_FILE
     registry = load_registry()
+    settings = load_project_settings(root)
+    if settings is not None and settings.version == 2:
+        from .project_settings import resolve_orchestration
+        return resolve_orchestration(settings, registry)
     if not path.exists():
         return with_verify_settings(legacy(cfg, registry), cfg)
     if cfg.accounts or cfg.auto_switch.enabled:

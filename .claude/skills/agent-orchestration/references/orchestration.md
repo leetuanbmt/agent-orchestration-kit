@@ -1,12 +1,10 @@
 # Orchestration: roles, routing and task lifecycle
 
-Roles map to agents in `.aok/orchestrator.yaml` (legacy without it: `client` plans and reviews,
-one Codex agent per legacy-config account executes). Each agent has one adapter and one account;
-an account is declared in `.aok/accounts.yaml` with its own auth home (or `login:` naming a
-machine registry login), `max_concurrency` and `limits`. Each setting has one owner:
-`accounts.yaml` for accounts, `orchestrator.yaml` for agents, roles, routing and workflow,
-`.aok/settings.yaml` runtime section for safety and runtime (including `verify_sandbox`). Older placements still load
-and `config-check` lists them under `deprecated`; a name declared in two places is an error.
+Roles map to agents in `.aok/settings.yaml` under `orchestration`. Without a profile,
+the fallback uses a client for planning/review and Codex for execution. Account references,
+limits, agents, roles, routing and workflow are owner-managed in the same YAML. Login homes
+and credentials remain in the private machine registry or official provider stores.
+Legacy sidecars are migration input; `config-check` reports old placements and ambiguity.
 
 - **Routing.** A task pinned with `agent` (or `account`) runs there. An unpinned task gets the
   role's `default`, else the first eligible executor in role order, when it first starts: enabled, CLI installed, can write,
