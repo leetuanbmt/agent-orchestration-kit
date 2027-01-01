@@ -12,7 +12,7 @@ import pytest
 
 from bridge.models import State, TransitionError
 from bridge.state import ConflictError, NotFound
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 
 WRITE_OK = "src/app.py=x = 2\n"
 
@@ -205,7 +205,7 @@ def test_crash_marks_failed(make_bridge, monkeypatch) -> None:
 
 # @pt.id KIT-INT-008-scope-violations
 # @pt.item Out-of-scope edits and commits are caught after the run
-# @pt.condition codex edits a file outside allowed_paths; codex commits; codex edits .env; codex writes the git-ignored .ai/orchestrator.yaml
+# @pt.condition codex edits a file outside allowed_paths; codex commits; codex edits .env; codex writes the git-ignored .aok/orchestrator.yaml
 # @pt.expected verification fails with the matching scope violation each time; a protected file stops the task BLOCKED for a human instead of REWORK
 # @pt.target bridge.review.scope_violations, bridge.review.diff
 # @pt.method integration
@@ -214,8 +214,8 @@ def test_crash_marks_failed(make_bridge, monkeypatch) -> None:
     ("ok", "src/app.py=x = 2\n;README.md=hack", "outside allowed paths: README.md"),
     ("commit", "src/app.py=x = 2\n", "git HEAD moved"),
     ("ok", "src/app.py=x = 2\n;.env=SECRET_TOKEN=stolen", "protected file changed: .env"),
-    ("ok", "src/app.py=x = 2\n;.ai/orchestrator.yaml=workflow: {stages: [execute, test]}",
-     "protected file changed: .ai/orchestrator.yaml"),
+    ("ok", "src/app.py=x = 2\n;.aok/orchestrator.yaml=workflow: {stages: [execute, test]}",
+     "protected file changed: .aok/orchestrator.yaml"),
 ])
 def test_scope_violation_blocks_review(make_bridge, monkeypatch, scenario, write, needle) -> None:
     monkeypatch.setenv("FAKE_CODEX_SCENARIO", scenario)
@@ -228,22 +228,22 @@ def test_scope_violation_blocks_review(make_bridge, monkeypatch, scenario, write
 
 
 # @pt.id KIT-INT-008b-existing-orchestrator-config
-# @pt.item Edits to an existing .ai/orchestrator.yaml are caught
-# @pt.condition the git-ignored .ai/orchestrator.yaml exists before the run; codex rewrites it, or deletes it
-# @pt.expected verification fails with "protected file changed: .ai/orchestrator.yaml" both times and the task is BLOCKED
+# @pt.item Edits to an existing .aok/orchestrator.yaml are caught
+# @pt.condition the git-ignored .aok/orchestrator.yaml exists before the run; codex rewrites it, or deletes it
+# @pt.expected verification fails with "protected file changed: .aok/orchestrator.yaml" both times and the task is BLOCKED
 # @pt.target bridge.review.snapshot, bridge.review.diff
 # @pt.method integration
 # @pt.legacy none: the ignored file was never hashed
-@pytest.mark.parametrize("write", ["src/app.py=x = 2\n;.ai/orchestrator.yaml=# rewritten\n",
-                                   "src/app.py=x = 2\n;!.ai/orchestrator.yaml"])
+@pytest.mark.parametrize("write", ["src/app.py=x = 2\n;.aok/orchestrator.yaml=# rewritten\n",
+                                   "src/app.py=x = 2\n;!.aok/orchestrator.yaml"])
 def test_existing_orchestrator_config_guarded(make_bridge, monkeypatch, repo, write) -> None:
     monkeypatch.setenv("FAKE_CODEX_WRITE", write)
     b = make_bridge()
-    (repo / ".ai" / "orchestrator.yaml").write_text("# user's routing\n")
+    (repo / ".aok" / "orchestrator.yaml").write_text("# user's routing\n")
     t = run(b.create_task(spec()))["task_id"]
     out = run(b.execute_task(t, wait=True))
     assert out["state"] == State.BLOCKED
-    assert "protected file changed: .ai/orchestrator.yaml" in out["failure"]
+    assert "protected file changed: .aok/orchestrator.yaml" in out["failure"]
 
 
 # @pt.id KIT-INT-009-invalid-and-unsafe-specs
@@ -340,11 +340,7 @@ def _recover_after_runner_death(make_bridge, fake_codex, repo, monkeypatch, max_
     monkeypatch.setenv("FAKE_CODEX_SCENARIO", "hang")
     b = make_bridge()
     t = run(b.create_task(spec(max_attempts=max_attempts)))["task_id"]
-    import json
-    path = repo / ".ai" / "config.json"
-    config = json.loads(path.read_text()) if path.exists() else {}
-    config["lock_dir"] = str(fake_codex.parent / "locks")
-    path.write_text(json.dumps(config))
+    write_runtime_settings(repo, lock_dir=str(fake_codex.parent / "locks"))
     env = {**os.environ, "BRIDGE_PROJECT_ROOT": str(repo)}
     runner = subprocess.Popen([sys.executable, "-m", "bridge", "execute", t], env=env,
                               cwd=Path(__file__).parents[2], stdout=subprocess.DEVNULL,

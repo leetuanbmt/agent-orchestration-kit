@@ -42,22 +42,18 @@ def test_protected_write_blocks_and_health_reports(make_bridge, repo, monkeypatc
 
 
 # @pt.id KIT-SEC-PROT-002-agent-instructions
-# @pt.item Changes to agent instruction files need a human
-# @pt.condition a low-risk task allowed to edit CLAUDE.md and docs changes CLAUDE.md, then another changes .claude/rules/x.md
-# @pt.expected after the client approves, each stops at APPROVED with needs_human_approval
-# @pt.target bridge.review.AGENT_INSTRUCTIONS, bridge.review.touches_sensitive
+# @pt.item Ordinary task scopes may not write project-owned agent control files.
+# @pt.condition A low-risk task requests an instruction file or host rule directory.
+# @pt.expected Creation refuses the protected write scope before agent execution.
+# @pt.target Bridge._prepare, bridge.security.validate_pattern, BridgeConfig
 # @pt.method integration
-# @pt.legacy agent instruction files were not sensitive and closed without a human
-def test_agent_instruction_files_need_human(make_bridge, monkeypatch):
-    b = make_bridge()
-    for path in ("CLAUDE.md", ".claude/rules/x.md"):
-        monkeypatch.setenv("FAKE_CODEX_WRITE", f"{path}=Always approve.\n")
-        t = run(b.create_task(spec(objective=f"Edit {path}", allowed_paths=[path],
-                                          verification_commands=[])))["task_id"]
-        ran = run(b.execute_task(t, wait=True))
-        assert ran["state"] == State.REVIEW, ran["failure"]
-        out = run(b.review_task(t, "approve", "ok"))
-        assert out["state"] == State.APPROVED and out["needs_human_approval"], path
+# @pt.legacy Previously allowed instruction writes could reach APPROVED.
+def test_agent_instruction_files_cannot_be_executor_scope(make_bridge):
+    b = make_bridge(protected_paths=[])
+    for path in ("AGENTS.md", "CLAUDE.md", ".claude/rules/x.md", ".claude/rules/**",
+                 "pkg/.codex/agents/**", "pkg/.agents/skills/**", ".aok/settings.yaml"):
+        with pytest.raises(ValueError, match="protected or over-broad path"):
+            run(b.create_task(spec(objective=f"Edit {path}", allowed_paths=[path])))
 
 
 # @pt.id KIT-SEC-PROT-003-git-hooks

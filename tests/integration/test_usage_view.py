@@ -150,7 +150,7 @@ def test_usage_view(bridge):
     assert "(none)" in plain and "$1.25 today" in plain
     dis = next(line for line in text.splitlines() if "dis " in line)
     assert "disabled" in dis and "over" not in dis
-    assert ("Limits are set by a human in .ai/orchestrator.yaml (accounts.<name>.limits); "
+    assert ("Limits are set by a human in .aok/orchestrator.yaml (accounts.<name>.limits); "
             "--json for the full data.") in text
 
 

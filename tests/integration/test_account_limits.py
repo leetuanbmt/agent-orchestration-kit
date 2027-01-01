@@ -142,7 +142,7 @@ def test_pinned_task_refused(make_orch, fake_claude, pin):
                                          "five_hour_pct") as error:
         run(b.execute_task(t, wait=True))
     assert "routing.quota_fallback" in str(error.value)
-    assert ".ai/orchestrator.yaml" in str(error.value)
+    assert ".aok/orchestrator.yaml" in str(error.value)
     blocked, = events(b, t, "limit_blocked")
     assert blocked["detail"]["account"] == "cl1"
     assert blocked["detail"]["reason"].startswith("five_hour_pct: 90.0% used >= 80%")

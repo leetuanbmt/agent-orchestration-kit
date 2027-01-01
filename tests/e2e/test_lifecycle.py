@@ -13,7 +13,7 @@ from mcp import Client
 from mcp.client.stdio import StdioServerParameters
 
 from bridge.models import State
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 
 KIT = Path(__file__).parents[2]
 TOOLS = {"bridge_health", "bridge_create_task", "bridge_execute_task", "bridge_task_status",
@@ -22,11 +22,7 @@ TOOLS = {"bridge_health", "bridge_create_task", "bridge_execute_task", "bridge_t
 
 
 def _server(repo: Path) -> StdioServerParameters:
-    (repo / ".ai").mkdir(exist_ok=True)
-    path = repo / ".ai" / "config.json"
-    config = json.loads(path.read_text()) if path.exists() else {}
-    config.update(retry_backoff_s=0, lock_dir=str(repo.parent / "locks"))
-    path.write_text(json.dumps(config))
+    write_runtime_settings(repo, retry_backoff_s=0, lock_dir=str(repo.parent / "locks"))
     return StdioServerParameters(command=sys.executable, args=["-m", "bridge.server"],
                                  env={**os.environ, "BRIDGE_PROJECT_ROOT": str(repo)}, cwd=str(KIT))
 

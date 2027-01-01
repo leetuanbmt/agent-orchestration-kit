@@ -1,6 +1,6 @@
 # 01. Cài đặt, cấu hình và vận hành AOK
 
-Hướng dẫn này đối chiếu với `develop` tại commit `9369087b18115f339099d5d9e3def00d39ceb85d` (PR #90). Các lệnh sử dụng tên chính thức `aok`; không có alias CLI cũ. AOK là một runtime Python cục bộ, độc lập với IDE; không cần cài tất cả AI provider và không cần server Web riêng.
+Hướng dẫn này áp dụng cho `develop` có canonical `.aok/settings.yaml`; các bản cũ cần migration trước khi đổi runtime settings. Các lệnh sử dụng tên chính thức `aok`; không có alias CLI cũ. AOK là một runtime Python cục bộ, độc lập với IDE; không cần cài tất cả AI provider và không cần server Web riêng.
 
 > **Mục tiêu onboarding:** cài AOK → chọn đúng execution host → cài và đăng nhập đúng một provider đủ dùng → thiết lập repo → kiểm tra `doctor/config-check/health` → chạy một task nhỏ có test thật. Chỉ thêm agent, account hoặc review thứ hai khi có lý do.
 
@@ -22,12 +22,12 @@ Không dùng Windows native như execution host bằng cách bỏ qua policy. Kh
 
 Điều kiện: Git và [uv](https://docs.astral.sh/uv/) đã cài từ nguồn chính thức, có Python 3.12+ (uv có thể quản lý Python), quyền cài tool của người dùng. Không cần sudo để cài AOK.
 
-Khuyến nghị người dùng bình thường cài package **không editable**, ghim commit đã review. Các lệnh dưới đây ghim baseline đã xác minh của Prompt Book; khi cập nhật phải chọn commit mới đã review.
+Khuyến nghị người dùng bình thường cài package **không editable**, ghim commit đã review. Ví dụ dùng develop để QC local. Với rollout, thay develop bằng commit/tag đã review và ghi exact SHA; không dùng bản cũ chưa hỗ trợ .aok/settings.yaml.
 
 ```sh
 git --version
 uv --version
-uv tool install "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@9369087b18115f339099d5d9e3def00d39ceb85d"
+uv tool install "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@develop"
 uv tool update-shell
 ```
 
@@ -138,6 +138,8 @@ aok provider health claude
 
 ## 4. Thiết lập repository
 
+`aok init` tạo `.aok/settings.yaml` nếu chưa có cấu hình. Dự án còn JSON cũ: dùng `aok config-migrate` preview rồi human `aok config-migrate --apply` để backup, chuyển sang YAML và loại bỏ file legacy. Nếu cả hai file active tồn tại, AOK từ chối ambiguity; không tự xóa giá trị chưa review.
+
 ### 4.1. Existing project (brownfield)
 
 Thực hiện từ worktree đúng, kiểm tra branch/base và thay đổi sẵn có trước. Nếu branch trước chưa merge, tạo branch mới từ branch phụ thuộc đó, không mặc định `main`. Không reset, checkout đè, xóa hay stash thay đổi khi chưa biết tác động. Ví dụ trên branch base đã chọn, khi worktree sạch:
@@ -154,7 +156,7 @@ git diff
 aok config-check
 ```
 
-`init` merge thiết lập MCP và Claude Code, đóng gói skill và rule theo project, thêm `.ai/`; không sửa config toàn cục. File đã sửa được backup/giữ hoặc báo xung đột. Không dùng `--force` khi chưa review conflict; kiểm tra cả file untracked trước khi commit. Nếu đã có harness, coi nó như cấu hình cần audit, không thay toàn bộ. Chỉ commit file project cần chia sẻ, không commit account/auth/token.
+`init` merge thiết lập MCP và Claude Code, đóng gói skill và rule theo project, thêm `.aok/`; không sửa config toàn cục. File đã sửa được backup/giữ hoặc báo xung đột. Không dùng `--force` khi chưa review conflict; kiểm tra cả file untracked trước khi commit. Nếu đã có harness, coi nó như cấu hình cần audit, không thay toàn bộ. Chỉ commit file project cần chia sẻ, không commit account/auth/token.
 
 ### 4.2. Greenfield
 
@@ -204,9 +206,11 @@ Claude-only: dùng `aok config-init single-claude` và login `claude-work` ở m
 
 | File | Trách nhiệm / ownership |
 |---|---|
-| `.ai/config.json` | Runtime, sandbox, protected/sensitive paths, verification allowlist, owner-pinned business evidence. Theo dõi bằng Git, owner duyệt thay đổi. |
-| `.ai/accounts.yaml` | Account của project, home/login reference, concurrency, quota. Không chứa secret, không commit. |
-| `.ai/orchestrator.yaml` | Agent, account mapping, adapter, role, workflow, routing. Local, không commit theo mặc định của kit. |
+| `.aok/settings.yaml` | Runtime/sandbox/verification/business pins dưới `runtime`; chọn host workspace/plugin dưới `integrations`. File duy nhất cho project settings, tracked và owner review. |
+| `.aok/accounts.yaml` | Account của project, home/login reference, concurrency, quota. Không chứa secret, không commit. |
+| `.aok/orchestrator.yaml` | Agent, account mapping, adapter, role, workflow, routing. Local, không commit theo mặc định của kit. |
+| `.aok/logs/` | Bản export log redacted do human yêu cầu; ignore Git. Live DB/logs vẫn ở kho riêng ngoài worktree. |
+| `.aok/backup-*/` | Backup migration/setting, private, ignore Git. |
 | `~/.agent-bridge/` (hoặc `AGENT_BRIDGE_HOME`) | Machine registry, auth homes, state/mutex/log ngoài repo. Owner quản lý. |
 
 Các lệnh sau dành cho cấu hình orchestrator **đã tồn tại** và tên mới chưa bị dùng, do người dùng chạy:
@@ -255,7 +259,7 @@ Hai lệnh Web là lựa chọn riêng; dừng server trước khi mở lại n�
 
 `aok serve` là MCP stdio cục bộ. Không mở HTTP public. Với Claude Code, `aok init` thêm server `aok` vào `.mcp.json`, skill vào `.claude/skills/`; Claude Code cần PATH đúng và người dùng trust project theo UI host. Sau khi khởi động host, kiểm tra tool `bridge_health` thật sự khả dụng.
 
-Đối với Claude Code, Codex, Antigravity, OpenCode hoặc host khác, xuất một **pack project-bound** vào thư mục mới, không overwrite global settings. Ví dụ shell POSIX, chạy tại root project (chọn chỉ host sử dụng, hoặc format khác nếu cần):
+Chọn host và format trong `.aok/settings.yaml` (OpenCode/generic/plugin cần bật nếu muốn); dùng `aok integrations check --project .` trước và sau merge workspace. Với Claude Code, Codex, Antigravity, OpenCode hoặc host khác, xuất một **pack project-bound** vào thư mục mới, không overwrite global settings. Ví dụ shell POSIX, chạy tại root project (chọn chỉ host sử dụng, hoặc format khác nếu cần):
 
 ```sh
 aok integrations list
@@ -263,12 +267,13 @@ aok integrations list
 aok integrations export codex /tmp/project-codex --project .
 aok integrations export antigravity /tmp/project-agy --project .
 aok integrations export claude /tmp/project-claude --project .
-aok integrations export opencode /tmp/project-opencode --project .
-aok integrations export generic /tmp/project-generic --project .
+## Enable OpenCode in .aok/settings.yaml first, if needed
+# aok integrations export opencode /tmp/project-opencode --project .
+# aok integrations export generic /tmp/project-generic --project .
 # HOẶC plugin export cho host hỗ trợ, không cài cả hai format của cùng host:
-aok integrations export claude /tmp/project-claude-plugin --project . --format plugin
-aok integrations export codex /tmp/project-codex-plugin --project . --format plugin
-aok integrations export antigravity /tmp/project-agy-plugin --project . --format plugin
+# aok integrations export claude /tmp/project-claude-plugin --project . --format plugin
+# aok integrations export codex /tmp/project-codex-plugin --project . --format plugin
+# aok integrations export antigravity /tmp/project-agy-plugin --project . --format plugin
 ```
 
 Thư mục cha phải có thật, output chưa tồn tại; trên Windows native đổi `/tmp/...` sang path staging có thật. Kiểm tra SHA-256 manifest và nội dung rồi cài/merge workspace config thủ công hoặc theo local-plugin workflow chính thức của host. Không thay file host khác đã có, không ghi đè config/skill/rule cũ. Pack chứa đường dẫn tuyệt đối của repo và `BRIDGE_PROJECT_ROOT`, không publish pack này; regenerate khi move repo.
@@ -286,7 +291,7 @@ Sau cài phải xác minh **bằng host thật**: có discover skill/agent và M
 Cài AOK vào môi trường Python 3.12+ của ứng dụng tích hợp, ví dụ từ uv project đã tạo:
 
 ```sh
-uv add "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@9369087b18115f339099d5d9e3def00d39ceb85d"
+uv add "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@develop"
 ```
 
 SDK gọi cùng service/gate với local CLI/MCP, không cấp quyền account administration hoặc human approval. Ví dụ **technical bug fix đã xác nhận không đổi nghiệp vụ** (thay objective, file, test bằng project thật; đường dẫn mẫu phải tồn tại và lệnh đã được owner chấp thuận):
@@ -341,6 +346,9 @@ aok list --json
 ```sh
 aok status <task-id>
 aok result <task-id>
+aok logs <task-id>
+# Human TTY, only for a finished attempt and after reviewing local destination:
+aok logs <task-id> --export
 ```
 
 Dấu `<...>` là placeholder, thay bằng ID thật trước khi chạy. Đối chiếu diff, command checks, contract, manifest và current source. Review-only không có test PASS chỉ vì `REVIEW`; `APPROVED` cũng chưa phải `DONE` đối với high-risk. Nếu missing native provider auth, unsupported confinement hoặc evidence chưa có, báo BLOCKED/PAUSED với nguyên nhân, không tự hạ mức gate.
@@ -384,7 +392,7 @@ aok health
 
 Installer có journal và backup, cập nhật managed file chưa chỉnh sửa; conflict báo để owner tự hòa giải. Không ghi đè bằng `--force` như bước mặc định. Đóng/reconnect MCP host theo phiên bản mới, regenerate và review adapter packs cũ.
 
-Gỡ AOK khỏi **project đã chọn** bằng `aok uninstall` (giữ chỉnh sửa người dùng). `--purge` xóa thêm `.ai/` và chỉ dùng khi người dùng thật sự muốn. Gỡ tool trên máy bằng `uv tool uninstall agent-orchestration-kit`. Lịch sử task vẫn ở state store; cleanup/migrate/relink có cơ chế riêng, preview trước apply. Không xóa Git history hoặc credential ngoài yêu cầu.
+Gỡ AOK khỏi **project đã chọn** bằng `aok uninstall` (giữ chỉnh sửa người dùng). `--purge` xóa thêm `.aok/` và chỉ dùng khi người dùng thật sự muốn. Gỡ tool trên máy bằng `uv tool uninstall agent-orchestration-kit`. Lịch sử task vẫn ở state store; cleanup/migrate/relink có cơ chế riêng, preview trước apply. Không xóa Git history hoặc credential ngoài yêu cầu.
 
 ## 7. Prompt copy ngay: onboarding / health / troubleshooting
 

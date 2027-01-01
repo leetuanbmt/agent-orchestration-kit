@@ -108,7 +108,7 @@ def resolve_profile(name: str, provider: str, home: str | None, root: Path | Non
 
 
 def resolve(cfg: BridgeConfig, root: Path, name: str | None) -> Account:
-    """Legacy `.ai/config.json` accounts: Codex homes keyed by name, plus `default`."""
+    """Legacy runtime-config accounts: Codex homes keyed by name, plus `default`."""
     name = cfg.default_account if name is None else name
     if name == "default":
         return Account(name, None)

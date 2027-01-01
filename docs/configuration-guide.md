@@ -8,20 +8,20 @@ file to edit and which command to run for each common job.
 
 ## The three files
 
-Each setting lives in exactly one file in the project's `.ai/` directory:
+Each setting lives in exactly one owner file. The tracked `.aok/settings.yaml` is under the project-local `.aok/` directory; local account/routing declarations stay there too.
 
 | File | What you put there | In git | Who edits it |
 |---|---|---|---|
-| `.ai/accounts.yaml` | The accounts this project uses, and their limits | No | You, or the `project-account-*` commands |
-| `.ai/orchestrator.yaml` | Agents, roles (planner, executor, reviewer), routing, workflow stages | No | You |
-| `.ai/config.json` | Safety and runtime: verification sandbox, timeouts, path rules, env rules, allowed check commands | Yes | You, through a reviewed commit |
+| `.aok/accounts.yaml` | The accounts this project uses, and their limits | No | You, or the `project-account-*` commands |
+| `.aok/orchestrator.yaml` | Agents, roles (planner, executor, reviewer), routing, workflow stages | No | You |
+| `.aok/settings.yaml` | Runtime and host integration intent: verification sandbox, timeouts, path rules, env rules, allowed check commands, business pins; host selection in integrations | Yes | You, through a reviewed commit |
 
 ```mermaid
 flowchart LR
     reg["Machine logins<br/>(~/.agent-bridge/accounts.json)"]
-    acc[".ai/accounts.yaml<br/>accounts + limits"]
-    orch[".ai/orchestrator.yaml<br/>agents, roles, workflow"]
-    cfg[".ai/config.json<br/>safety + runtime (tracked)"]
+    acc[".aok/accounts.yaml<br/>accounts + limits"]
+    orch[".aok/orchestrator.yaml<br/>agents, roles, workflow"]
+    cfg[".aok/settings.yaml<br/>runtime + integrations (tracked)"]
     acc -- "login: name (optional)" --> reg
     orch -- "agent.account" --> acc
     acc --> eff(("effective config"))
@@ -31,11 +31,11 @@ flowchart LR
 
 - All three are optional. Without `orchestrator.yaml` the legacy setup applies: your Claude
   Code session plans and reviews, and Codex on its global login executes.
-- Agents can never write `.ai/`: a task that changes it is blocked.
-- `.ai/config.json` is shared through git. A commit that loosens it, such as
+- Agents can never write `.aok/`: a task that changes it is blocked.
+- `.aok/settings.yaml` is shared through git. A commit that loosens it, such as
   `"verify_sandbox": "none"`, applies to everyone who pulls it. Review it like a security change.
 - The same name in two files (an account in both `orchestrator.yaml` and `accounts.yaml`, or
-  `verify_sandbox` in both `orchestrator.yaml` and `config.json`) is an error that names both
+  `verify_sandbox` in both `orchestrator.yaml` and `.aok/settings.yaml`) is an error that names both
   files. Nothing silently overrides anything.
 
 ## After every change
@@ -49,17 +49,23 @@ aok health          # logins, quota, limits; exits 1 when something blocks work
 `config-check` prints a readable summary in a terminal and JSON with `--json`.
 
 The CLI, the terminal dashboard and the web dashboard read the files on each start. The MCP
-server Claude Code talks to picks up edits to `.ai/config.json`, `.ai/orchestrator.yaml`,
-`.ai/accounts.yaml` and the machine account registry on its next tool call, with no `/mcp`
+server Claude Code talks to picks up edits to `.aok/settings.yaml`, `.aok/orchestrator.yaml`,
+`.aok/accounts.yaml` and the machine account registry on its next tool call, with no `/mcp`
 reconnect. It defers the reload while one of its own tasks is running. An invalid edit keeps the
 previous settings and shows as NOT OK in `health` (`config_reload_failed`) until you correct the
 file. After upgrading the kit's code, reconnect `aok` with `/mcp`.
 
+## Project settings in TUI
+
+Use `aok tui`, then `s` to open project setup. The view lists the canonical settings, local routing and accounts separately, shows workspace preflight versus native readiness, and offers explicit edit targets. The screenshot is an actual Textual 120×30 fixture capture, not a native IDE proof.
+
+![Actual TUI project settings fixture](images/tui-project-settings.svg)
+
 ## Change one setting
 
-Every key in `.ai/orchestrator.yaml`, `.ai/accounts.yaml` and `.ai/config.json` can be changed
+Every key in `.aok/orchestrator.yaml`, `.aok/accounts.yaml` and `.aok/settings.yaml` can be changed
 from the terminal; the first part of the key picks the file. The command previews, and only
-`--apply` backs the file up to `.ai/backup-<UTC stamp>/` and writes it:
+`--apply` backs the file up to `.aok/backup-<UTC stamp>/` and writes it:
 
 ```bash
 aok config-set roles.executor.default codex-b           # preview
@@ -79,14 +85,14 @@ each key means; the matching `config-set` command is next to each.
 ```bash
 aok init                       # install the kit (MCP server, rules, skill)
 aok config-init                # list the example setups
-aok config-init orchestrator   # write .ai/orchestrator.yaml and .ai/accounts.yaml
+aok config-init orchestrator   # write .aok/orchestrator.yaml and .aok/accounts.yaml
 ```
 
 `config-init` refuses if either file already exists, and it needs an interactive terminal. Each
 example is a ready pair of files; the table of who plans, executes and reviews in each is in the
 [configuration reference](configuration.md#shipped-examples).
 
-Then edit the account homes in `.ai/accounts.yaml` (or `aok config-set
+Then edit the account homes in `.aok/accounts.yaml` (or `aok config-set
 accounts.<name>.home <dir> --apply`), log each account in, and run `config-check`.
 
 ## Add an account
@@ -100,7 +106,7 @@ aok project-account-add codex-work --provider openai
 aok account-login codex-work
 ```
 
-This writes the account to `.ai/accounts.yaml` with a new home under
+This writes the account to `.aok/accounts.yaml` with a new home under
 `~/.agent-bridge/homes/codex-work`. It then prints the agent line to add under `agents:` in
 `orchestrator.yaml`, for example:
 
@@ -116,7 +122,7 @@ aok project-agent-add agent-codex-work --account codex-work --role executor --de
 ```
 
 The adapter comes from the account's provider (`allow_write: true` for `codex-cli` and
-`claude-cli`). The command backs `orchestrator.yaml` up to `.ai/backup-<stamp>/` and rewrites it;
+`claude-cli`). The command backs `orchestrator.yaml` up to `.aok/backup-<stamp>/` and rewrites it;
 comments in `orchestrator.yaml` are not kept. Or add the line above by hand, and the agent's name
 to a role (see [Choose who does what](#choose-who-does-what)).
 `--home DIR` uses an existing home instead; `--agent NAME` and `--model M` change the printed
@@ -130,7 +136,7 @@ project uses one only when it declares it:
 aok project-account-add shared --login work
 ```
 
-or by hand in `.ai/accounts.yaml`:
+or by hand in `.aok/accounts.yaml`:
 
 ```yaml
 accounts:
@@ -141,7 +147,7 @@ Provider and home come from the machine login. A `login:` entry may not set `hom
 `provider`, that must match the login's. Limits are the project's own: the machine login's
 limits never apply to it.
 
-**By hand.** Write the entry in `.ai/accounts.yaml` yourself:
+**By hand.** Write the entry in `.aok/accounts.yaml` yourself:
 
 ```yaml
 accounts:
@@ -200,9 +206,9 @@ The rules and limits of each form:
     [Credentials on Linux](setup-mac-and-vm.md#credentials-on-linux) for the move.
   - While the variable is unset, the account reads as logged out.
   - Never write the token into `orchestrator.yaml`. The file lives in the worktree, and agents
-    can read the worktree. Claude agents are denied `.ai/orchestrator.yaml`, but Codex agents
+    can read the worktree. Claude agents are denied `.aok/orchestrator.yaml`, but Codex agents
     are not.
-- **Adding an account from the CLI.** Instead of editing `.ai/accounts.yaml`, a human can
+- **Adding an account from the CLI.** Instead of editing `.aok/accounts.yaml`, a human can
   run:
 
   ```bash
@@ -211,7 +217,7 @@ The rules and limits of each form:
   aok project-account-add shared --login work   # declare a machine registry login
   ```
 
-  - The command writes only the account to `.ai/accounts.yaml`. It never rewrites
+  - The command writes only the account to `.aok/accounts.yaml`. It never rewrites
     `orchestrator.yaml`; a name that already exists in either file is refused.
   - It declares the account with its own new `0700` home (default
     `~/.agent-bridge/homes/<name>`, or `--home`), or with `--login <name>` a reference to a
@@ -296,11 +302,11 @@ aok project-agent-remove agent-codex-work --apply
 
 That removes the agent from `agents:` and from every role (a role it would leave empty is
 refused), and lists unfinished tasks pinned to it. It previews unless `--apply`; the old file is
-kept in `.ai/backup-<stamp>/` and comments in `orchestrator.yaml` are not kept.
+kept in `.aok/backup-<stamp>/` and comments in `orchestrator.yaml` are not kept.
 
 ## Set up on another machine
 
-`.ai/accounts.yaml` and `.ai/orchestrator.yaml` are git-ignored; only `.ai/config.json` is
+`.aok/accounts.yaml` and `.aok/orchestrator.yaml` are git-ignored; only `.aok/settings.yaml` is
 tracked. A clone on a second machine therefore has neither file, and logins never travel with the
 project: a `login:` entry names a login in that machine's own registry
 (`~/.agent-bridge/accounts.json`), and its tokens stay on that machine. Make a fresh login there.
@@ -318,7 +324,7 @@ uv sync
 3. Install the provider's CLI first (Codex, Claude Code, agy or opencode), following that
    provider's own install instructions. The machine does not need Codex unless an agent uses it.
    `health` reports `<adapter> is not installed` for a missing CLI, and `agents` shows an
-   `unavailable_reason` for it. Set `*_bin` in `.ai/config.json` if the CLI is not on `PATH`.
+   `unavailable_reason` for it. Set `*_bin` in `.aok/settings.yaml` if the CLI is not on `PATH`.
 
 4. Create the machine login. `account-add` registers it and then logs in, unless the account is
    already logged in:
@@ -330,7 +336,7 @@ aok account-add work --provider openai
    If it fails with `account work (openai) already exists`, the machine login is already
    registered: skip to step 6. To log it in again, first declare it in the project (step 6), then
    run `aok account-login codex-work`, because `account-login` takes the name of an
-   account declared in `.ai/accounts.yaml`.
+   account declared in `.aok/accounts.yaml`.
 
 5. On a machine with no browser, such as a Linux box reached over SSH, add `--device-auth`
    (`account-add` and `account-login` both take it). For an `openai` account it is passed to
@@ -362,7 +368,7 @@ the limits the provider's CLI reported on its last run, and Codex's own session 
 
 ## Limit how much an account is used
 
-Limits stop an account from taking new work. They are set per account in `.ai/accounts.yaml`.
+Limits stop an account from taking new work. They are set per account in `.aok/accounts.yaml`.
 
 ```bash
 aok project-account-limits codex-work --five-hour-pct 80 --weekly-pct 90
@@ -401,7 +407,7 @@ cost is counted.
 
 ## Choose who does what
 
-Roles are set in `.ai/orchestrator.yaml`:
+Roles are set in `.aok/orchestrator.yaml`:
 
 ```yaml
 version: 1
@@ -420,7 +426,7 @@ workflow:
 ```
 
 Add or remove an agent, and its place in a role, with the human-only agent commands (preview
-unless `--apply`; the old file goes to `.ai/backup-<stamp>/` and comments in `orchestrator.yaml`
+unless `--apply`; the old file goes to `.aok/backup-<stamp>/` and comments in `orchestrator.yaml`
 are not kept):
 
 ```bash
@@ -461,15 +467,14 @@ set a key under it.
 
 ## Verification checks and their sandbox
 
-The bridge re-runs each task's verification commands itself and confines them. Set this in
-`.ai/config.json`:
+The bridge re-runs each task's verification commands itself and confines them. Set these keys in `.aok/settings.yaml` under `runtime`:
 
-```json
-{
-  "verify_sandbox": "auto",
-  "verify_writable": ["~/.cache/uv"],
-  "verify_timeout_s": 900
-}
+```yaml
+version: 1
+runtime:
+  verify_sandbox: auto
+  verify_writable: ["~/.cache/uv"]
+  verify_timeout_s: 900
 ```
 
 | `verify_sandbox` | Effect |
@@ -484,31 +489,31 @@ aok config-set verify_writable '[~/.cache/uv]' --apply
 aok config-set verify_timeout_s 900 --apply
 ```
 
-These keys change what the bridge allows and `.ai/config.json` is tracked, so the command prints
-"security setting: .ai/config.json is tracked, so this applies to every clone". Do not use
-`workflow.verify_sandbox`: it is refused, because the key belongs in `config.json`.
+These keys change what the bridge allows and `.aok/settings.yaml` is tracked, so the command prints
+"security setting: .aok/settings.yaml is tracked, so this applies to every clone". Do not use
+`workflow.verify_sandbox`: it is refused, because the key belongs in `.aok/settings.yaml`.
 
 If a check fails with `Permission denied` on a cache directory outside the project, add that
 directory to `verify_writable` (absolute or `~/...`). Commands a check may start are listed in
 `verify_allowlist`. Copy only the keys you change: anything you leave out keeps its default.
-The full list with defaults is `.ai/config.example.json`.
+The full list with defaults is `templates/aok.example.yaml`.
 
 ## Move an older project to this layout
 
-Older setups still load unchanged. `config-check` lists what is in an old place under **Move**:
+Projects that only have legacy `.ai/config.json` may read it until migrated; dual active files are refused, not merged. Customized legacy runtime routing (embedded accounts, non-default default_account or auto_switch) requires an owner-reviewed conversion to local account/orchestration files before migration; AOK refuses rather than copying machine-local home references into tracked settings or guessing routes. Migrate before new runtime edits. Older account/agent layouts still load unchanged. `config-check` lists what is in an old place under **Move**:
 accounts in `orchestrator.yaml`, agents in `accounts.yaml`, machine logins used without a
 declaration, and `workflow.verify_*` in `orchestrator.yaml`.
 
 ```bash
-aok config-migrate            # preview: the moves and both new files
-aok config-migrate --apply    # write them; originals go to .ai/backup-<UTC stamp>/
+aok config-migrate            # preview: runtime JSON → settings YAML and local layout moves
+aok config-migrate --apply    # back up, write new settings, remove active legacy JSON
 aok config-check
 ```
 
 - `config-migrate` refuses if the result would behave differently from what you have now.
 - It copies each machine login's limits into the project, so no cap is lost.
 - Comments in `orchestrator.yaml` are not kept; they stay in the backup.
-- It does not move `workflow.verify_*`. Move those keys to `.ai/config.json` by hand, and delete
+- It does not move `workflow.verify_*`. Move those keys to `.aok/settings.yaml.runtime` by hand, and delete
   them from `orchestrator.yaml` in the same edit: having them in both files is an error.
 
 ## Troubleshooting
@@ -520,10 +525,10 @@ aok config-check
 | `account x: login 'y' supplies the home; remove 'home'` | A `login:` entry also sets `home` | Remove `home` |
 | `agent x: unknown account 'y'` | An agent points at an account no file declares | Declare it in `accounts.yaml` |
 | `adapter codex-cli needs an account` | An agent without `account:` | Add `account:` (only `client` agents have none) |
-| `verify_sandbox is set in both .ai/config.json and ...` | The key is in both files | Keep it only in `.ai/config.json` |
+| `verify_sandbox is set in both .aok/settings.yaml and ...` | The key is in both files | Keep it only in `.aok/settings.yaml` |
 | `verify_writable needs absolute paths (or ~/...)` | A relative path | Use an absolute path or `~/...` |
 | `account x over its configured limit: weekly_pct: ...` | The account reached a limit | Wait for the reset shown, or raise it with `project-account-limits` |
-| Claude still reports an old limit or old roles after you edited `.ai/` | The MCP server reloads on its next tool call, but defers while one of its own tasks runs; an invalid edit keeps the previous settings and shows as NOT OK in `health` | Wait for the task to finish, or fix the file (`aok config-check`); `/mcp` reconnect is only needed after upgrading the kit's code |
+| Claude still reports an old limit or old roles after you edited `.aok/` | The MCP server reloads on its next tool call, but defers while one of its own tasks runs; an invalid edit keeps the previous settings and shows as NOT OK in `health` | Wait for the task to finish, or fix the file (`aok config-check`); `/mcp` reconnect is only needed after upgrading the kit's code |
 | `account x (openai) already exists` | `account-add` with a name that is already a machine login for that provider | Do not add it again: declare it with `project-account-add <name> --login x`; use `account-login <name>` to log it in again once declared |
 | `<path> already exists but no registry account owns it; rerun ... --home <path> ... or remove the directory for a fresh one` | The directory exists and no registry account owns it | Rerun the printed `account-add ... --home <path>` command to keep the login in it, or remove the directory for a fresh one |
 | `refused: <command> needs an interactive terminal (human only)` | A human-only command run from a script, a pipe or by Claude | Run it yourself in a terminal |
@@ -537,5 +542,5 @@ These commands need an interactive terminal, and Claude Code is told not to run 
 - `account-add`, `account-login`, `account-remove` and `account-set-token`;
 - `approve` and `reassign`.
 
-Agents never get `.ai/`, credentials or account homes. See the security section of the
+Agents never get `.aok/`, credentials or account homes. See the security section of the
 [README](../README.md) for what is and is not enforced.

@@ -34,7 +34,7 @@ def test_fresh_views(repo, fake_codex, tmp_path, monkeypatch, capsys, command):
         assert data == []
     else:
         assert isinstance(data, dict)
-    for path in (repo / ".ai", repo / ".git/agent-bridge", home / "projects",
+    for path in (repo / ".aok", repo / ".ai", repo / ".git/agent-bridge", home / "projects",
                  home / "accounts.db", home / "projects.json"):
         assert not path.exists()
 
@@ -71,7 +71,7 @@ def test_existing_views(repo, make_bridge, monkeypatch, capsys):
 def test_default_creates_state(repo, tmp_path, monkeypatch):
     monkeypatch.setenv("AGENT_BRIDGE_HOME", str(tmp_path / "bridge-home"))
     bridge = Bridge(repo)
-    assert (repo / ".ai").is_dir()
+    assert (repo / ".aok").is_dir()
     assert (bridge.state_dir / "bridge.db").is_file()
     assert (storage.home() / "accounts.db").is_file()
     assert str(repo) in known_projects()

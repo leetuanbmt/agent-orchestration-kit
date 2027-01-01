@@ -1,4 +1,4 @@
-"""Accounts added from the CLI into .ai/accounts.yaml, merged under orchestrator.yaml."""
+"""Accounts added from the CLI into .aok/accounts.yaml, merged under orchestrator.yaml."""
 
 from __future__ import annotations
 
@@ -28,10 +28,10 @@ workflow: {stages: [execute, test]}
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     homes = Path(os.environ["HOME"]) / "homes"
     (homes / "cx").mkdir(parents=True)
-    yaml_file = root / ".ai" / orchestrator.ORCHESTRATOR_FILE
+    yaml_file = root / ".aok" / orchestrator.ORCHESTRATOR_FILE
     yaml_file.write_text(YAML % (homes / "cx"))
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
     return root, yaml_file
@@ -62,7 +62,7 @@ def test_add_account_and_executor(project):
     assert yaml_file.read_bytes() == before
     assert out["agent"] == "agent-claude-thuyseatch"
     assert out["next"] == "aok account-set-token claude-thuyseatch"
-    managed = orchestrator.load_managed(root / ".ai" / orchestrator.MANAGED_FILE)
+    managed = orchestrator.load_managed(root / ".aok" / orchestrator.MANAGED_FILE)
     assert set(managed) == {"accounts"}
     assert out["paste"]["agents"].startswith("agent-claude-thuyseatch: {")
     assert '"adapter": "claude-cli"' in out["paste"]["agents"]
@@ -95,7 +95,7 @@ def test_parse_does_not_mutate_managed(project):
     orchestrator.parse(yaml_file.read_text(), str(yaml_file), registry, managed, "m.yaml")
     assert managed == before
     add("reg1", login="reg1", provider=None, five_hour_pct=70.0)
-    written = orchestrator.load_managed(root / ".ai" / orchestrator.MANAGED_FILE)
+    written = orchestrator.load_managed(root / ".aok" / orchestrator.MANAGED_FILE)
     assert written == before
     assert load(root).accounts["reg1"].home == str(reg.home)
 
@@ -112,7 +112,7 @@ def test_add_with_login(project):
     root, _ = project
     reg = register("reg1", "anthropic")
     # an agent that uses reg1 makes it an implicit project account
-    ai = root / ".ai"
+    ai = root / ".aok"
     text = (ai / "orchestrator.yaml").read_text().replace(
         "agents:\n", "agents:\n  a-reg: {adapter: claude-cli, account: reg1}\n")
     (ai / "orchestrator.yaml").write_text(text)
@@ -136,13 +136,13 @@ def test_add_with_login(project):
 # @pt.id KIT-PROJ-ACCT-002-refusals
 # @pt.item project-account-add refuses duplicates, shared homes and invalid entries before writing
 # @pt.condition a name orchestrator.yaml already declares; a home inside the project; a token_env outside the namespace
-# @pt.expected each raises ValueError and .ai/accounts.yaml is never created
+# @pt.expected each raises ValueError and .aok/accounts.yaml is never created
 # @pt.target bridge.cli._project_account_add
 # @pt.method unit
 # @pt.legacy none
 def test_add_refusals_write_nothing(project):
     root, _ = project
-    managed = root / ".ai" / orchestrator.MANAGED_FILE
+    managed = root / ".aok" / orchestrator.MANAGED_FILE
     for name, over in (("cx", {}), ("inside", {"home": str(root / "homes" / "x")}),
                        ("badtok", {"token_env": "GITHUB_TOKEN"})):
         with pytest.raises(ValueError):
@@ -189,7 +189,7 @@ def test_remove_keeps_home(project, monkeypatch):
     assert "claude-thuyseatch" not in orch.accounts
     assert orch.role("executor").agents == ["codex"]
 
-    managed = root / ".ai" / orchestrator.MANAGED_FILE
+    managed = root / ".aok" / orchestrator.MANAGED_FILE
     add("old")
     data = orchestrator.load_managed(managed)
     data |= {"agents": {"agent-old": {"adapter": "claude-cli", "account": "old"}},
@@ -200,10 +200,10 @@ def test_remove_keeps_home(project, monkeypatch):
     assert gone["agents_removed"] == ["agent-old"]
     assert orchestrator.load_managed(managed) == {"accounts": {}}
 
-    with pytest.raises(ValueError, match="accounts.cx in .ai/orchestrator.yaml"):
+    with pytest.raises(ValueError, match="accounts.cx in .aok/orchestrator.yaml"):
         cli._project_account_remove(argparse.Namespace(name="cx"))
     register("reg1", "anthropic")
-    ai = root / ".ai"
+    ai = root / ".aok"
     (ai / "orchestrator.yaml").write_text((ai / "orchestrator.yaml").read_text().replace(
         "agents:\n", "agents:\n  a-reg: {adapter: claude-cli, account: reg1}\n"))
     with pytest.raises(ValueError, match="the machine registry"):
@@ -228,14 +228,14 @@ def test_window_limits(project):
         return cli._project_account_limits(argparse.Namespace(**args))
 
     assert set_limits(weekly_pct=90.0)["limits"] == {"five_hour_pct": 80.0, "weekly_pct": 90.0}
-    managed = root / ".ai" / orchestrator.MANAGED_FILE
+    managed = root / ".aok" / orchestrator.MANAGED_FILE
     before = managed.read_text()
     with pytest.raises(ValueError):
         set_limits(weekly_pct=150.0)
     assert managed.read_text() == before
     assert set_limits(clear=True)["limits"] == {}
     assert load(root).accounts["vydnt"].limits is None
-    with pytest.raises(ValueError, match="accounts.cx in .ai/orchestrator.yaml"):
+    with pytest.raises(ValueError, match="accounts.cx in .aok/orchestrator.yaml"):
         set_limits(name="cx", weekly_pct=90.0)
 
 

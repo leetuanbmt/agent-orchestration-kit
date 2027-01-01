@@ -1,6 +1,7 @@
 """Install the kit into a project (`aok init`) and remove it (`aok uninstall`).
 
-Stdlib only: `scripts/setup.sh` runs it with the system python3, before any venv exists.
+The fresh/default setup path is stdlib-only. Custom YAML settings require the installed
+runtime parser; use `aok init` when running without those dependencies.
 Every change is recorded in an install manifest inside the git directory so uninstall can
 restore the original bytes and keep anything the user edited afterwards.
 """
@@ -13,6 +14,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -39,12 +41,27 @@ OLD_NAME = "codex-bridge"
 LEGACY_SERVER_NAMES = (STATE_NAME, OLD_NAME)
 START, END = b"<!-- agent-bridge:start -->", b"<!-- agent-bridge:end -->"
 OLD_START, OLD_END = b"<!-- codex-bridge:start -->", b"<!-- codex-bridge:end -->"
-BLOCK = START + (
-    b"\nRoles map to agents in .ai/orchestrator.yaml (bridge_list_agents); without it Claude"
-    b" plans and reviews, Codex executes.\nDelegate implementation to the executor role first."
-    b" Approvals, reassignment, and account actions are human-only.\nFollow"
-    b" .claude/rules/{orchestration,delegation,security}.md and the"
-    b" .claude/skills/agent-orchestration/SKILL.md skill.\n") + END
+AOK_DIR = ".aok"
+LEGACY_DIR = ".ai"
+SETTINGS_FILE = ".aok/settings.yaml"
+LEGACY_SETTINGS = ".ai/config.json"
+LEGACY_ACTIVE = (LEGACY_SETTINGS, ".ai/accounts.yaml", ".ai/orchestrator.yaml")
+CANONICAL_ACTIVE = (SETTINGS_FILE, ".aok/accounts.yaml", ".aok/orchestrator.yaml")
+DEFAULT_SETTINGS = (
+    b"# Project-owned AOK settings. Never store credentials here.\n"
+    b"version: 1\nruntime: {}\nintegrations:\n  hosts:\n"
+    b"    claude:\n      enabled: true\n      format: workspace\n"
+)
+AGENTS_BLOCK = START + (
+    b"\nUse project-owned requirements and safety rules. For explicitly orchestrated work, "
+    b"load the agent-orchestration skill for this host. The Bridge owns task state and verification; "
+    b"do not start redundant agents, write concurrently, re-enter AOK from an executor, access "
+    b"credentials, self-approve or bypass gates. Hold unresolved business decisions. "
+    b"For direct work, follow project rules and verify independently; do not claim AOK evidence. "
+    b"Read-only discovery needs no delegation.\n") + END
+CLAUDE_BODY = (
+    b"Use the agent-orchestration skill only for explicitly orchestrated work; roles, providers and "
+    b"accounts come from project configuration. Approvals and account actions are human-only.\n")
 # Files earlier kit versions installed under codex-* names: removed while they are unedited.
 RETIRED = [*(f".claude/rules/codex-{n}.md" for n in ("orchestration", "delegation", "review",
                                                      "security")),
@@ -258,6 +275,96 @@ def _managed_server_name(record: dict, servers: dict) -> str:
     return STATE_NAME if installed is not None else NAME
 
 
+def _workspace_selection(t: _Target) -> tuple[bool, bytes | None, bytes | None, str]:
+    """Select only Claude workspace installation; other hosts are staged explicitly."""
+    for directory in (AOK_DIR, LEGACY_DIR):
+        location = t.path(directory)
+        if location.exists() and not location.is_dir():
+            sys.exit("Expected a directory: " + directory)
+
+    def active(names: tuple[str, ...]) -> list[str]:
+        found = []
+        for name in names:
+            p = t.path(name)
+            if p.exists():
+                if not p.is_file():
+                    sys.exit("Expected a regular file: " + name)
+                if p.parent.is_symlink():
+                    sys.exit("Refusing symlinked settings directory: " + name)
+                found.append(name)
+        return found
+
+    current_names = active(CANONICAL_ACTIVE)
+    legacy_names = active(LEGACY_ACTIVE)
+    if current_names and legacy_names:
+        sys.exit("Mixed .aok and .ai active configuration; resolve the conflict before aok init")
+    current = t.path(SETTINGS_FILE)
+    if not current.exists():
+        if legacy_names:
+            print("Legacy .ai configuration retained; run aok config-migrate --apply to migrate",
+                  file=sys.stderr)
+            return True, None, None, LEGACY_DIR
+        return True, None, DEFAULT_SETTINGS, AOK_DIR
+    if current.stat().st_size > 1024 * 1024:
+        sys.exit(SETTINGS_FILE + " exceeds 1 MiB")
+    raw = current.read_bytes()
+    # Keep historical setup.sh usable without importing dependencies for the exact
+    # immutable default seed. All owner-authored YAML uses the shared strict parser.
+    if raw == DEFAULT_SETTINGS:
+        return True, raw, None, AOK_DIR
+    try:
+        from .config import load_project_settings
+    except ImportError:
+        sys.exit("Custom .aok/settings.yaml requires runtime dependencies; use the installed aok init")
+    try:
+        settings = load_project_settings(t.root)
+    except (ValueError, OSError) as exc:
+        sys.exit(str(exc))
+    if settings is None:
+        sys.exit(SETTINGS_FILE + " changed during installation")
+    selected = settings.integrations.selected("claude")
+    return bool(selected and selected.format == "workspace"), raw, None, AOK_DIR
+
+
+def _managed_span(content: bytes, name: str) -> tuple[int, int] | None:
+    spans = []
+    for start, end in [(START, END), (OLD_START, OLD_END)]:
+        if start in content or end in content:
+            if (content.count(start) != 1 or content.count(end) != 1
+                    or content.index(end) < content.index(start)):
+                sys.exit("Malformed managed block: " + name)
+            spans.append((content.index(start), content.index(end) + len(end)))
+    if len(spans) > 1:
+        sys.exit("Conflicting managed blocks: " + name)
+    return spans[0] if spans else None
+
+
+def _has_agents_import(content: bytes) -> bool:
+    """Recognition of literal imports, not examples inside Markdown code/comments."""
+    content = re.sub(rb"<!--.*?(?:-->|$)", b"", content, flags=re.S)
+    fenced = False
+    fence_marker = b""
+    for line in content.splitlines():
+        match = re.match(rb"^\s*(```+|~~~+)", line)
+        if match:
+            if not fenced:
+                fenced, fence_marker = True, match[1][:1]
+            elif match[1][:1] == fence_marker:
+                fenced = False
+            continue
+        if not fenced:
+            line = re.sub(rb"`+[^`]*`+", b"", line)
+            if re.search(rb"(?<![\w@])@(?:\./)?AGENTS\.md(?:\s|$)", line):
+                return True
+    return False
+
+
+def _managed_text(content: bytes, span: tuple[int, int] | None, block: bytes) -> bytes:
+    if span is None:
+        return content + (b"\n" if content and not content.endswith(b"\n") else b"") + block + b"\n"
+    return content[:span[0]] + block + content[span[1]:]
+
+
 def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[str]:
     t = _Target(target)
     server = server or uv_server(kit)
@@ -266,12 +373,17 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
     manifest = json.loads(old_manifest) if old_manifest else {"files": {}, "json": {}}
     _canonical_manifest_paths(manifest)
     changes: dict[str, bytes | None] = {}
+    claude_workspace, config_before, seed, metadata_dir = _workspace_selection(t)
+    if not claude_workspace and ("claude" in manifest or manifest["json"] or any(
+            name.startswith(".claude/") for name in manifest["files"])):
+        sys.exit("Claude workspace files were previously managed by AOK; run aok uninstall, "
+                 "review remaining files, then aok init for the selected host settings")
 
     def plan(name: str, data: bytes | None) -> None:
         if t.read(name) != data:
             changes[name] = data
 
-    for name in [".mcp.json", ".claude/settings.json"]:
+    for name in ([".mcp.json", ".claude/settings.json"] if claude_workspace else []):
         raw = t.read(name)
         try:
             obj = json.loads(raw) if raw is not None else {}
@@ -335,11 +447,13 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
         if obj != before:
             plan(name, _dump(obj))
 
-    copies = {f".claude/rules/{n}.md": kit / f".claude/rules/{n}.md"
-              for n in ["orchestration", "delegation", "security"]}
-    for source in (kit / ".claude/skills/agent-orchestration").rglob("*"):
-        if source.is_file():
-            copies[source.relative_to(kit).as_posix()] = source
+    copies = {}
+    if claude_workspace:
+        copies = {f".claude/rules/{n}.md": kit / f".claude/rules/{n}.md"
+                  for n in ["orchestration", "delegation", "security"]}
+        for source in (kit / ".claude/skills/agent-orchestration").rglob("*"):
+            if source.is_file():
+                copies[source.relative_to(kit).as_posix()] = source
     for name in RETIRED:
         record = manifest["files"].get(name)
         if record is None:
@@ -364,54 +478,56 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
             record["sha256"] = hashlib.sha256(data).hexdigest()
             plan(name, data)
 
-    raw = t.read("CLAUDE.md")
-    content = raw or b""
-    for start, end in [(START, END), (OLD_START, OLD_END)]:
-        if start in content or end in content:
-            if (content.count(start) != 1 or content.count(end) != 1
-                    or content.index(end) < content.index(start)):
-                sys.exit(f"Malformed {start.decode()} block")
-            a, b = content.index(start), content.index(end) + len(end)
-            updated = content[:a] + BLOCK + content[b:]
-            break
-    else:
-        updated = (content + (b"\n" if content and not content.endswith(b"\n") else b"")
-                   + BLOCK + b"\n")
-    if updated != raw:
-        manifest.setdefault("claude", {"original": _encode(raw)})
-        manifest["claude"]["installed"] = _encode(updated)
-        plan("CLAUDE.md", updated)
-    # Codex and other hosts consume the same thin portable contract. Preserve any existing
-    # AGENTS.md content and restore the original bytes on uninstall when unmodified.
+    if claude_workspace:
+        raw = t.read("CLAUDE.md")
+        content = raw or b""
+        span = _managed_span(content, "CLAUDE.md")
+        outside = content if span is None else content[:span[0]] + content[span[1]:]
+        # Respect an existing canonical import instead of adding a second one.
+        # An explicit @AGENTS.md import avoids shadowing the portable project rules.
+        imported = _has_agents_import(outside)
+        block = START + b"\n" + (b"" if imported else b"@AGENTS.md\n") + CLAUDE_BODY + END
+        updated = _managed_text(content, span, block)
+        record = manifest.get("claude")
+        if span is not None and record is not None and updated != content and not force:
+            installed = _decode(record["installed"]) or b""
+            prior = _managed_span(installed, "CLAUDE.md")
+            if prior is None or content[span[0]:span[1]] != installed[prior[0]:prior[1]]:
+                sys.exit("Conflicting managed CLAUDE.md block; review before using --force")
+        if updated != raw:
+            manifest.setdefault("claude", {"original": _encode(raw)})
+            manifest["claude"]["installed"] = _encode(updated)
+            plan("CLAUDE.md", updated)
+
+    # Portable rules are host-independent; leave host-specific configuration to the
+    # selected workspace or the user's explicit staged export.
     name = "AGENTS.md"
     raw_agents = t.read(name)
     content_agents = raw_agents or b""
-    agents_block = START + (b"\nUse the project-owned requirements and safety rules. When coding with "
-        b"aok, read .claude/skills/agent-orchestration/SKILL.md and only the applicable "
-        b".claude/rules/{orchestration,delegation,security}.md. The Bridge owns state and verification; "
-        b"do not start redundant agents, access credentials, approve your own work or bypass gates. "
-        b"Hold unresolved business decisions and verify exact evidence.\n") + END
-    if START in content_agents or END in content_agents:
-        if (content_agents.count(START) != 1 or content_agents.count(END) != 1
-                or content_agents.index(END) < content_agents.index(START)):
-            sys.exit("Malformed managed AGENTS.md block")
-        a, b = content_agents.index(START), content_agents.index(END) + len(END)
-        updated_agents = content_agents[:a] + agents_block + content_agents[b:]
-    else:
-        updated_agents = content_agents + (b"\n" if content_agents and not content_agents.endswith(b"\n") else b"") + agents_block + b"\n"
+    span = _managed_span(content_agents, name)
+    updated_agents = _managed_text(content_agents, span, AGENTS_BLOCK)
     if updated_agents != raw_agents:
         record = manifest["files"].get(name)
-        if START in content_agents and raw_agents is not None and not force and (
-                record is None or hashlib.sha256(raw_agents).hexdigest() != record.get("sha256")):
-            sys.exit("Conflicting managed AGENTS.md block; use --force only after checking project instructions")
+        if span is not None and raw_agents is not None and not force:
+            known = record and (hashlib.sha256(raw_agents).hexdigest() == record.get("sha256")
+                                or _decode(record.get("managed_block")) == content_agents[span[0]:span[1]])
+            if not known:
+                sys.exit("Conflicting managed AGENTS.md block; use --force only after checking project instructions")
         record = manifest["files"].setdefault(name, {"original": _encode(raw_agents)})
         record["sha256"] = hashlib.sha256(updated_agents).hexdigest()
+        record["managed_block"] = _encode(AGENTS_BLOCK)
         plan(name, updated_agents)
-    if t.read(".ai/.gitignore") is None:
-        data = b"*\n!.gitignore\n!config.json\n"
-        plan(".ai/.gitignore", data)
-        manifest["files"][".ai/.gitignore"] = {"original": None,
-                                               "sha256": hashlib.sha256(data).hexdigest()}
+    if seed is not None:
+        # Seed through the installation transaction, but ownership immediately
+        # belongs to the project. A normal uninstall must not remove policy data.
+        plan(SETTINGS_FILE, seed)
+    ignore = metadata_dir + "/.gitignore"
+    if t.read(ignore) is None:
+        data = b"*\n!.gitignore\n" + (b"!settings.yaml\n" if metadata_dir == AOK_DIR else b"")
+        plan(ignore, data)
+        manifest["files"][ignore] = {"original": None, "sha256": hashlib.sha256(data).hexdigest()}
+    if t.read(SETTINGS_FILE) != config_before:
+        sys.exit(SETTINGS_FILE + " changed during installation")
     manifest_data = _dump(manifest)
     manifest_changed = old_manifest != manifest_data
     # Validate every destination before creating backups or changing the target.
@@ -419,7 +535,7 @@ def _install(target: Path, force: bool, server: dict | None, kit: Path) -> list[
         t.path(name)
     if changes or manifest_changed:
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        backup = t.path(".ai/backup-" + stamp)
+        backup = t.path(metadata_dir + "/backup-" + stamp)
         plans = {}
         for name, data in changes.items():
             old = t.read(name)
@@ -487,7 +603,7 @@ def _uninstall(target: Path, purge: bool) -> None:
     m = json.loads(mp.read_bytes())
     _canonical_manifest_paths(m)
     # Validate all manifest paths before removing anything.
-    for name in [*m["files"], *m["json"], "CLAUDE.md", ".ai"]:
+    for name in [*m["files"], *m["json"], "CLAUDE.md", AOK_DIR, LEGACY_DIR]:
         t.path(name)
     for name, record in m["json"].items():
         p = t.path(name)
@@ -530,35 +646,61 @@ def _uninstall(target: Path, purge: bool) -> None:
         record = m["claude"]
         if p.exists():
             data = p.read_bytes()
-            if data == _decode(record["installed"]):
-                _restore(p, _decode(record["original"]))
-            elif data.count(START) == data.count(END) == 1 and data.index(START) < data.index(END):
-                a, b = data.index(START), data.index(END) + len(END)
-                original = _decode(record["original"]) or b""
-                previous = b""
-                for start, end in [(START, END), (OLD_START, OLD_END)]:
-                    if start in original and end in original:
-                        previous = original[original.index(start):original.index(end) + len(end)]
-                        break
-                _atomic_write(p, data[:a] + previous + data[b:])
+            installed = _decode(record["installed"])
+            original = _decode(record["original"])
+            if data == installed:
+                _restore(p, original)
+            else:
+                _remove_unchanged_block(p, data, installed, original)
     for name, record in m["files"].items():
+        if name == SETTINGS_FILE:
+            # Compatibility with installers that recorded a seeded settings file.
+            continue
         p = t.path(name)
         if not p.exists():
             continue
         if hashlib.sha256(p.read_bytes()).hexdigest() == record["sha256"]:
+            if name in (f"{AOK_DIR}/.gitignore", f"{LEGACY_DIR}/.gitignore") and record["original"] is None:
+                # The ignore is an intentional safety marker: uninstall retains
+                # runtime state and backup files; do not expose them to Git.
+                continue
             _restore(p, _decode(record["original"]))
             parent = p.parent
-            while parent != target and parent.name != ".ai" and not parent.is_symlink():
+            while parent != target and parent.name not in (AOK_DIR, LEGACY_DIR) and not parent.is_symlink():
                 try:
                     parent.rmdir()
                 except OSError:
                     break
                 parent = parent.parent
+        elif name == "AGENTS.md" and record.get("managed_block"):
+            _remove_unchanged_block(p, p.read_bytes(), _decode(record["managed_block"]),
+                                    _decode(record["original"]))
         else:
             print("Warning: keeping modified file: " + name, file=sys.stderr)
     mp.unlink()
     if purge:
-        shutil.rmtree(t.path(".ai"))
+        # Purge is explicit for AOK-owned local state only. Legacy .ai may contain
+        # unrelated project metadata and must be migrated or cleaned separately.
+        canonical_dir = t.path(AOK_DIR)
+        if canonical_dir.is_dir():
+            shutil.rmtree(canonical_dir)
+
+
+def _remove_unchanged_block(p: Path, current: bytes, installed: bytes | None,
+                            original: bytes | None) -> None:
+    """Remove only the exact block AOK installed, retaining independent policy edits."""
+    try:
+        current_span = _managed_span(current, p.name)
+        installed_span = _managed_span(installed or b"", p.name)
+        original_span = _managed_span(original or b"", p.name)
+    except SystemExit:
+        current_span = installed_span = original_span = None
+    if (current_span is None or installed_span is None or
+            current[current_span[0]:current_span[1]] != installed[installed_span[0]:installed_span[1]]):
+        print("Warning: keeping modified file: " + p.name, file=sys.stderr)
+        return
+    previous = original[original_span[0]:original_span[1]] if original_span else b""
+    _atomic_write(p, current[:current_span[0]] + previous + current[current_span[1]:])
 
 
 def _restore(p: Path, data: bytes | None) -> None:
@@ -579,7 +721,7 @@ def main(argv: list[str]) -> None:
         uninstall(target, purge=len(args) == 2)
         return
     install(target, force=len(args) == 2)
-    print("Open claude in the target once to trust the folder.")
+    print("Review project settings and trust the selected host workspace before enabling MCP.")
     print("BRIDGE_PROJECT_ROOT=" + shlex.quote(str(target)) + " uv run --project "
           + shlex.quote(str(KIT)) + f" {NAME} health")
 

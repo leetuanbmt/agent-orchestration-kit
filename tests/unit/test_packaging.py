@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_kit_files_in_wheel():
     mapping = tomllib.loads((ROOT / "pyproject.toml").read_text())[
         "tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
-    shipped = ["templates/claude-settings.json", ".ai/config.example.json",
+    shipped = ["templates/claude-settings.json", "templates/aok.example.yaml",
                *(str(p.relative_to(ROOT)) for p in (ROOT / "examples").glob("*.yaml")),
                *(f".claude/rules/{n}.md" for n in ("orchestration", "delegation", "security")),
                *(str(p.relative_to(ROOT)) for p in

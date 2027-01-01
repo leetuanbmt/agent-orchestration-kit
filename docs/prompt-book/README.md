@@ -2,7 +2,7 @@
 
 **Hướng dẫn thực hành Agent Orchestration Kit cho FDE, Engineering Lead và đội ngũ BA/SA/DEV/QC/DevOps.** Dùng tiếng Việt cho yêu cầu và báo cáo; giữ code, identifier và comment tiếng Anh.
 
-Áp dụng cho AOK develop sau [PR #90](https://github.com/leetuanbmt/agent-orchestration-kit/pull/90), source snapshot `9369087b18115f339099d5d9e3def00d39ceb85d`. Phiên bản trên main/release có thể khác. Trước khi copy lệnh, đối chiếu `aok --help` và capability trên máy thực tế.
+Áp dụng cho AOK develop với Business Understanding Gate và canonical `.aok/settings.yaml`. Phiên bản cũ dùng JSON legacy cần migrate trước khi cập nhật settings. Phiên bản trên main/release có thể khác. Trước khi copy lệnh, đối chiếu `aok --help` và capability trên máy thực tế.
 
 ## Đọc theo nhu cầu
 

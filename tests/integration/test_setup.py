@@ -67,14 +67,18 @@ def test_fresh_install(repo):
     assert (repo / '.claude/skills/agent-orchestration/SKILL.md').read_bytes() == (KIT / '.claude/skills/agent-orchestration/SKILL.md').read_bytes()
     assert '<!-- agent-bridge:start -->' in (repo / 'CLAUDE.md').read_text()
     assert '<!-- agent-bridge:start -->' in (repo / 'AGENTS.md').read_text()
-    assert (repo / '.ai/.gitignore').read_bytes() == b'*\n!.gitignore\n!config.json\n'
+    assert (repo / '.aok/.gitignore').read_bytes() == b'*\n!.gitignore\n!settings.yaml\n'
+    assert (repo / '.aok/settings.yaml').is_file()
+    assert not (repo / '.ai/config.json').exists()
+    assert (repo / 'CLAUDE.md').read_text().count('@AGENTS.md') == 1
     manifest = manifest_path(repo)
     assert manifest.is_file()
     assert manifest.parent.stat().st_mode & 0o777 == 0o700
-    assert not list((repo / '.ai').rglob('install-manifest.json'))
+    assert not list((repo / '.aok').rglob('install-manifest.json'))
     assert not list(p for p in repo.rglob('install-manifest.json') if '.git' not in p.relative_to(repo).parts)
     status = subprocess.run(['git', '-C', str(repo), 'status', '--porcelain', '--untracked-files=all'], check=True, capture_output=True, text=True).stdout
-    assert [line[3:] for line in status.splitlines() if line[3:].startswith('.ai/')] == ['.ai/.gitignore']
+    assert [line[3:] for line in status.splitlines() if line[3:].startswith('.aok/')] == ['.aok/.gitignore', '.aok/settings.yaml']
+    assert not (repo / '.ai').exists()
     assert str(KIT) in result.stdout and str(repo) in result.stdout
     before = snapshot(repo)
     manifest_before = manifest.read_bytes(), manifest.stat().st_mtime_ns
@@ -87,8 +91,9 @@ def test_fresh_install(repo):
     assert not (repo / '.claude/settings.json').exists()
     assert not (repo / 'CLAUDE.md').exists()
     assert not (repo / 'AGENTS.md').exists()
+    assert (repo / '.aok/settings.yaml').is_file()
     assert not list((repo / '.claude').rglob('*.md'))
-    assert (repo / '.ai').is_dir()
+    assert (repo / '.aok').is_dir()
 
 
 # @pt.id KIT-SETUP-002-preserve
@@ -118,7 +123,7 @@ def test_preserve_existing(repo):
     assert settings['permissions']['deny'][0] == 'existing'
     assert settings['enabledMcpjsonServers'] == ['other', 'aok']
     for name, data in originals.items():
-        assert any(p.read_bytes() == data.encode() for p in (repo / '.ai').glob('backup-*/' + name))
+        assert any(p.read_bytes() == data.encode() for p in (repo / '.aok').glob('backup-*/' + name))
     before = snapshot(repo)
     run('setup.sh', repo)
     assert snapshot(repo) == before
@@ -173,15 +178,17 @@ def test_uninstall_modified(repo):
 # @pt.id KIT-SETUP-005-purge
 # @pt.item Purge removes project-local task history
 # @pt.condition Installation is removed with --purge
-# @pt.expected The entire target .ai directory is removed
+# @pt.expected The AOK .aok directory is removed, legacy unrelated data is preserved
 # @pt.target scripts/uninstall.sh
 # @pt.method integration
 # @pt.legacy none (new kit)
 def test_purge(repo):
     run('setup.sh', repo)
-    write(repo, '.ai/history.txt', 'history')
+    write(repo, '.aok/history.txt', 'history')
+    write(repo, '.ai/unrelated.txt', 'keep')
     run('uninstall.sh', repo, '--purge')
-    assert not (repo / '.ai').exists()
+    assert not (repo / '.aok').exists()
+    assert (repo / '.ai/unrelated.txt').read_text() == 'keep'
 
 
 # @pt.id KIT-SETUP-006-invalid-target
@@ -210,7 +217,7 @@ def test_preexisting_assets(repo):
     write(repo, '.claude/settings.json', (KIT / 'templates/claude-settings.json').read_text())
     original = 'before\n<!-- agent-bridge:start -->old<!-- agent-bridge:end -->\nafter\n'
     write(repo, 'CLAUDE.md', original)
-    write(repo, '.ai/.gitignore', 'custom\n')
+    write(repo, '.aok/.gitignore', 'custom\n')
     run('setup.sh', repo)
     assert (repo / 'CLAUDE.md').read_text().startswith('before\n<!-- agent-bridge:start -->')
     assert (repo / 'CLAUDE.md').read_text().endswith('<!-- agent-bridge:end -->\nafter\n')
@@ -218,7 +225,7 @@ def test_preexisting_assets(repo):
     assert (repo / rule).read_bytes() == (KIT / '.claude/rules/delegation.md').read_bytes()
     assert (repo / '.claude/settings.json').read_bytes() == (KIT / 'templates/claude-settings.json').read_bytes()
     assert (repo / 'CLAUDE.md').read_text() == original
-    assert (repo / '.ai/.gitignore').read_text() == 'custom\n'
+    assert (repo / '.aok/.gitignore').read_text() == 'custom\n'
 
 
 # @pt.id KIT-SETUP-008-invalid-json
@@ -237,6 +244,7 @@ def test_invalid_json(repo, name, data):
     assert 'Invalid JSON: ' + name in result.stderr
     assert snapshot(repo) == before
     assert not manifest_path(repo).parent.exists()
+    assert not (repo / '.aok').exists()
     assert not (repo / '.ai').exists()
 
 
@@ -329,7 +337,7 @@ def test_cli_init(repo, tmp_path_factory):
 
 
 # @pt.id KIT-SETUP-012-config-init
-# @pt.item `aok config-init` starts .ai/orchestrator.yaml from a shipped example
+# @pt.item `aok config-init` starts .aok/orchestrator.yaml from a shipped example
 # @pt.condition the installed executable lists examples without a terminal, then writes one from a pseudo-terminal, then runs again
 # @pt.expected the listing names every example; without a terminal writing is refused; with one the file is written, git-ignored and passes config-check; an existing file is never overwritten
 # @pt.target bridge.cli._run
@@ -368,10 +376,10 @@ def test_config_init(repo, tmp_path):
         return proc.wait(), out.decode()
 
     code, out = in_terminal()
-    target = repo / '.ai' / 'orchestrator.yaml'
+    target = repo / '.aok' / 'orchestrator.yaml'
     assert code == 0, out
     assert target.read_text() == (KIT / 'examples' / 'single-agent.yaml').read_text()
-    assert ((repo / '.ai' / 'accounts.yaml').read_text()
+    assert ((repo / '.aok' / 'accounts.yaml').read_text()
             == (KIT / 'examples' / 'single-agent.accounts.yaml').read_text())
     ignored = subprocess.run(['git', '-C', str(repo), 'check-ignore', '-q', str(target)])
     assert ignored.returncode == 0

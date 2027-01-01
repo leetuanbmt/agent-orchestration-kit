@@ -57,15 +57,14 @@ def test_same_task_started_twice(sandbox: Sandbox) -> None:
 # @pt.method e2e
 # @pt.legacy none
 def test_concurrency_limit_across_bridges(sandbox: Sandbox) -> None:
-    import json
     from tests.qa.conftest import git
     sandbox.orchestrator(TWO_CODEX)
-    (sandbox.root / ".ai" / "config.json").write_text(json.dumps({"retry_backoff_s": 0}))
+    sandbox.config(retry_backoff_s=0)
     tree = sandbox.base / "tree"
     git(sandbox.root, "worktree", "add", "-q", str(tree))
-    (tree / ".ai").mkdir(exist_ok=True)
-    for name in ("orchestrator.yaml", "config.json"):
-        (tree / ".ai" / name).write_text((sandbox.root / ".ai" / name).read_text())
+    (tree / ".aok").mkdir(exist_ok=True)
+    for name in ("orchestrator.yaml", "settings.yaml"):
+        (tree / ".aok" / name).write_text((sandbox.root / ".aok" / name).read_text())
     first = sandbox.create("Slow one", agent="codex1")
     runner = sandbox.spawn("execute", first, env={"FAKE_CODEX_SCENARIO": "slow",
                                                   "FAKE_CODEX_SLOW": "30"})

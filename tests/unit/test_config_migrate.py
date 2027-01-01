@@ -74,7 +74,8 @@ def run(apply):
 
 def snapshot(root):
     return {p: (p.read_bytes(), p.stat().st_mtime_ns)
-            for p in (root / ".ai").iterdir() if p.is_file()}
+            for directory in (root / ".ai", root / ".aok") if directory.exists()
+            for p in directory.iterdir() if p.is_file()}
 
 
 # @pt.id T0142-plan
@@ -119,7 +120,7 @@ def test_preview_writes_nothing(project, monkeypatch):
     before = snapshot(project)
     out = run(False)
     assert out["applied"] is False and out["changed"] is True
-    assert ".ai/accounts.yaml" in out and ".ai/orchestrator.yaml" in out
+    assert ".aok/accounts.yaml" in out and ".aok/orchestrator.yaml" in out and ".aok/settings.yaml" in out
     assert "Nothing was written" in out["note"]
     assert snapshot(project) == before
     assert not list((project / ".ai").glob("backup-*"))
@@ -142,11 +143,12 @@ def test_apply(project, monkeypatch):
     current = orchestrator.load(project, BridgeConfig()).model_dump()
     out = run(True)
     assert out["applied"] is True and out["moves"]
-    backups = list(ai.glob("backup-*"))
+    backups = list((project / ".aok").glob("backup-*"))
     assert [str(b) for b in backups] == [out["backup"]]
     assert (backups[0] / "orchestrator.yaml").read_bytes() == orch_before
     assert (backups[0] / "accounts.yaml").read_bytes() == managed_before
-    assert (ai / "accounts.yaml").read_text().startswith("# Project accounts.")
+    assert (project / ".aok/accounts.yaml").read_text().startswith("# Project accounts.")
+    assert not (ai / "accounts.yaml").exists() and not (ai / "orchestrator.yaml").exists()
     after = orchestrator.load(project, BridgeConfig())
     assert after.model_dump() == current
     assert not (after.accounts_in_orchestrator or after.accounts_from_registry
@@ -155,7 +157,7 @@ def test_apply(project, monkeypatch):
     again = run(True)
     assert again["changed"] is False and again["applied"] is False
     assert snapshot(project) == snap
-    assert len(list(ai.glob("backup-*"))) == 1
+    assert len(list((project / ".aok").glob("backup-*"))) == 1
     assert registry.read_bytes() == reg_before
 
 

@@ -125,7 +125,7 @@ worktrees (see [Roadmap](#roadmap)).
 **Typical uses**
 
 - Claude Code plans and reviews, Codex implements: the default when no
-  `.ai/orchestrator.yaml` exists.
+  `.aok/orchestrator.yaml` exists.
 - Spread work over several Codex or Claude subscriptions, each with its own limits and failover
   order.
 - A gates-only pipeline where tests and the scope check decide, with no LLM reviewer.
@@ -157,11 +157,11 @@ flowchart LR
 | Component | Where it lives |
 |---|---|
 | MCP server and CLI (`aok`) | Installed tool; `.mcp.json` runs `aok serve` |
-| Project setup | `.mcp.json`, `.claude/settings.json`, `.claude/rules/`, `.claude/skills/agent-orchestration/`, a block in `CLAUDE.md`, `.ai/` |
+| Project setup | `.mcp.json`, `.claude/settings.json`, `.claude/rules/`, `.claude/skills/agent-orchestration/`, a block in `CLAUDE.md`, `.aok/` |
 | Task state, logs, audit events | `~/.agent-bridge/projects/<project>/worktrees/<worktree>/bridge.db` (`AGENT_BRIDGE_HOME` overrides), outside the worktree so agents cannot write it |
 | Machine-wide accounts and locks | `~/.agent-bridge/` (`accounts.json`, `accounts.db`, `homes/`, `locks/`) |
 
-Without `.ai/orchestrator.yaml` the kit uses the **legacy setup**: the Claude Code session plans
+Without `.aok/orchestrator.yaml` the kit uses the **legacy setup**: the Claude Code session plans
 and reviews, and Codex executes.
 
 ## Requirements
@@ -201,9 +201,9 @@ copies always match the installed version. Keep the checkout where it is.
 - **Update:** `git -C ~/tools/agent-orchestration-kit pull`. The tool picks up the new code at
   once. Rules and the skill already copied into a project stay as they were; to refresh them,
   run `aok init` in that project. It upgrades unchanged managed files; `--force` overwrites conflicting local edits to those
-  files, after backing them up to `.ai/backup-<UTC timestamp>/`.
+  files, after backing them up to `.aok/backup-<UTC timestamp>/`.
 - **Uninstall from a project:** `aok uninstall` removes only what `init` added and keeps
-  files you edited since (with a warning); `--purge` also deletes `.ai/`. Task history stays
+  files you edited since (with a warning); `--purge` also deletes `.aok/`. Task history stays
   under `~/.agent-bridge`.
 - **Uninstall the tool:** `uv tool uninstall agent-orchestration-kit`, then delete the checkout.
 
@@ -228,7 +228,7 @@ login and the command that fixes it.
 
 ```bash
 cd /path/to/project          # a git repository
-aok init            # .mcp.json, .claude/settings.json, rules, skill, CLAUDE.md block, .ai/
+aok init            # .mcp.json, .claude/settings.json, rules, skill, selected host files and .aok/settings.yaml
 claude                       # once: trust the folder so the aok server can connect
 claude mcp list              # expect: aok ... Connected
 ```
@@ -239,7 +239,7 @@ What `init` does:
   so it can be committed. Claude Code must find `aok` on its `PATH`.
 - Existing `.mcp.json` and `.claude/settings.json` are merged key by key; other servers and deny
   rules stay. `CLAUDE.md` gets a marked block (`<!-- agent-bridge:start/end -->`).
-- Every file it changes is first copied to `.ai/backup-<UTC timestamp>/`.
+- Every file it changes is first copied to `.aok/backup-<UTC timestamp>/`.
 - A different file already at a destination, or a different `aok` server, stops `init`
   unless `--force` is given.
 - The install manifest is kept in `<git-dir>/agent-bridge/install-manifest.json`, outside any
@@ -250,14 +250,14 @@ What `init` does:
   `mcp__codex-bridge__*` tools must be renamed by hand.
 
 **2. Choose a setup (optional).** Skip this to use the legacy setup (Claude Code plans and
-reviews, Codex executes on its global login). `init` does not create `.ai/orchestrator.yaml`, and
+reviews, Codex executes on its global login). `init` does not create `.aok/orchestrator.yaml`, and
 `project-account-*` and `project-agent-*` refuse to run until it exists, so run `config-init`
 before adding accounts. Run these in your own terminal: `config-init
-<name>` writes `.ai/`, which only a human may change, and refuses to run without one.
+<name>` writes `.aok/`, which only a human may change, and refuses to run without one.
 
 ```bash
 aok config-init                # list the shipped examples
-aok config-init orchestrator   # writes .ai/orchestrator.yaml and .ai/accounts.yaml; never overwrites
+aok config-init orchestrator   # writes .aok/orchestrator.yaml and .aok/accounts.yaml; never overwrites
 aok config-check               # validate
 aok agents                     # who plans, executes and reviews; who is available
 ```
@@ -318,13 +318,13 @@ Member labels are local metadata, not remote team identity or permissions.
 
 ## Configuration
 
-Three optional files in the project's `.ai/` directory, each the only owner of its settings:
+Three optional files in the project's `.aok/` directory, each the only owner of its settings:
 
 | File | Purpose |
 |---|---|
-| `.ai/accounts.yaml` | The accounts this project uses (own home, or `login:` naming a machine-wide login) and their limits. Git-ignored (it names machine-specific homes). |
-| `.ai/orchestrator.yaml` | Agents, roles, routing, workflow stages. Git-ignored. |
-| `.ai/config.json` | Bridge settings: sandbox, verification sandbox, timeouts, path rules, verification allowlist. Tracked, so review every change to it as a security change. |
+| `.aok/accounts.yaml` | The accounts this project uses (own home, or `login:` naming a machine-wide login) and their limits. Git-ignored (it names machine-specific homes). |
+| `.aok/orchestrator.yaml` | Agents, roles, routing, workflow stages. Git-ignored. |
+| `.aok/settings.yaml` | Bridge settings: sandbox, verification sandbox, timeouts, path rules, verification allowlist. Tracked, so review every change to it as a security change. |
 
 Older layouts (accounts in `orchestrator.yaml`) still load; `config-check` lists what to move
 and `aok config-migrate` (human only) moves it. To change one setting without editing
@@ -333,14 +333,14 @@ a file, run `aok config-set <key> <value> --apply` (for example
 The [configuration guide](docs/configuration-guide.md) walks through each common setup step by step.
 
 ```yaml
-# .ai/accounts.yaml
+# .aok/accounts.yaml
 accounts:
   codex-work:  {provider: openai,    home: ~/.codex-accounts/homes/work}
   claude-main: {provider: anthropic, home: ~/.claude-accounts/main, max_concurrency: 1}
 ```
 
 ```yaml
-# .ai/orchestrator.yaml
+# .aok/orchestrator.yaml
 version: 1
 agents:
   claude:          {adapter: client}                         # the MCP caller
@@ -462,7 +462,7 @@ untrusted code.
 
 - **Paths.** Checked at task creation (absolute paths, `..`, `~`, symlink escape, protected
   paths, globs that cover the whole project such as `**/*`) and after each run (hash snapshot,
-  full worktree diff, `HEAD` must not move). Protected paths (`.env*`, keys, `.git/`, `.ai/`,
+  full worktree diff, `HEAD` must not move). Protected paths (`.env*`, keys, `.git/`, `.aok/`,
   `.mcp.json`, `.claude/settings*.json`) can never be allowed; a run that changes one, the
   repository's git hooks or `.git/config` is BLOCKED for a human (`PROTECTED: …`). Git-ignored
   files are tracked by size and mtime: changes are listed as `ignored_files`, protected ones block,
@@ -471,7 +471,7 @@ untrusted code.
 - **Verification.** Re-run by the bridge with argv lists only (no shell operators, no paths as
   the program), allowlisted executables and a timeout. Under Landlock (Linux) or Seatbelt (macOS) the checks may
   write only to the worktree, a private `TMPDIR` and `verify_writable`
-  (`verify_sandbox` in `.ai/config.json`: `auto` by default, `strict` also cuts TCP, `none`); the worktree is
+  (`verify_sandbox` in `.aok/settings.yaml`: `auto` by default, `strict` also cuts TCP, `none`); the worktree is
   diffed again afterwards and what the checks changed is judged like the agent's changes. Nothing
   the agent or a check started outlives it (its process group is ended).
 - **Evidence.** A failing git command pauses the task (`EVIDENCE_ERROR`) instead of yielding an
@@ -527,7 +527,7 @@ untrusted code.
   directories denied through `OPENCODE_CONFIG_CONTENT`; agy runs with `--mode plan --sandbox` and
   keeps browser tools the CLI cannot disable. Probes wrote no files with either; neither has an
   OS sandbox.
-- **Optional `claude_hook_settings`** in `.ai/config.json` passes a hooks-only settings file to
+- **Optional `claude_hook_settings`** in `.aok/settings.yaml` passes a hooks-only settings file to
   every Claude run. These hooks are trusted code running unsandboxed; the option is off by
   default.
 
@@ -541,7 +541,7 @@ tokens in a shell profile: `token_env` still works, but `config-check` warns abo
 bridge removes `AGENT_BRIDGE_CLAUDE_*_TOKEN` variables from its own environment when it starts,
 redacts the exact value of every secret it loaded from stored output, and on Linux makes itself
 non-dumpable. Claude agents and checks on macOS are denied the store (and any `credential_paths`
-in `.ai/config.json`), and so are Codex agents; checks on Linux can read it (Landlock restricts
+in `.aok/settings.yaml`), and so are Codex agents; checks on Linux can read it (Landlock restricts
 writes only), and any process running as you can. See [Credentials on Linux](docs/setup-mac-and-vm.md#credentials-on-linux).
 
 **Trust model.** Everything the kit runs runs as your user. Human approval guards against
@@ -565,7 +565,7 @@ verification sandbox), not on a permission check inside the bridge.
   file outside `allowed_paths` is a violation (tool caches excepted); ignored files left only by
   verification commands are listed for the reviewer rather than refused.
 - Codex and Claude still write their own session files (`~/.codex/sessions`, `~/.claude.json`).
-- Files under `.ai/` other than `config.json` are git-ignored and writable by Codex; treat them
+- Files under `.aok/` are git-ignored and protected from AOK-managed writes; treat them
   as convenience copies, not trusted input.
 - One writer per worktree; the workflow driver runs tasks one at a time. Parallel writes need
   separate worktrees.
@@ -612,7 +612,7 @@ focused row.
 | `c` / `m` | Cancel a task / move it to another agent (new session) |
 | `l` / `u` / `x` / `d` | On an account: log in / open a shell as it (agy: shows the `eval` line) / mark available / remove |
 | `n` | Add a machine-wide account (on a codex-switch home row: add that home) |
-| `s` | Settings; `e` there edits `.ai/orchestrator.yaml` (or `config.json`) in `$EDITOR` |
+| `s` | Settings; `e` there edits `.aok/orchestrator.yaml` (or `.aok/settings.yaml`) in `$EDITOR` |
 | `?` / `q` | Keys / quit |
 
 ### CLI views
@@ -690,7 +690,7 @@ and rejects other `Host` headers. The threat model is in
 | `aok: command not found` | Run `uv tool update-shell` and open a new shell. |
 | `not a git repository` or `Target must be a git work tree` | The bridge only runs inside a git repository; run `git init` or change directory. |
 | `claude mcp list` shows `aok: ⏸ Pending approval` | Open `claude` in the folder once and trust it. |
-| `config-check` error | The message names the field; fix `.ai/orchestrator.yaml`. |
+| `config-check` error | The message names the field; fix `.aok/orchestrator.yaml`. |
 | `health` reports NOT OK | An adapter CLI is missing or not logged in, a protected file differs from `HEAD` or still holds what a stopped task wrote into it (`protected_dirty`), or requested verification confinement is unavailable (`verify_unconfined`, see `verify_sandbox`). `health` lists each cause with its fix under `problems`, and account QUOTA/AUTH marks under `warnings`; a human logs in or reviews that file. |
 | `no eligible executor agent (…)` | Every executor is disabled, busy or unavailable; the reasons are listed per agent. |
 | Task `PAUSED` with `QUOTA` or `AUTH` | Wait for the quota window to reset, or fix the login; then `aok account-clear <name>` if the mark remains, and resume. With quota fallback enabled, resume may move the task to another account. |
@@ -778,7 +778,7 @@ the dashboards.
 | Document | Content |
 |---|---|
 | [docs/setup-mac-and-vm.md](docs/setup-mac-and-vm.md) | Step-by-step setup on a Mac and on a remote Linux VM, with Claude subscription tokens or API keys |
-| [docs/configuration.md](docs/configuration.md) | Every `orchestrator.yaml` and `config.json` key, accounts, quota, quota fallback, state storage and migration |
+| [docs/configuration.md](docs/configuration.md) | Every `orchestrator.yaml` and `.aok/settings.yaml` key, accounts, quota, quota fallback, state storage and migration |
 | [docs/cli-reference.md](docs/cli-reference.md) | MCP tools with parameters, every CLI command and human-only commands |
 | [docs/REPORT.md](docs/REPORT.md) | Build report: verified CLI versions, security probes, known limitations |
 | [docs/audits/executive-summary.md](docs/audits/executive-summary.md) | Architecture, security and reliability audit with reproductions |

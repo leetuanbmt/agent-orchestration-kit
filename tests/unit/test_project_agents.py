@@ -1,4 +1,4 @@
-"""project-agent-add / project-agent-remove edit agents and roles in .ai/orchestrator.yaml."""
+"""project-agent-add / project-agent-remove edit agents and roles in .aok/orchestrator.yaml."""
 
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ def project(repo, monkeypatch):
     for name in ("cx", "cl", "gg"):
         (homes / name).mkdir(parents=True)
         paths[name] = homes / name
-    (repo / ".ai").mkdir()
-    yaml_file = repo / ".ai" / orchestrator.ORCHESTRATOR_FILE
+    (repo / ".aok").mkdir()
+    yaml_file = repo / ".aok" / orchestrator.ORCHESTRATOR_FILE
     yaml_file.write_text(YAML % paths)
     monkeypatch.chdir(repo)
     return repo, yaml_file
@@ -55,7 +55,7 @@ def remove(agent, apply=False):
 
 
 def backups(root):
-    return sorted((root / ".ai").glob("backup-*"))
+    return sorted((root / ".aok").glob("backup-*"))
 
 
 def text(renderable) -> str:
@@ -207,7 +207,7 @@ def test_unchanged_and_pinned(project, monkeypatch):
 def test_views(project):
     prev = text(render.agent_change_view(add("sh", account="cl", allow_bash=True, role="reviewer")))
     assert "sh:" in prev and "sandbox" in prev and "--apply" in prev
-    assert "comments in .ai/orchestrator.yaml are not kept" in prev
+    assert "comments in .aok/orchestrator.yaml are not kept" in prev
     done = text(render.agent_change_view(add("sh", account="cl", apply=True)))
     assert "Backup" in done and "config-check" in done
     assert "nothing written" in text(render.agent_change_view(remove("ghost")))

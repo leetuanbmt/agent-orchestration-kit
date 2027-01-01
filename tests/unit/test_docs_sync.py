@@ -68,7 +68,7 @@ def test_every_config_key_is_in_configuration_doc():
     text = CONFIG_DOC.read_text()
     missing = [k for k in BridgeConfig.model_fields if f"`{k}`" not in text]
     assert not missing, (f"docs/configuration.md lacks BridgeConfig keys: {', '.join(missing)}; "
-                         "add each to the `.ai/config.json` table in docs/configuration.md")
+                         "add each to the `.aok/settings.yaml` table in docs/configuration.md")
 
 
 # @pt.id KIT-DOCS-003-examples

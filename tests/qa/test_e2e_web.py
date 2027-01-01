@@ -304,8 +304,8 @@ def test_web_many_projects(sandbox: Sandbox) -> None:
     for name in ("project-two", "project-three"):
         root = make_project(sandbox.base / name)
         assert sandbox.cli("init", cwd=root).code == 0
-        (root / ".ai" / "config.json").write_text(json.dumps({
-            "retry_backoff_s": 0, "lock_dir": str(sandbox.base / "locks")}))
+        from tests.conftest import write_runtime_settings
+        write_runtime_settings(root, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"))
         roots.append(root)
     paths = ["src/app.py", *[f"src/file{i}.py" for i in range(8)], ".cache/result.txt"]
     for root in roots:

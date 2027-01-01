@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from bridge import accounts, progress, security
 from bridge.config import BridgeConfig
@@ -40,6 +41,16 @@ def isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.
 def git(root: Path, *args: str) -> None:
     subprocess.run(["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", *args],
                    check=True, capture_output=True)
+
+
+def write_runtime_settings(root: Path, **values: object) -> Path:
+    """Write modern fixture settings, preserving other namespaces and runtime values."""
+    path = root / ".aok" / "settings.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    settings = yaml.safe_load(path.read_text()) if path.exists() else {"version": 1}
+    settings["runtime"] = {**settings.get("runtime", {}), **values}
+    path.write_text(yaml.safe_dump(settings, sort_keys=False))
+    return path
 
 
 @pytest.fixture

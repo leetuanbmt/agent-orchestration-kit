@@ -61,10 +61,7 @@ def review_root(start: Path) -> Path:
 
 def review_protected_paths(root: Path) -> list[str]:
     """Honor project restrictions without reading an external config via symlink."""
-    config = root / ".ai" / "config.json"
     try:
-        if config.is_symlink() or not config.resolve().is_relative_to(root):
-            raise EvidenceError("unsafe project protected-path configuration")
         return load_config(root).protected_paths
     except (ValueError, OSError, RuntimeError) as exc:
         raise EvidenceError("project protected-path configuration unavailable or invalid") from exc

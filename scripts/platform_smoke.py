@@ -149,7 +149,11 @@ def main() -> None:
         evidence["checks"]["aok_only_entrypoint_mcp_migration"] = "PASS"
         assert "already up to date" in cli("init")
         assert (project/"AGENTS.md").read_bytes().startswith(user_rules)
-        assert json.loads(cli("config-check"))["ok"]
+        config = json.loads(cli("config-check"))
+        assert config["ok"] and config["settings_status"] == "VALID"
+        assert not config["migration_required"]
+        settings_path = project / ".aok/settings.yaml"
+        assert settings_path.is_file() and not (project / ".ai/config.json").exists()
         evidence["checks"]["candidate_wheel_idempotent_init"] = "PASS"
         if legacy_error is None:
             evidence["checks"]["wheel_upgrade_idempotent_init"] = "PASS"
@@ -162,6 +166,20 @@ def main() -> None:
             assert not any(r["managed_install_supported"] for r in runtimes)
         evidence["checks"]["runtime_inventory_no_login"] = "PASS"
         exported = work / "adapter-pack"
+        export_args = [*entry, "integrations", "export", "generic", str(exported),
+                       "--project", str(project)]
+        refused = subprocess.run(export_args, cwd=project, env=env, text=True,
+                                 encoding="utf-8", errors="replace", capture_output=True, timeout=15)
+        assert refused.returncode != 0 and "generic is not enabled in .aok/settings.yaml" in (
+            refused.stdout + refused.stderr), (refused.returncode, refused.stdout, refused.stderr)
+        assert not exported.exists()
+        evidence["checks"]["unselected_integration_export_refusal"] = "PASS"
+        # Explicit owner selection: preserve the existing runtime and other host settings.
+        run([py, "-c", "from pathlib import Path; import yaml; "
+             "p=Path('.aok/settings.yaml'); data=yaml.safe_load(p.read_text(encoding='utf-8')); "
+             "data['integrations']['hosts']['generic']={'enabled': True, 'format': 'workspace'}; "
+             "p.write_text(yaml.safe_dump(data, sort_keys=False), encoding='utf-8')"], project, env)
+        owner_settings = settings_path.read_bytes()
         cli("integrations","export","generic",str(exported),"--project",str(project))
         assert (exported/".agents/skills/agent-orchestration/SKILL.md").is_file()
         evidence["checks"]["installed_integration_export"] = "PASS"
@@ -220,6 +238,7 @@ def main() -> None:
         cli("uninstall")
         assert (project/"AGENTS.md").read_bytes()==user_rules
         assert not (project/".mcp.json").exists()
+        assert settings_path.read_bytes() == owner_settings
         evidence["checks"]["uninstall_preserves_owner_files"] = "PASS"
         if os.name == "nt":
             # Presence alone is not an execution/installation test of WSL2.

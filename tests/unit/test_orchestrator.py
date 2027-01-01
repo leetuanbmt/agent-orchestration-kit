@@ -62,17 +62,17 @@ def test_examples():
 # @pt.id KIT-ORCH-001c-config-init-layout
 # @pt.item config-init writes the one-owner layout
 # @pt.condition config-init <example> runs in an empty project, then again, then with only one of the two files present
-# @pt.expected .ai/orchestrator.yaml and .ai/accounts.yaml are written from the example pair; either file existing refuses and writes nothing; the listing names only the orchestrator examples
+# @pt.expected .aok/orchestrator.yaml and .aok/accounts.yaml are written from the example pair; either file existing refuses and writes nothing; the listing names only the orchestrator examples
 # @pt.target bridge.cli._run
 # @pt.method unit
 # @pt.legacy none
 def test_config_init_writes_both_files(tmp_path, monkeypatch, capsys):
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
     monkeypatch.setattr(cli.sys, "stdin", Mock(isatty=lambda: True))
     monkeypatch.setattr(cli.sys.stdout, "isatty", lambda: True)  # keep stdout capturable
-    orch, accounts = root / ".ai" / "orchestrator.yaml", root / ".ai" / "accounts.yaml"
+    orch, accounts = root / ".aok" / "orchestrator.yaml", root / ".aok" / "accounts.yaml"
 
     def init(example="single-agent"):
         return asyncio.run(cli._run(argparse.Namespace(cmd="config-init", example=example)))
@@ -99,14 +99,15 @@ def test_config_init_writes_both_files(tmp_path, monkeypatch, capsys):
 
 
 # @pt.id KIT-ORCH-001b-config-example
-# @pt.item Shipped .ai/config.example.json
+# @pt.item Shipped .aok/config.example.json
 # @pt.condition the example is loaded as BridgeConfig next to an orchestrator.yaml
 # @pt.expected it validates, lists every non-legacy key with its default (verify_sandbox/verify_writable may be absent: None means not set here; if present they equal the default), and holds no legacy-only keys (accounts, auto_switch) that orchestrator.yaml rejects
 # @pt.target bridge.config.BridgeConfig, bridge.orchestrator.load
 # @pt.method unit
-# @pt.legacy .ai/config.json accounts (moved to orchestrator.yaml)
+# @pt.legacy .aok/config.json accounts (moved to orchestrator.yaml)
 def test_config_example():
-    data = json.loads((EXAMPLES.parent / ".ai" / "config.example.json").read_text())
+    import yaml
+    data = yaml.safe_load((EXAMPLES.parent / "templates" / "aok.example.yaml").read_text())["runtime"]
     cfg = BridgeConfig.model_validate(data)
     assert not cfg.accounts and not cfg.auto_switch.enabled
     legacy = {"accounts", "default_account", "auto_switch", "max_attempts"}
@@ -220,7 +221,7 @@ def test_capabilities():
 # @pt.expected Agents are named after accounts, the client plans and reviews, the fallback policy carries over
 # @pt.target bridge.orchestrator.legacy
 # @pt.method unit
-# @pt.legacy .ai/config.json accounts + auto_switch (0.1.x)
+# @pt.legacy .aok/config.json accounts + auto_switch (0.1.x)
 def test_legacy():
     cfg = BridgeConfig(accounts={"b": {"codex_home": "/tmp/b"}, "a": {"codex_home": "/tmp/a"}},
                        default_account="a", max_attempts=4,
@@ -245,8 +246,8 @@ def test_legacy():
 # @pt.legacy none
 def test_load(tmp_path):
     assert load(tmp_path, BridgeConfig()).source.startswith("legacy")
-    (tmp_path / ".ai").mkdir()
-    (tmp_path / ".ai" / "orchestrator.yaml").write_text(BASE)
+    (tmp_path / ".aok").mkdir()
+    (tmp_path / ".aok" / "orchestrator.yaml").write_text(BASE)
     assert load(tmp_path, BridgeConfig()).source.endswith("orchestrator.yaml")
     with pytest.raises(ValueError, match="moved to orchestrator.yaml"):
         load(tmp_path, BridgeConfig(accounts={"a": {"codex_home": "/tmp/a"}}))
@@ -303,9 +304,9 @@ def test_claude_login(tmp_path, monkeypatch, fake_claude):
     from unittest.mock import Mock
 
     root = tmp_path / "project"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     home = tmp_path / "claude-home"
-    (root / ".ai" / "orchestrator.yaml").write_text(BASE.replace("/tmp/y", str(home)))
+    (root / ".aok" / "orchestrator.yaml").write_text(BASE.replace("/tmp/y", str(home)))
     monkeypatch.setattr(cli, "find_root", lambda: root)
     monkeypatch.setattr(cli, "load_config", lambda root: BridgeConfig())
     monkeypatch.setattr(cli.sys, "stdin", Mock(isatty=lambda: True))
@@ -349,11 +350,11 @@ def test_recursion(monkeypatch):
 # @pt.expected the error names accounts.json and the entry, not orchestrator.yaml
 # @pt.target bridge.orchestrator.parse
 # @pt.method unit
-# @pt.legacy audit CFG-06: the message blamed .ai/orchestrator.yaml for a registry entry
+# @pt.legacy audit CFG-06: the message blamed .aok/orchestrator.yaml for a registry entry
 def test_registry_error_names_registry_file():
     text = "version: 1\nagents: {}\nroles: {}\n"
     with pytest.raises(ValueError) as err:
-        parse(text, "proj/.ai/orchestrator.yaml",
+        parse(text, "proj/.aok/orchestrator.yaml",
               {"r1": {"provider": "openai", "home": None, "extra": 1}})
     message = str(err.value)
     assert "accounts.json: accounts.r1.extra" in message

@@ -27,7 +27,7 @@ def test_private_backup_and_portable_paths(repo):
     original = setup_project(repo)
     changed = install.install(repo)
     manifest = install._manifest_path(repo)
-    backup, = (repo / ".ai").glob("backup-*")
+    backup, = (repo / ".aok").glob("backup-*")
     assert (backup / ".mcp.json").read_bytes() == original
     assert all("\\" not in path for path in changed)
     assert all("\\" not in path for path in json.loads(manifest.read_text())["files"])
@@ -225,3 +225,218 @@ def test_aok_uninstall_recognizes_unmigrated_manifest(repo, monkeypatch):
     _legacy_managed_server(repo, monkeypatch)
     install.uninstall(repo)
     assert (repo / ".mcp.json").read_bytes() == original
+
+
+def test_init_preserves_legacy_without_seeding_conflicting_yaml(repo, capsys):
+    legacy = repo / ".ai/config.json"
+    legacy.parent.mkdir()
+    original = b'{"verify_timeout_s": 1500}\n'
+    legacy.write_bytes(original)
+    install.install(repo)
+    assert legacy.read_bytes() == original
+    assert not (repo / ".aok/settings.yaml").exists()
+    assert "aok config-migrate --apply" in capsys.readouterr().err
+    install.uninstall(repo)
+    assert legacy.read_bytes() == original
+
+
+def test_init_refuses_both_config_sources_without_writes(repo):
+    legacy = repo / ".ai/config.json"
+    legacy.parent.mkdir()
+    legacy.write_text("{}")
+    yaml_path = repo / ".aok/settings.yaml"
+    yaml_path.parent.mkdir()
+    yaml_path.write_bytes(install.DEFAULT_SETTINGS)
+    with pytest.raises(SystemExit, match="Mixed .aok and .ai active configuration"):
+        install.install(repo)
+    assert legacy.read_text() == "{}"
+    assert yaml_path.read_bytes() == install.DEFAULT_SETTINGS
+    assert not (repo / "AGENTS.md").exists()
+    assert not install._manifest_path(repo).exists()
+
+
+@pytest.mark.parametrize("format_name", ["workspace", "plugin", "disabled"])
+def test_installer_respects_selected_claude_mode_and_preserves_owner_config(repo, format_name):
+    yaml_path = repo / ".aok/settings.yaml"
+    selection = ("enabled: false" if format_name == "disabled" else
+                 "enabled: true\n      format: " + format_name)
+    original = ("# Owner instructions\nversion: 1\nruntime: {}\nintegrations:\n  hosts:\n"
+                "    claude:\n      " + selection +
+                "\n    codex:\n      enabled: true\n      format: workspace\n"
+                "    antigravity:\n      enabled: true\n      format: workspace\n").encode()
+    yaml_path.parent.mkdir()
+    yaml_path.write_bytes(original)
+    install.install(repo)
+    assert (repo / "AGENTS.md").is_file()
+    assert (repo / ".claude/skills/agent-orchestration/SKILL.md").exists() == (format_name == "workspace")
+    assert (repo / ".mcp.json").exists() == (format_name == "workspace")
+    assert (repo / "CLAUDE.md").exists() == (format_name == "workspace")
+    assert not (repo / ".agents").exists()  # other hosts staged, never silently installed
+    assert yaml_path.read_bytes() == original
+    assert install.install(repo) == []
+    install.uninstall(repo)
+    assert yaml_path.read_bytes() == original
+
+
+def test_owner_change_to_plugin_requires_uninstall_and_keeps_yaml(repo):
+    install.install(repo)
+    yaml_path = repo / ".aok/settings.yaml"
+    edited = install.DEFAULT_SETTINGS.replace(b"format: workspace", b"format: plugin")
+    yaml_path.write_bytes(edited)
+    with pytest.raises(SystemExit, match="run aok uninstall"):
+        install.install(repo)
+    assert (repo / ".claude/skills/agent-orchestration/SKILL.md").exists()
+    install.uninstall(repo)
+    assert yaml_path.read_bytes() == edited
+    install.install(repo)
+    assert not (repo / ".claude/skills/agent-orchestration/SKILL.md").exists()
+    assert yaml_path.read_bytes() == edited
+
+
+def test_claude_imports_portable_policy_without_duplicate_and_preserves_edits(repo):
+    claude = repo / "CLAUDE.md"
+    agents = repo / "AGENTS.md"
+    original_claude = b"# Claude-specific\n@AGENTS.md\nDo not change owner policy\n"
+    original_agents = b"# Existing project\nPayments require owner approval\n"
+    claude.write_bytes(original_claude)
+    agents.write_bytes(original_agents)
+    install.install(repo)
+    assert claude.read_bytes().startswith(original_claude)
+    assert claude.read_bytes().count(b"@AGENTS.md") == 1
+    assert agents.read_bytes().startswith(original_agents)
+    for path in (claude, agents):
+        with path.open("ab") as stream:
+            stream.write(b"Owner addition after install\n")
+    install.uninstall(repo)
+    assert b"Owner addition after install" in claude.read_bytes()
+    assert b"Owner addition after install" in agents.read_bytes()
+    assert install.START not in claude.read_bytes()
+    assert install.START not in agents.read_bytes()
+    assert claude.read_bytes().count(b"@AGENTS.md") == 1
+
+
+def test_claude_modified_managed_block_is_not_overwritten_or_removed(repo):
+    claude = repo / "CLAUDE.md"
+    install.install(repo)
+    edited = claude.read_bytes().replace(b"@AGENTS.md", b"Owner change within managed block")
+    claude.write_bytes(edited)
+    with pytest.raises(SystemExit, match="Conflicting managed CLAUDE.md"):
+        install.install(repo)
+    assert claude.read_bytes() == edited
+    install.uninstall(repo)
+    assert claude.read_bytes() == edited
+
+
+def test_invalid_yaml_rejected_before_installation(repo):
+    path = repo / ".aok/settings.yaml"
+    path.parent.mkdir()
+    path.write_bytes(b"version: 1\nversion: 1\n")
+    with pytest.raises(SystemExit, match="duplicate YAML mapping key"):
+        install.install(repo)
+    assert path.read_bytes() == b"version: 1\nversion: 1\n"
+    assert not (repo / ".mcp.json").exists()
+    assert not (repo / "AGENTS.md").exists()
+
+
+def test_installed_claude_skill_recovery_contract_and_portable_policy(repo):
+    install.install(repo)
+    skill = (repo / ".claude/skills/agent-orchestration/SKILL.md").read_text()
+    assert "external_effect" in skill and "UNKNOWN/COMMITTED" in skill
+    assert "fresh session" in skill and "outside the AOK writer lock" in skill
+    assert "without creating, resuming or delegating additional AOK tasks" in skill
+    assert (repo / "CLAUDE.md").read_text().count("@AGENTS.md") == 1
+    portable = (repo / "AGENTS.md").read_text()
+    assert "explicitly orchestrated work" in portable and "Read-only discovery" in portable
+
+
+def test_example_import_is_not_a_real_claude_policy_import(repo):
+    claude = repo / "CLAUDE.md"
+    original = b"# Example only\n```text\n@AGENTS.md\n```\n<!-- @AGENTS.md -->\n"
+    claude.write_bytes(original)
+    install.install(repo)
+    managed = claude.read_bytes().split(install.START)[1].split(install.END)[0]
+    assert b"\n@AGENTS.md\n" in managed
+    install.uninstall(repo)
+    assert claude.read_bytes() == original
+
+
+@pytest.mark.parametrize("legacy_name", ["accounts.yaml", "orchestrator.yaml"])
+def test_legacy_only_routing_files_do_not_seed_new_namespace(repo, legacy_name, capsys):
+    legacy = repo / ".ai" / legacy_name
+    legacy.parent.mkdir()
+    original = b"# existing local routing settings\n"
+    legacy.write_bytes(original)
+    install.install(repo)
+    assert legacy.read_bytes() == original
+    assert not (repo / ".aok").exists()
+    assert "aok config-migrate --apply" in capsys.readouterr().err
+    install.uninstall(repo)
+    assert legacy.read_bytes() == original
+
+
+def test_default_uninstall_keeps_seeded_project_policy_and_private_data(repo):
+    install.install(repo)
+    policy = repo / ".aok/settings.yaml"
+    original = policy.read_bytes()
+    subprocess.run(["git", "-C", str(repo), "add", ".aok/settings.yaml"], check=True)
+    private = repo / ".aok" / "private-state.txt"
+    private.write_text("local-only fixture")
+    install.uninstall(repo)
+    assert policy.read_bytes() == original
+    assert private.read_text() == "local-only fixture"
+    ignored = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", str(private)])
+    assert ignored.returncode == 0
+
+
+def test_uninstall_preserves_policy_from_older_manifest(repo):
+    install.install(repo)
+    policy = repo / ".aok/settings.yaml"
+    original = policy.read_bytes()
+    import hashlib
+    manifest = install._manifest_path(repo)
+    old = json.loads(manifest.read_bytes())
+    old["files"][".aok/settings.yaml"] = {"original": None,
+                                         "sha256": hashlib.sha256(original).hexdigest()}
+    manifest.write_bytes(install._dump(old))
+    install.uninstall(repo)
+    assert policy.read_bytes() == original
+
+
+def test_init_rejects_symlinked_settings_directory(repo):
+    unrelated = repo / "owner-dir"
+    unrelated.mkdir()
+    try:
+        (repo / ".aok").symlink_to(unrelated, target_is_directory=True)
+    except OSError:
+        pytest.skip("host cannot create directory symlinks")
+    with pytest.raises(SystemExit, match="Refusing symlink"):
+        install.install(repo)
+    assert not list(unrelated.iterdir())
+    assert not (repo / "AGENTS.md").exists()
+
+
+def test_existing_legacy_install_metadata_remains_reversible_after_migration(repo):
+    legacy = repo / ".ai/config.json"
+    legacy.parent.mkdir()
+    legacy.write_text("{}")
+    unrelated = legacy.parent / "owner-notes.txt"
+    unrelated.write_text("keep")
+    install.install(repo)
+    manifest_path = install._manifest_path(repo)
+    before = json.loads(manifest_path.read_bytes())
+    assert ".ai/.gitignore" in before["files"]
+    # The migration command owns moving the known configuration files and restoring
+    # failed writes; here verify installer ownership survives the namespace switch.
+    legacy.unlink()
+    canonical = repo / ".aok/settings.yaml"
+    canonical.parent.mkdir()
+    canonical.write_bytes(install.DEFAULT_SETTINGS)
+    install.install(repo)
+    after = json.loads(manifest_path.read_bytes())
+    assert ".ai/.gitignore" in after["files"]
+    assert ".aok/.gitignore" in after["files"]
+    install.uninstall(repo)
+    assert canonical.read_bytes() == install.DEFAULT_SETTINGS
+    assert unrelated.read_text() == "keep"
+    assert not (repo / "AGENTS.md").exists()
+    assert not (repo / ".mcp.json").exists()

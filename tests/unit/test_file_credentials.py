@@ -133,10 +133,10 @@ workflow: {stages: [execute, test]}
 @pytest.fixture
 def project(tmp_path, monkeypatch, fake_claude):
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     home = tmp_path / "homes" / "cl"
     home.mkdir(parents=True)
-    (root / ".ai" / "orchestrator.yaml").write_text(YAML % home)
+    (root / ".aok" / "orchestrator.yaml").write_text(YAML % home)
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
     return Account("cl", home.resolve(), "anthropic", credential="file")
 
@@ -204,8 +204,8 @@ def test_keychain_off_macos(tmp_path, monkeypatch):
 def test_config_check_warns_token_env(tmp_path, monkeypatch):
     import asyncio
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
-    (root / ".ai" / "orchestrator.yaml").write_text("""version: 1
+    (root / ".aok").mkdir(parents=True)
+    (root / ".aok" / "orchestrator.yaml").write_text("""version: 1
 accounts:
   env: {provider: anthropic, home: '%s/env', token_env: AGENT_BRIDGE_CLAUDE_ENV_TOKEN}
   fil: {provider: anthropic, home: '%s/fil', credential: file}

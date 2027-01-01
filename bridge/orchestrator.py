@@ -1,6 +1,6 @@
 """Orchestration config: accounts, agents, roles, routing and workflow stages.
 
-Loaded from `.ai/orchestrator.yaml`. Without that file the legacy `.ai/config.json` accounts are
+Loaded from `.aok/orchestrator.yaml`. Without that file runtime accounts are
 mapped to an equivalent setup (the MCP client plans and reviews, Codex executes), so existing
 projects keep their behaviour.
 """
@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from .accounts import load_registry
 from .registry import registry_dir
-from .config import AI_DIR, BridgeConfig
+from .config import AI_DIR, LEGACY_AI_DIR, BridgeConfig, config_dir, read_project_config_text
 
 ORCHESTRATOR_FILE = "orchestrator.yaml"
 # Written only by the human-only `project-account-add/-remove` commands; merged under
@@ -414,34 +414,35 @@ def legacy(cfg: BridgeConfig, registry: dict | None = None) -> OrchestratorConfi
             enabled=fallback.enabled, min_remaining_pct=fallback.min_remaining_pct,
             agents=fallback.fallback_accounts)),
         workflow=WorkflowConfig(max_rework=cfg.max_attempts - 1),
-        source="legacy .ai/config.json",
+        source=f"legacy role-routing fallback: {cfg.source_file}",
     )
 
 
 def account_owner(orch: OrchestratorConfig, name: str) -> str:
     """Where a human changes this account's settings."""
+    directory = LEGACY_AI_DIR if LEGACY_AI_DIR in Path(orch.source).parts else AI_DIR
     if name in orch.accounts_in_orchestrator:
-        return f"accounts.{name} in .ai/orchestrator.yaml (move it to .ai/accounts.yaml)"
+        return f"accounts.{name} in {directory}/orchestrator.yaml (move it to {AI_DIR}/accounts.yaml)"
     if name in orch.accounts_from_registry:
         return (f"the machine registry; declare it for this project: `{name}: {{login: {name}}}` "
-                "in .ai/accounts.yaml (or run `aok config-migrate`)")
+                f"in {AI_DIR}/accounts.yaml (or run `aok config-migrate`)")
     if orch.source.startswith("legacy"):
-        return ".ai/config.json"
-    return f"accounts.{name} in .ai/accounts.yaml (`aok project-account-limits {name}`)"
+        return orch.source.removeprefix("legacy role-routing fallback: ")
+    return f"accounts.{name} in {directory}/accounts.yaml (`aok project-account-limits {name}`)"
 
 
 def deprecated(orch: OrchestratorConfig, cfg: BridgeConfig) -> list[str]:
     """Settings layouts that still load but should move; empty for a clean config."""
-    out = [f"{n}: declared in orchestrator.yaml; move it to .ai/accounts.yaml"
+    out = [f"{n}: declared in orchestrator.yaml; move it to {AI_DIR}/accounts.yaml"
            for n in orch.accounts_in_orchestrator]
     out += [f"{n}: registry login used without a project declaration; its limits come from "
             "the machine registry" for n in orch.accounts_from_registry]
-    out += [f"{n}: agent or executor entry in .ai/accounts.yaml; move it to orchestrator.yaml"
+    out += [f"{n}: agent or executor entry in accounts.yaml; move it to orchestrator.yaml"
             for n in orch.agents_in_accounts_file]
-    out += [f"workflow.{k} in orchestrator.yaml; move it to .ai/config.json as \"{k}\""
+    out += [f"workflow.{k} in orchestrator.yaml; move it to .aok/settings.yaml under runtime.{k}"
             for k in orch.verify_in_orchestrator]
     if not orch.source.startswith("legacy") and "max_attempts" in cfg.model_fields_set:
-        out.append("max_attempts in .ai/config.json is ignored; use workflow.max_rework")
+        out.append(f"max_attempts in {cfg.source_file} is ignored; use workflow.max_rework")
     return out
 
 
@@ -590,20 +591,20 @@ VERIFY_KEYS = ("verify_sandbox", "verify_writable")
 
 
 def with_verify_settings(orch: OrchestratorConfig, cfg: BridgeConfig) -> OrchestratorConfig:
-    """Apply `.ai/config.json` verify_* (the owner) to the effective workflow.
+    """Apply runtime verify_* (the owner) to the effective workflow.
 
     A key set in both files is an error: it must never silently weaken the sandbox."""
     values = {k: getattr(cfg, k) for k in VERIFY_KEYS if getattr(cfg, k) is not None}
     for key in values:
         if key in orch.verify_in_orchestrator:
-            raise ValueError(f"{key} is set in both .ai/config.json and {orch.source} "
-                             f"(workflow.{key}); keep it only in .ai/config.json")
+            raise ValueError(f"{key} is set in both {cfg.source_file} and {orch.source} "
+                             f"(workflow.{key}); keep it only in {cfg.source_file}")
     if not values:
         return orch
     try:
         orch.workflow = WorkflowConfig(**{**orch.workflow.model_dump(), **values})
     except ValidationError as e:
-        raise ValueError(".ai/config.json: " + "; ".join(
+        raise ValueError(cfg.source_file + ": " + "; ".join(
             err["msg"] for err in e.errors())) from e
     return orch
 
@@ -614,10 +615,11 @@ def migration_plan(root: Path, cfg: BridgeConfig) -> dict:
     Accounts end up only in accounts.yaml (registry logins as `login:` entries that carry the
     registry limits), agents and roles only in orchestrator.yaml. The effective configuration
     must be unchanged, else ValueError and the plan is never to be written."""
-    path = root / AI_DIR / ORCHESTRATOR_FILE
+    directory = config_dir(root)
+    path = root / directory / ORCHESTRATOR_FILE
     if not path.exists():
         raise ValueError("nothing to migrate: legacy setup")
-    managed_path = root / AI_DIR / MANAGED_FILE
+    managed_path = root / directory / MANAGED_FILE
     registry = load_registry()
     current = load(root, cfg)
     managed = load_managed(managed_path)
@@ -673,13 +675,17 @@ def migration_plan(root: Path, cfg: BridgeConfig) -> dict:
 
 
 def load(root: Path, cfg: BridgeConfig) -> OrchestratorConfig:
-    path = root / AI_DIR / ORCHESTRATOR_FILE
+    directory = config_dir(root)
+    path = root / directory / ORCHESTRATOR_FILE
     registry = load_registry()
     if not path.exists():
         return with_verify_settings(legacy(cfg, registry), cfg)
     if cfg.accounts or cfg.auto_switch.enabled:
         raise ValueError(f"{path}: accounts and auto_switch moved to orchestrator.yaml; "
-                         "remove them from .ai/config.json")
-    managed = root / AI_DIR / MANAGED_FILE
+                         f"remove them from {cfg.source_file}")
+    managed = root / directory / MANAGED_FILE
+    # Validate regular, bounded project-local inputs before parser/legacy compatibility reads.
+    text = read_project_config_text(root, f"{directory}/{ORCHESTRATOR_FILE}")
+    read_project_config_text(root, f"{directory}/{MANAGED_FILE}")
     return with_verify_settings(
-        parse(path.read_text(), str(path), registry, load_managed(managed), str(managed)), cfg)
+        parse(text, str(path), registry, load_managed(managed), str(managed)), cfg)

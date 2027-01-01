@@ -1,22 +1,47 @@
-"""Bridge configuration: defaults overridden by the project-local `.ai/config.json`."""
+"""Project runtime configuration owned by .aok/settings.yaml (legacy .ai is migration input)."""
 
 from __future__ import annotations
 
 import json
 import re
+import stat
+import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
+
+import yaml
+from .integration_settings import IntegrationSettings
 
 from . import storage
 from .registry import find_root as find_root
 
-AI_DIR = ".ai"
-CONFIG_FILE = "config.json"
+AI_DIR = ".aok"
+LEGACY_AI_DIR = ".ai"
+SETTINGS_FILE = f"{AI_DIR}/settings.yaml"
+CONFIG_FILE = "config.json"  # legacy migration input only
+LEGACY_SETTINGS = f"{LEGACY_AI_DIR}/{CONFIG_FILE}"
+LOCAL_FILES = ("accounts.yaml", "orchestrator.yaml")
+_MAX_CONFIG_BYTES = 1024 * 1024
 DEFAULT_PROTECTED_PATHS = [
     ".env", ".env.*", "**/.env", "**/.env.*", "*.pem", "*.key", "**/*.pem", "**/*.key",
     ".git/**", ".ai/**", ".mcp.json", ".claude/settings.json", ".claude/settings.local.json",
+    # Project-owned harness and IDE control files are reviewed outside ordinary
+    # executor tasks. Nested host discovery must not weaken the same safety floor.
+    ".aok/**", "**/.aok/**", "aok.yaml", "**/aok.yaml", "**/.ai/**", "**/.git/**",
+    "AGENTS.md", "**/AGENTS.md", "AGENTS.override.md", "**/AGENTS.override.md",
+    "CLAUDE.md", "**/CLAUDE.md", "CLAUDE.local.md", "**/CLAUDE.local.md",
+    "GEMINI.md", "**/GEMINI.md",
+    ".claude/**", "**/.claude/**", ".codex/**", "**/.codex/**",
+    ".agents/**", "**/.agents/**", ".agent/**", "**/.agent/**",
+    ".gemini/**", "**/.gemini/**", ".opencode/**", "**/.opencode/**",
+    ".claude-plugin/**", "**/.claude-plugin/**", ".codex-plugin/**", "**/.codex-plugin/**",
+    ".antigravity-plugin/**", "**/.antigravity-plugin/**", ".gemini-plugin/**", "**/.gemini-plugin/**",
+    ".cursor/**", "**/.cursor/**", ".vscode/**", "**/.vscode/**",
+    "**/.mcp.json", "mcp.json", "**/mcp.json", "mcp_config.json", "**/mcp_config.json",
+    "opencode.json", "**/opencode.json", "opencode.jsonc", "**/opencode.jsonc",
+    "plugin.json", ".envrc", "**/.envrc",
 ]
 DEFAULT_ENV_DENY = ["*_API_KEY", "*_TOKEN", "*_SECRET*", "*PASSWORD*", "AWS_*"]
 
@@ -44,6 +69,11 @@ class ApprovedBusinessSource(BaseModel):
 
 class BridgeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    _source: str = PrivateAttr(default=SETTINGS_FILE)
+
+    @property
+    def source_file(self) -> str:
+        return self._source
 
     accounts: dict[str, AccountConfig] = {}
     default_account: str = "default"
@@ -131,11 +161,169 @@ class BridgeConfig(BaseModel):
         return self
 
 
-def load_config(root: Path) -> BridgeConfig:
-    path = root / AI_DIR / CONFIG_FILE
-    if not path.exists():
+class ProjectSettings(BaseModel):
+    """One public settings document; accounts/roles retain separate local ownership."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    version: Literal[1]
+    runtime: BridgeConfig = Field(default_factory=BridgeConfig)
+    integrations: IntegrationSettings = Field(default_factory=IntegrationSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def version_is_integer(cls, value):
+        if not isinstance(value, dict) or type(value.get("version")) is not int:
+            raise ValueError("version must be integer 1")
+        return value
+
+
+class _UniqueYAMLLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        if not isinstance(node, yaml.nodes.MappingNode):
+            raise ValueError("expected a mapping")
+        result = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, str):
+                raise ValueError("mapping keys must be strings")
+            if key in result:
+                raise ValueError("duplicate YAML mapping key")
+            result[key] = self.construct_object(value_node, deep=deep)
+        return result
+
+
+def strict_yaml_value(text: str):
+    """Reject ambiguous or unsafe YAML, without echoing document contents into logs."""
+    if len(text.encode("utf-8")) > _MAX_CONFIG_BYTES:
+        raise ValueError("settings document exceeds 1 MiB")
+    try:
+        for token in yaml.scan(text):
+            if isinstance(token, (yaml.tokens.AnchorToken, yaml.tokens.AliasToken, yaml.tokens.TagToken)):
+                raise ValueError("YAML anchors, aliases and explicit tags are unsupported")
+        raw = yaml.load(text, Loader=_UniqueYAMLLoader)
+    except (yaml.YAMLError, RecursionError):
+        raise ValueError("invalid or excessively nested YAML") from None
+    return raw
+
+
+def strict_yaml_mapping(text: str) -> dict:
+    raw = strict_yaml_value(text)
+    if not isinstance(raw, dict):
+        raise ValueError("expected a mapping at the top level")
+    return raw
+
+
+def _unique_json_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON mapping key")
+        result[key] = value
+    return result
+
+
+def legacy_runtime_mapping(text: str) -> dict:
+    try:
+        raw = json.loads(text, object_pairs_hook=_unique_json_pairs)
+    except (ValueError, RecursionError):
+        raise ValueError(f"{LEGACY_SETTINGS}: invalid or ambiguous JSON") from None
+    if not isinstance(raw, dict):
+        raise ValueError(f"{LEGACY_SETTINGS}: expected a mapping at the top level")
+    return raw
+
+
+def _validation_message(exc: ValidationError) -> str:
+    # Do not include raw, untrusted values/errors; in particular never echo credential material.
+    return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['type']}" for e in exc.errors())
+
+
+def parse_project_settings(text: str) -> ProjectSettings:
+    try:
+        return ProjectSettings.model_validate(strict_yaml_mapping(text))
+    except ValidationError as exc:
+        raise ValueError(f"{SETTINGS_FILE}: {_validation_message(exc)}") from None
+    except ValueError as exc:
+        raise ValueError(f"{SETTINGS_FILE}: {exc}") from None
+
+
+def read_project_config_bytes(root: Path, name: str) -> bytes | None:
+    """Bounded, regular, in-project reads; reject symlinked config or parent dirs."""
+    path = root / name
+    for parent in path.parents:
+        if parent == root:
+            break
+        if parent.is_symlink():
+            raise ValueError(f"{name}: symlinked parent is not supported")
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError(f"{name}: expected a regular file, not a symlink or directory")
+    if info.st_size > _MAX_CONFIG_BYTES:
+        raise ValueError(f"{name}: settings document exceeds 1 MiB")
+    # O_NOFOLLOW where available; fstat also prevents reading a replaced nonregular file.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    with os.fdopen(fd, "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
+            raise ValueError(f"{name}: configuration changed while opening")
+        data = stream.read(_MAX_CONFIG_BYTES + 1)
+    if len(data) > _MAX_CONFIG_BYTES:
+        raise ValueError(f"{name}: settings document exceeds 1 MiB")
+    return data
+
+
+def read_project_config_text(root: Path, name: str) -> str | None:
+    data = read_project_config_bytes(root, name)
+    if data is None:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeError:
+        raise ValueError(f"{name}: invalid UTF-8") from None
+
+
+def config_dir(root: Path) -> str:
+    """Select one active configuration namespace; unrelated legacy files do not count."""
+    canonical = [root / SETTINGS_FILE, *(root / AI_DIR / p for p in LOCAL_FILES)]
+    legacy = [root / LEGACY_SETTINGS, *(root / LEGACY_AI_DIR / p for p in LOCAL_FILES)]
+    is_present = lambda p: p.exists() or p.is_symlink()
+    new, old = any(map(is_present, canonical)), any(map(is_present, legacy))
+    if new and old:
+        raise ValueError("ambiguous project settings: both .aok and legacy .ai configuration files exist; "
+                         "review and back up the conflicting input before choosing one namespace")
+    return LEGACY_AI_DIR if old else AI_DIR
+
+
+def load_project_settings(root: Path) -> ProjectSettings | None:
+    if config_dir(root) == LEGACY_AI_DIR:
+        return None
+    text = read_project_config_text(root, SETTINGS_FILE)
+    return None if text is None else parse_project_settings(text)
+
+
+def config_from_texts(canonical: str | None, legacy: str | None) -> BridgeConfig:
+    if canonical is not None and legacy is not None:
+        raise ValueError(f"ambiguous project settings: both {SETTINGS_FILE} and {LEGACY_SETTINGS} exist")
+    if canonical is not None:
+        return parse_project_settings(canonical).runtime
+    if legacy is None:
         return BridgeConfig()
-    return BridgeConfig.model_validate(json.loads(path.read_text()))
+    try:
+        cfg = BridgeConfig.model_validate(legacy_runtime_mapping(legacy))
+    except ValidationError as exc:
+        raise ValueError(f"{LEGACY_SETTINGS}: {_validation_message(exc)}") from None
+    cfg._source = LEGACY_SETTINGS
+    return cfg
+
+
+def load_config(root: Path) -> BridgeConfig:
+    settings = load_project_settings(root)
+    if settings is not None:
+        return settings.runtime
+    return config_from_texts(None, read_project_config_text(root, LEGACY_SETTINGS))
 
 
 def state_dir(root: Path) -> Path:
@@ -148,9 +336,11 @@ def state_dir(root: Path) -> Path:
 
 def ensure_ai_dir(root: Path) -> None:
     path = root / AI_DIR
+    if path.is_symlink():
+        raise ValueError(f"symlinked {AI_DIR} directory is not supported")
     path.mkdir(parents=True, exist_ok=True)
     try:
         with (path / ".gitignore").open("x") as f:
-            f.write("*\n!.gitignore\n!config.json\n")
+            f.write("*\n!.gitignore\n!settings.yaml\n")
     except FileExistsError:
         pass

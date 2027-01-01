@@ -1,0 +1,4 @@
+# Local runtime state, accounts, routing and migration backups; settings.yaml is tracked.
+*
+!.gitignore
+!settings.yaml

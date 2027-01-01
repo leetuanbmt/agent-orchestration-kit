@@ -7,7 +7,7 @@ import pytest
 from bridge import cli, sandbox
 from bridge.models import Actor
 from bridge.orchestrator import AccountLimits, account_owner, parse
-from tests.conftest import git, run
+from tests.conftest import git, run, write_runtime_settings
 from tests.integration.test_account_limits import FIVE_HOUR, config, seed
 from tests.integration.test_limit_hardening import REGISTRY_YAML, bridge_for, registry_bridge
 from tests.integration.test_limit_failover import mark_quota
@@ -64,7 +64,7 @@ def test_unavailable_sandbox_is_problem(make_bridge, monkeypatch, mode):
     problem, = h["problems"]
     assert problem["message"] == f"verification sandbox: {sandbox.describe(mode)}"
     assert "Linux kernel with Landlock" in problem["fix"]
-    assert '"verify_sandbox": "none" in .ai/config.json' in problem["fix"]
+    assert all(term in problem["fix"] for term in ("verify_sandbox", "none", ".aok/settings.yaml"))
     assert "verify_unconfined" not in _codes(h["warnings"])
 
 
@@ -104,22 +104,22 @@ def test_missing_adapter(make_bridge, monkeypatch):
 
 # @pt.id KIT-HEALTH-DIAG-3
 # @pt.item A dirty protected file is a problem
-# @pt.condition the committed .ai/config.json differs from HEAD in the working tree
+# @pt.condition the committed .aok/settings.yaml differs from HEAD in the working tree
 # @pt.expected problems is protected_dirty naming the file; ok is false
 # @pt.target bridge.service.Bridge.health
 # @pt.method integration
 # @pt.legacy none
 def test_protected_dirty(make_bridge, repo):
-    (repo / ".ai").mkdir(exist_ok=True)
-    (repo / ".ai" / "config.json").write_text("{}\n")
+    (repo / ".aok").mkdir(exist_ok=True)
+    write_runtime_settings(repo)
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "cfg")
-    (repo / ".ai" / "config.json").write_text("{ }\n")
+    (repo / ".aok" / "settings.yaml").write_text("version: 1\nruntime: { }\n")
     h = _health(make_bridge())
     assert h["ok"] is False
     assert _codes(h["problems"]) == ["protected_dirty"]
     problem, = h["problems"]
-    assert ".ai/config.json" in problem["message"] and "git diff" in problem["fix"]
+    assert ".aok/settings.yaml" in problem["message"] and "git diff" in problem["fix"]
 
 
 # @pt.id KIT-HEALTH-DIAG-4
@@ -167,7 +167,7 @@ def test_limited_account_is_warning(make_orch):
 # @pt.id KIT-HEALTH-DIAG-9
 # @pt.item The limit fix and the deprecation warning point at the file that owns the account
 # @pt.condition a project that only uses the registry login reg1, over its five-hour limit; then a project whose accounts sit in accounts.yaml
-# @pt.expected account_limited's fix holds account_owner's text, not .ai/orchestrator.yaml; config_deprecated is a warning and ok stays true; the accounts.yaml project has no config_deprecated
+# @pt.expected account_limited's fix holds account_owner's text, not .aok/orchestrator.yaml; config_deprecated is a warning and ok stays true; the accounts.yaml project has no config_deprecated
 # @pt.target bridge.service.Bridge.health, bridge.orchestrator.account_owner
 # @pt.method integration
 # @pt.legacy the fix always said .ai/orchestrator.yaml
@@ -178,7 +178,7 @@ def test_limit_fix_names_owner_and_deprecated_warns(repo, fake_codex, fake_claud
     h = _health(b)
     limited, = [e for e in h["warnings"] if e["code"] == "account_limited"]
     assert account_owner(b.orch, "reg1") in limited["fix"]
-    assert ".ai/orchestrator.yaml" not in limited["fix"]
+    assert ".aok/orchestrator.yaml" not in limited["fix"]
     deprecated, = [e for e in h["warnings"] if e["code"] == "config_deprecated"]
     assert "config-check" in deprecated["fix"]
     assert "config_deprecated" not in _codes(h["problems"]) and h["ok"] is True
@@ -235,7 +235,7 @@ def test_cli_prints_fixes(make_bridge, repo, capsys, monkeypatch):
 
 # @pt.id KIT-CFG-LEGACY-001
 # @pt.item A legacy worktree warns when a sibling worktree has an orchestrator.yaml
-# @pt.condition the main worktree has .ai/orchestrator.yaml; a linked worktree has none
+# @pt.condition the main worktree has .aok/orchestrator.yaml; a linked worktree has none
 # @pt.expected health of the linked worktree lists legacy_config naming the main worktree; ok is unchanged
 # @pt.target bridge.service.Bridge.health
 # @pt.method integration
@@ -243,8 +243,8 @@ def test_cli_prints_fixes(make_bridge, repo, capsys, monkeypatch):
 def test_legacy_worktree_warns_about_sibling_config(repo, fake_codex, tmp_path):
     from bridge.config import BridgeConfig
     from bridge.service import Bridge
-    (repo / ".ai").mkdir(exist_ok=True)
-    (repo / ".ai" / "orchestrator.yaml").write_text("version: 1\n")
+    (repo / ".aok").mkdir(exist_ok=True)
+    (repo / ".aok" / "orchestrator.yaml").write_text("version: 1\n")
     linked = tmp_path / "linked"
     git(repo, "worktree", "add", "-q", str(linked), "-b", "other")
     cfg = BridgeConfig(retry_backoff_s=0, lock_dir=str(fake_codex / "locks"))
@@ -253,7 +253,7 @@ def test_legacy_worktree_warns_about_sibling_config(repo, fake_codex, tmp_path):
     h = _health(b)
     warning, = [e for e in h["warnings"] if e["code"] == "legacy_config"]
     assert str(repo) in warning["message"] and "copy" not in warning["message"]
-    assert ".ai/orchestrator.yaml" in warning["fix"] and str(repo) in warning["fix"]
+    assert ".aok/orchestrator.yaml" in warning["fix"] and str(repo) in warning["fix"]
     assert "legacy_config" not in _codes(h["problems"])
     assert h["ok"] is True
 

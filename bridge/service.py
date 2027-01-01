@@ -24,7 +24,8 @@ from . import accounts, osutil, progress, storage
 from . import platforms
 from .accounts import Account, AccountLock, account_key, credential_check, discover, \
     load_registry, login_status, resolve, resolve_profile
-from .config import AI_DIR, CONFIG_FILE, BridgeConfig, ensure_ai_dir, find_root, load_config, state_dir
+from .config import (AI_DIR, LEGACY_AI_DIR, LEGACY_SETTINGS, SETTINGS_FILE, BridgeConfig, ensure_ai_dir,
+                     find_root, load_config, read_project_config_bytes, state_dir)
 from .business import validate_business
 from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, RunResult, \
     build_plan_prompt, build_prompt, build_rework_prompt, kill_stale
@@ -42,7 +43,7 @@ from .review import EvidenceError, manifest, manifest_delta, current_head, diff,
 from .runner import _write_attempt_log_line as _write_attempt_log_line
 from .sandbox import describe as describe_sandbox
 from .runner import TaskRunner
-from .security import hook_settings_error, matches, PathError, process_started, redact, runner_alive, validate_pattern
+from .security import guard_matches, hook_settings_error, matches, PathError, process_started, redact, runner_alive, validate_pattern
 from .state import ConflictError, LimitExceeded, Store, overview
 
 REBINDABLE = {State.READY, State.REWORK, State.FAILED, State.PAUSED}
@@ -101,7 +102,7 @@ class Bridge:
         self.state_dir = state_dir(self.root) if create else location.dir
         self.storage = location.kind
         database = self.state_dir / "bridge.db"
-        legacy = self.root / AI_DIR / "bridge.db"
+        legacy = self.root / LEGACY_AI_DIR / "bridge.db"
         if not create and not database.exists() and legacy.exists():
             self.state_dir = legacy.parent
             database = legacy
@@ -135,17 +136,22 @@ class Bridge:
     def _fingerprint(self) -> dict[str, str | None]:
         """sha256 of each config file's bytes (None when missing). Reads the registry file
         directly: load_registry() would run adopt_legacy()."""
-        files = {f"{AI_DIR}/{CONFIG_FILE}": self.root / AI_DIR / CONFIG_FILE,
+        files = {SETTINGS_FILE: self.root / SETTINGS_FILE,
+                 LEGACY_SETTINGS: self.root / LEGACY_SETTINGS,
                  f"{AI_DIR}/{ORCHESTRATOR_FILE}": self.root / AI_DIR / ORCHESTRATOR_FILE,
                  f"{AI_DIR}/{MANAGED_FILE}": self.root / AI_DIR / MANAGED_FILE,
+                 f"{LEGACY_AI_DIR}/{ORCHESTRATOR_FILE}": self.root / LEGACY_AI_DIR / ORCHESTRATOR_FILE,
+                 f"{LEGACY_AI_DIR}/{MANAGED_FILE}": self.root / LEGACY_AI_DIR / MANAGED_FILE,
                  "registry/accounts.json": registry_dir() / "accounts.json"}
         out: dict[str, str | None] = {}
         for name, path in files.items():
             try:
-                out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+                data = (read_project_config_bytes(self.root, name)
+                        if not name.startswith("registry/") else path.read_bytes())
+                out[name] = hashlib.sha256(data).hexdigest() if data is not None else None
             except FileNotFoundError:
                 out[name] = None
-            except OSError as e:
+            except (OSError, ValueError) as e:
                 out[name] = f"unreadable:{type(e).__name__}"
         return out
 
@@ -184,6 +190,22 @@ class Bridge:
         with contextlib.suppress(Exception):
             self.store.log(None, "bridge", "config_reloaded", {"changed": changed})
         return True
+
+    def _assert_current_config(self) -> None:
+        """Never start/approve work with a cached config that is invalid or ambiguous.
+
+        During a live run reload is deferred; a changed owner policy holds further work
+        until the current run has stopped and the new policy can be validated.
+        Cancellation/reconciliation remain available to stop or account for effects.
+        """
+        if self._config_print is None:
+            return
+        self.reload_config()
+        if self._reload_error is not None:
+            raise ValueError("project configuration reload failed; run aok config-check: "
+                             + self._reload_error[1])
+        if self._fingerprint() != self._config_print:
+            raise ValueError("project configuration changed during active work; stop and revalidate")
 
     # ---- helpers ---------------------------------------------------------------------------
 
@@ -579,7 +601,7 @@ class Bridge:
         # Exactly the causes of `ok` being false, in a stable order.
         problems = [item("adapter_missing", f"{name} is not installed",
                          f"install the {name.removesuffix('-cli')} CLI (or set its *_bin in "
-                         ".ai/config.json)")
+                         f"{self.cfg.source_file})")
                     for name, info in adapters.items() if not info["path"]]
         if not host_reason and "codex-cli" in used and adapters["codex-cli"]["path"] \
                 and not codex.get("logged_in", False):
@@ -607,26 +629,28 @@ class Bridge:
             problems.append(item("verify_unconfined", f"verification sandbox: {verify_sandbox}",
                                  "confine verification commands by running the bridge on a "
                                  "Linux kernel with Landlock, or have a human set "
-                                 '"verify_sandbox": "none" in .ai/config.json '
+                                 f'verify_sandbox: none under runtime in .aok/settings.yaml '
                                  "to accept unconfined checks"))
         elif self.orch.workflow.verify_sandbox == "none":
             warnings.append(item("verify_unconfined", "verification checks run unconfined by choice",
                                  "run the bridge on a Linux kernel with Landlock and set "
-                                 '"verify_sandbox": "auto" in .ai/config.json '
+                                 f'verify_sandbox: auto under runtime in .aok/settings.yaml '
                                  "to confine verification commands"))
         if self.legacy:
             try:
                 here = Path(self.root).resolve()
-                configured = next((w for w in with_worktrees([str(self.root)])
+                configured = next(((w, f"{d}/orchestrator.yaml") for w in with_worktrees([str(self.root)])
                                    if Path(w).resolve() != here
-                                   and (Path(w) / ".ai" / "orchestrator.yaml").is_file()), None)
+                                   for d in (AI_DIR, LEGACY_AI_DIR)
+                                   if (Path(w) / d / "orchestrator.yaml").is_file()), None)
             except Exception:  # a git failure must never break health
                 configured = None
             if configured:
+                worktree, filename = configured
                 warnings.append(item("legacy_config",
                                      "this worktree runs the legacy setup (Codex executes) but "
-                                     f"another worktree has .ai/orchestrator.yaml: {configured}",
-                                     f"a human copies .ai/orchestrator.yaml from {configured} into "
+                                     f"another worktree has {filename}: {worktree}",
+                                     f"a human copies the reviewed {filename} from {worktree} into "
                                      "this worktree (it is git-ignored, so worktrees do not share "
                                      "it)"))
         for name in self.orch.accounts:
@@ -641,7 +665,7 @@ class Bridge:
                 warnings.append(item("account_quota",
                                      f"account {name} is marked out of quota{detail}",
                                      "wait for the quota window to reset, or enable "
-                                     "routing.quota_fallback in .ai/orchestrator.yaml"))
+                                     "routing.quota_fallback in .aok/orchestrator.yaml"))
             elif mark.get("state") == "auth":
                 warnings.append(item("account_auth",
                                      f"account {name} needs a new login{detail}",
@@ -728,7 +752,16 @@ class Bridge:
         current = load_config(self.root) if business is not None and self._config_print is not None else None
         validate_business(self.root, self.cfg, spec, current)
 
+    def _validate_current_allowed_paths(self, paths: list[str], *, check_links: bool = True) -> list[str]:
+        """Validate a new or stored write scope against today's immutable safety floor."""
+        normalized = [validate_pattern(path, self.root, self.cfg.protected_paths) for path in paths]
+        if check_links:
+            if links := escaping_symlinks(self.root, normalized, protected=self.cfg.protected_paths):
+                raise PathError(f"symlink escapes the project: {links[0]}")
+        return normalized
+
     def _prepare(self, spec: dict[str, Any]) -> tuple[TaskSpec, str | None, str | None]:
+        self._assert_current_config()
         s = TaskSpec.model_validate(spec)
         if s.kind in READ_ONLY_INTENTS:
             if s.sandbox == "workspace-write":
@@ -738,10 +771,7 @@ class Bridge:
             s.sandbox = s.sandbox or self.cfg.sandbox
         agent, account = self._bind(s)
         try:
-            s.allowed_paths = [validate_pattern(p, self.root, self.cfg.protected_paths)
-                               for p in s.allowed_paths]
-            if links := escaping_symlinks(self.root, s.allowed_paths):
-                raise PathError(f"symlink escapes the project: {links[0]}")
+            s.allowed_paths = self._validate_current_allowed_paths(s.allowed_paths)
             s.excluded_paths = [validate_pattern(p, self.root, []) for p in s.excluded_paths]
         except PathError as e:
             raise ValueError(str(e)) from e
@@ -777,6 +807,7 @@ class Bridge:
     async def execute_task(self, task_id: str, wait: bool = False,
                            actor: Actor = Actor.CLIENT) -> dict[str, Any]:
         platforms.require_execution_host()
+        self._assert_current_config()
         self._refuse_tampered_git()
         row = self.store.get(task_id)
         self._validate_business_sources(row["spec"])
@@ -785,6 +816,7 @@ class Bridge:
                                   f"{row['spec']['depends_on']}")
         if row["state"] != State.READY:  # before routing writes an agent onto the task
             raise TransitionError(f"{task_id} is {row['state']}; execute needs READY")
+        self._validate_current_allowed_paths(row["spec"]["allowed_paths"], check_links=False)
         self._quota_fallback(task_id)
         routed = self._route(task_id)
         row = self.store.get(task_id)
@@ -800,6 +832,7 @@ class Bridge:
     async def resume_task(self, task_id: str, feedback: str = "", wait: bool = False,
                           actor: Actor = Actor.CLIENT) -> dict[str, Any]:
         platforms.require_execution_host()
+        self._assert_current_config()
         self._refuse_tampered_git()
         row = self.store.get(task_id)
         self._validate_business_sources(row["spec"])
@@ -807,6 +840,7 @@ class Bridge:
         if row["state"] not in expect:
             raise TransitionError(f"{task_id} is {row['state']}; resume needs one of "
                                   f"{sorted(expect)}")
+        self._validate_current_allowed_paths(row["spec"]["allowed_paths"], check_links=False)
         if row["spec"].get("external_effect") and row.get("external_effect_status") != "NOT_APPLIED":
             raise TransitionError(f"{task_id}: external effect {row.get('external_effect_status') or 'UNKNOWN'}; "
                                   "human reconcile-effect must establish NOT_APPLIED before resume")
@@ -945,8 +979,25 @@ class Bridge:
         return self._apply_review(task_id, decision, notes, Actor.CLIENT, None)
 
     def _assert_gates(self, task_id: str, need_review: bool = True) -> None:
+        self._assert_current_config()
         self._validate_business_sources(self.store.get(task_id)["spec"])
+        row = self.store.get(task_id)
+        try:
+            self._validate_current_allowed_paths(row["spec"]["allowed_paths"])
+        except PathError as exc:
+            raise TransitionError(f"{task_id}: write scope no longer permitted; create a new task") from exc
         attempts = self.store.attempts(task_id)
+        # An upgrade may strengthen protection after earlier evidence was recorded.
+        # Human approval is not a bypass for a task that wrote today's control files.
+        changed = set()
+        for attempt in attempts:
+            changes = attempt.get("changes") or {}
+            for key in ("files", "ignored_files", "after_hashes", "index_changed"):
+                changed.update(changes.get(key) or [])
+            changed.update((attempt.get("verification") or {}).get("changed_by_verification") or [])
+        if protected := sorted(path for path in changed if guard_matches(path, self.cfg.protected_paths)):
+            raise TransitionError(f"{task_id}: prior evidence touches currently protected files: "
+                                  f"{', '.join(protected[:20])}; owner must inspect the changes directly")
         last = attempts[-1] if attempts else {}
         ver = last.get("verification") or {}
         current_contract = hashlib.sha256(json.dumps(self.store.get(task_id)["spec"], sort_keys=True).encode()).hexdigest()
@@ -1112,6 +1163,7 @@ class Bridge:
                    kind: TaskKind | None = None) -> dict[str, Any]:
         """Read-only split into tasks; declared material intent cannot be weakened by a planner."""
         platforms.require_execution_host()
+        self._assert_current_config()
         if "plan" not in self.orch.workflow.stages:
             raise ValueError("the workflow has no plan stage; create tasks with "
                              "bridge_create_task")
@@ -1205,6 +1257,7 @@ class Bridge:
     async def run_workflow(self, wid: str, wait: bool = False) -> dict[str, Any]:
         """Drive a workflow's tasks through execute, test and review until it needs a decision."""
         platforms.require_execution_host()
+        self._assert_current_config()
         wf = self.store.workflow(wid)
         if wf["state"] in {"PLANNING", "FAILED"}:
             raise TransitionError(f"workflow {wid} is {wf['state']}")

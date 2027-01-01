@@ -22,6 +22,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import yaml
+
 KIT = Path(__file__).resolve().parent.parent
 DEMO = Path("/tmp/agent-bridge-demo")
 HOME, BIN, ROOT = DEMO / "home", DEMO / "bin", DEMO / "acme-api"
@@ -102,15 +104,15 @@ def setup() -> None:
         (ROOT / "src" / part / "__init__.py").write_text("")
     subprocess.run(["git", "init", "-q", str(ROOT)], check=True)
     sh("aok", "init", ".")
-    (ROOT / ".ai" / "orchestrator.yaml").write_text(CONFIG)
+    (ROOT / ".aok" / "orchestrator.yaml").write_text(CONFIG)
     # Restricted CI/demo hosts can lack Landlock/Seatbelt. Only this disposable
     # fixture opts out; never use it as evidence of sandbox confinement.
     from bridge import sandbox
     if sandbox.backend() is None:
-        cfg_path = ROOT / ".ai" / "config.json"
-        cfg = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
-        cfg["verify_sandbox"] = "none"
-        cfg_path.write_text(json.dumps(cfg))
+        cfg_path = ROOT / ".aok" / "settings.yaml"
+        cfg = yaml.safe_load(cfg_path.read_text()) if cfg_path.exists() else {"version": 1}
+        cfg.setdefault("runtime", {})["verify_sandbox"] = "none"
+        cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
     subprocess.run(["git", "-C", str(ROOT), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(ROOT), "-c", "user.name=demo", "-c",
                     "user.email=demo@example.com", "commit", "-qm", "init"], check=True)

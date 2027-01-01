@@ -1,6 +1,6 @@
 # Prompt Book 03 — Kịch bản engineering và kiểm thử
 
-Phạm vi tại develop `9369087` (PR #90). Chọn đúng kịch bản, thay các trường `[...]` bằng dữ liệu đã biết, sau đó copy prompt vào AI host đang kết nối MCP của AOK hoặc đưa thành nội dung task qua CLI. Không cần một agent riêng cho mỗi vai trò. Ưu tiên một executor; reviewer độc lập khi rủi ro hoặc oracle nghiệp vụ yêu cầu.
+Phạm vi: develop với Business Understanding Gate và `.aok/settings.yaml`. Chọn đúng kịch bản, thay các trường `[...]` bằng dữ liệu đã biết, sau đó copy prompt vào AI host đang kết nối MCP của AOK hoặc đưa thành nội dung task qua CLI. Không cần một agent riêng cho mỗi vai trò. Ưu tiên một executor; reviewer độc lập khi rủi ro hoặc oracle nghiệp vụ yêu cầu.
 
 ## 1. Cách dùng và ranh giới
 

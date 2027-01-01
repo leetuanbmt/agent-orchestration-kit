@@ -278,7 +278,7 @@ def setup_planner(repo, tmp_path, monkeypatch, tasks):
     home = tmp_path / "planner-home"
     home.mkdir()
     (home / "auth.json").write_text("{}")
-    ai = repo / ".ai"
+    ai = repo / ".aok"
     ai.mkdir(exist_ok=True)
     (ai / "orchestrator.yaml").write_text(
         f"version: 1\naccounts:\n  cx: {{provider: openai, home: {json.dumps(str(home))}}}\n"
