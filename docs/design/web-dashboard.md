@@ -43,12 +43,19 @@ unique), inspect checks and scope, and make an authorized decision. The queue pr
 server's priority order and offers All / Intervention / Review filters. At 1200 px and above,
 the inspector is a nonmodal region: select another row or use [ / ] without closing it.
 On smaller screens the same task detail is a modal with focus containment and back/close.
-The decision control scrolls to the actual review form; it does not submit or bypass checks.
+Evidence, Activity and Decision are separate work areas of the same task inspector.
+The Decision view presents the recorded check count and scope before the actual form;
+switching tabs never submits or bypasses checks. A wide first launch selects the highest
+priority waiting task once, without mutation or subsequent automatic switching.
 A selected task that leaves the queue remains visible until explicitly closed or replaced,
 so the author can read the recorded outcome. A workspace switch clears the selection.
 Read-only/observer/offline rules are unchanged. Home remains available for active work,
 capacity and overview; Tasks and Board remain available for broader navigation.
-See [product design and local evidence](../artifacts/product-review-workbench/README.md).
+See [product design and local evidence](../artifacts/product-review-workbench/README.md) and the
+[engineering-first visual candidate](../artifacts/engineering-workbench-visual/README.md).
+The owner selected a combination of Zed/Orca workbench structure and Linear triage, prioritizing
+the engineering workflow. The shared graphite/mint and light neutral palette is consistent across
+views; the compact Inbox uses 52 px chrome. Visual approval remains pending.
 
 ## Command center refresh
 
@@ -145,20 +152,20 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #F1F3F6 | #131923 | rail and quiet surfaces |
-| `--surface` | #FFFFFF | #1A2230 | continuous work area, header, drawer |
-| `--surface-2` | #F4F6F8 | #222D3D | quiet controls and code |
-| `--surface-3` | #E4E9F0 | #2C394B | hover |
-| `--border` | #E2E6EC | #304052 | structural separators |
-| `--border-strong` | #778391 | #8795A8 | inputs, pressed controls (3:1) |
-| `--text` | #172338 | #E9EFF7 | content |
-| `--text-muted` | #536174 | #B2BFD1 | metadata, labels |
-| `--accent` | #254E9C | #9BB9FF | focus, selection, progress |
-| `--accent-soft` | #E4ECF9 | #293C59 | selected navigation surface |
+| `--bg` | #F3F4F2 | #151817 | rail and quiet surfaces |
+| `--surface` | #FFFFFF | #1B1E1C | continuous work area, header, drawer |
+| `--surface-2` | #F6F7F5 | #222623 | quiet controls and code |
+| `--surface-3` | #E6EAE6 | #303732 | hover |
+| `--border` | #E0E5E0 | #343B36 | structural separators |
+| `--border-strong` | #7B8780 | #829089 | inputs, pressed controls (3:1) |
+| `--text` | #16231E | #EFF2EF | content |
+| `--text-muted` | #52645A | #A4B3AA | metadata, labels |
+| `--accent` | #12695B | #80DFC0 | focus, selection, progress |
+| `--accent-soft` | #E3F3ED | #243E33 | selected navigation surface |
 | `--st-needs` | #C2410C | #FB923C | needs action |
-| `--st-review` | #9A5B00 | #FBBF24 | awaiting review, quota above 80 % |
-| `--st-running` | #2454D0 | #7AA2FF | running |
-| `--st-done` | #157A3B | #4ADE80 | done, account available |
+| `--st-review` | #935700 | #F0BD70 | awaiting review, quota above 80 % |
+| `--st-running` | #2359A0 | #90B7F8 | running |
+| `--st-done` | #116C44 | #83DFAB | done, account available |
 | `--st-blocked` | #B91C1C | #F87171 | blocked, failed, login needed, quota at 100 % |
 | `--st-paused`, `--st-queue` | #596170 | #A0A7B4 | paused, queued, cancelled |
 

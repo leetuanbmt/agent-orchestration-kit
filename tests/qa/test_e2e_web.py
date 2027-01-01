@@ -507,18 +507,51 @@ def test_web_inbox_workbench(sandbox: Sandbox) -> None:
 
     if not confinement.backend():
         sandbox.config(verify_sandbox="none")
-    review = sandbox.create("Verify inventory reservation acceptance")
-    assert sandbox.ok("execute", review, env={"FAKE_CODEX_WRITE":"src/app.py=x = 2\n"})["state"] == "REVIEW"
-    from tests.qa.conftest import make_project
+    from tests.qa.conftest import git, make_project
     from tests.conftest import write_runtime_settings
+
+    # Real product behavior and real independent acceptance commands, in disposable Git repos.
+    # The provider is scripted, not live inference. Its summary is not used as verification.
+    (sandbox.root / "src/app.py").write_text("def reserve(stock, qty):\n    return stock - qty\n")
+    git(sandbox.root, "add", "src/app.py")
+    git(sandbox.root, "commit", "-qm", "fixture: inventory baseline")
+    review = sandbox.create(
+        "Inventory · prevent over-reservation",
+        acceptance_criteria=["Valid reservation decrements stock", "Reject overdraw and zero quantity"],
+        verification_commands=[
+            'python3 -c "from src.app import reserve; assert reserve(8,3) == 5"',
+            'python3 -c "from src.app import reserve; assert reserve(1,2) is None and reserve(4,0) is None"',
+        ],
+    )
+    result = sandbox.ok("execute", review, env={
+        "FAKE_CODEX_WRITE": "src/app.py=def reserve(stock, qty):\n    if qty <= 0 or qty > stock:\n        return None\n    return stock - qty\n",
+        "FAKE_CODEX_SUMMARY": "Scripted fixture: reject overdraw and non-positive reservations.",
+    })
+    assert result["state"] == "REVIEW", result
 
     second = make_project(sandbox.base / "delivery-service")
     assert sandbox.cli("init", cwd=second).code == 0
     write_runtime_settings(second, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"),
                            **({"verify_sandbox": "none"} if not confinement.backend() else {}))
-    review2 = sandbox.ok("create", str(sandbox.spec("Review cancellation recovery regression")), cwd=second)["task_id"]
-    assert sandbox.ok("execute", review2, cwd=second, env={"FAKE_CODEX_WRITE":"src/app.py=x = 2\n"})["state"] == "REVIEW"
-    blocked = sandbox.create("Investigate prohibited configuration change")
+    (second / "src/app.py").write_text("def cancellation_refund(status, amount):\n    return amount\n")
+    git(second, "add", "src/app.py")
+    git(second, "commit", "-qm", "fixture: delivery baseline")
+    review2 = sandbox.ok("create", str(sandbox.spec(
+        "Delivery · prevent duplicate refunds",
+        acceptance_criteria=["Pending delivery refunds original amount", "Cancelled delivery cannot refund twice"],
+        verification_commands=[
+            'python3 -c "from src.app import cancellation_refund; assert cancellation_refund(\'pending\',50) == 50"',
+            'python3 -c "from src.app import cancellation_refund; assert cancellation_refund(\'cancelled\',50) == 0"',
+        ],
+    )), cwd=second)["task_id"]
+    result = sandbox.ok("execute", review2, cwd=second, env={
+        "FAKE_CODEX_WRITE": "src/app.py=def cancellation_refund(status, amount):\n    return 0 if status == 'cancelled' else amount\n",
+        "FAKE_CODEX_SUMMARY": "Scripted fixture: already-cancelled deliveries cannot generate a second refund.",
+    })
+    assert result["state"] == "REVIEW", result
+    blocked = sandbox.create("Security · inspect protected configuration change",
+                             acceptance_criteria=["Protected configuration must not change"],
+                             verification_commands=['python3 -c "from src.app import reserve; assert reserve(8,3) == 5"'])
     assert sandbox.ok("execute", blocked, env={"FAKE_CODEX_WRITE":".env=fixture-only"})["state"] == "BLOCKED"
     sandbox.create("Queued implementation")
     proc, url = start_web(sandbox)

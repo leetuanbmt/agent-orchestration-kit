@@ -15,7 +15,7 @@ Both references are static source comparison, not upstream runtime benchmarking.
 
 | Surface | Design choice |
 |---|---|
-| Navigation and scope | 224px blue-neutral rail, clear active surface and a 72px wide-screen header; 56px compact header, explicit scope toolbar, accessible menu and touch targets. |
+| Navigation and scope | 224px neutral rail with graphite/mint and light-neutral themes; compact 52px Inbox header, 72px elsewhere on wide screens; 56px compact header elsewhere, explicit scope toolbar, accessible menu and touch targets. |
 | Home | One next-action strip with clear primary control; summary strip; ranked queue on the left and active work/provider health on the right at ≥1200px; stack on smaller screens. Worktree table below. |
 | Tasks and Board | Quiet table, restrained row hover, compact columns, board lanes separated structurally rather than decorative card panels. |
 | Accounts | Provider handoffs remain actual copied commands. Rows group identity/status/error, usage and runtime capacity without changing account/permission data. |
@@ -25,3 +25,4 @@ Both references are static source comparison, not upstream runtime benchmarking.
 No endpoint, dependency, action authority, security check, or provider lifecycle was changed. Existing EN/VI and permission/recovery behavior retained. The detailed before/after evidence lives in `docs/artifacts/flat-ui/web`.
 
 Senior design review and current runtime evidence: [visual acceptance and findings](../../artifacts/senior-design-review/README.md).
+The current local engineering-first design candidate is documented in [engineering workbench visual evidence](../../artifacts/engineering-workbench-visual/README.md). Prior screenshots remain historical until owner visual acceptance.

@@ -24,11 +24,11 @@
       ],
       "entry": "aok web",
       "steps": [
-        "Open default Inbox, inspect two projects with duplicate task IDs, filter and navigate in place, reject stale approval, resize to phone, approve clean review."
+        "Open default Inbox, inspect duplicate task IDs across two real Git fixture projects, switch Evidence/Activity/Decision, filter and navigate, reject stale approval, resize to phone, approve clean review."
       ],
-      "expected": "Correct scoped task and evidence, isolated drafts, stale review refused, clean review removes exactly one item from the queue, keyboard and phone navigation preserved.",
+      "expected": "Correct checkout and actual business checks, isolated drafts, stale review refused, clean review removes exactly one item, evidence and decision remain separate; no false authority or horizontal overflow.",
       "evidence": [
-        "actual browser assertions, captured screenshots, authoritative CLI status"
+        "real browser assertions, actual code verification commands, light and dark runtime screenshots, authoritative CLI state"
       ],
       "driver": "tests/qa/test_e2e_web.py",
       "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_inbox_workbench"

@@ -41,6 +41,9 @@ const scenarios = {
     const queue=page.locator('#inbox-list .inbox-row');
     const row=(pid,tid)=>page.locator(`#inbox-list [data-key="${pid}:${tid}"] .inbox-row`);
     const rev1=row(cfg.pid,cfg.tasks.review), rev2=row(cfg.secondPid,cfg.tasks.review2);
+    const pane=key=>page.locator(`.inspector-tabs [data-pane="${key}"]`);
+    const notes=()=>page.locator('.task-actions').getByLabel('Notes (required)',{exact:true});
+    const decision=async()=>{await pane('decision').click();await notes().waitFor();};
     await queue.first().waitFor();
     check('first launch shows operational inbox', await page.locator('#inbox-view').isVisible() && new URLSearchParams(new URL(page.url()).hash.slice(1)).get('view')==='inbox');
     check('only actual attention tasks are listed', await queue.count()===3, await queue.allInnerTexts());
@@ -50,9 +53,16 @@ const scenarios = {
     check('queue remains usable alongside inspector', await page.locator('#drawer').getAttribute('role')==='region' && await queue.first().isEnabled() && await page.locator('#content').evaluate(e=>!e.inert));
     check('exact task evidence visible', (await page.locator('.drawer-head').innerText()).includes(cfg.tasks.review) && await page.locator('.drawer-checkout').innerText().then(x=>x.includes(cfg.root)));
     await page.screenshot({path:cfg.shots+'/inbox-review-desktop.png'});
-    await page.locator('.review-jump').click();
-    check('decision navigation reaches notes without submitting',await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).evaluate(e=>e===document.activeElement));
-    await rev1.click();
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.waitForTimeout(250); // wait for visual color transitions to settle, not a behavior wait
+    await page.screenshot({path:cfg.shots+'/inbox-review-dark.png'});
+    await pane('activity').click();
+    check('activity is a real separate task view', await page.locator('.inspector-pane[data-pane="activity"]').isVisible() && await page.locator('.technical').isVisible());
+    await page.screenshot({path:cfg.shots+'/inbox-activity-dark.png'});
+    await decision();
+    check('decision navigation reveals actual notes without submitting',await notes().isVisible());
+    await page.screenshot({path:cfg.shots+'/inbox-decision-dark.png'});
+    await pane('evidence').click();
     if (cfg.axe) {
       await page.evaluate(fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')),'axe.min.js'),'utf8'));
       const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
@@ -62,9 +72,10 @@ const scenarios = {
     await page.waitForFunction(root=>document.querySelector('.drawer-checkout')?.textContent.includes(root),cfg.secondRoot);
     check('keyboard selects next evidence without closing', await rev2.getAttribute('aria-current')==='true');
     // Task-specific draft must not bleed into another approval.
+    await decision();
     await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Reviewed independent fixture evidence.');
     await rev1.click();
-    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).waitFor();
+    await decision();
     check('draft not transferred across tasks', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='');
     await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Attempted review after fixture artifact changed.');
     await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
@@ -78,12 +89,14 @@ const scenarios = {
     await page.screenshot({path:cfg.shots+'/inbox-blocked-desktop.png'});
     await page.locator('#inbox-filters').getByRole('button',{name:'Review 2'}).click();
     await rev2.click();
-    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).waitFor();
+    await decision();
     check('draft restored only on matching task', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='Reviewed independent fixture evidence.');
     await page.setViewportSize({width:390,height:844});
     await page.waitForFunction(()=>document.getElementById('drawer').getAttribute('role')==='dialog');
     check('mobile uses accessible modal and exact task', await page.locator('#drawer').getAttribute('aria-modal')==='true' && (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
     check('no horizontal scroll',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:cfg.shots+'/inbox-decision-phone.png'});
+    await pane('evidence').click();
     await page.screenshot({path:cfg.shots+'/inbox-review-phone.png'});
     if (cfg.axe) {
       const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
@@ -94,6 +107,7 @@ const scenarios = {
     await page.screenshot({path:cfg.shots+'/inbox-phone.png'});
     await page.setViewportSize({width:1440,height:900});
     await rev2.click();
+    await decision();
     await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
     await page.locator('.task-actions').getByRole('button',{name:'Submit review',exact:true}).click();
     await rev2.waitFor({state:'detached'});
@@ -1396,7 +1410,7 @@ const scenarios = {
     await page.locator('#languages button', { hasText: 'VI' }).click();
     await page.waitForFunction(() => document.documentElement.lang === 'vi');
     const vi = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
-    check('the nav labels turn Vietnamese', vi.join('|') === 'Tổng quan|Tác vụ|Bảng|Quy trình|Tài khoản|Cài đặt', vi.join('|'));
+    check('the nav labels turn Vietnamese', vi.join('|') === 'Hộp việc|Tổng quan|Tác vụ|Bảng|Quy trình|Tài khoản|Cài đặt', vi.join('|'));
     await page.locator('#languages button', { hasText: 'EN' }).click();
     await page.waitForFunction(() => document.documentElement.lang === 'en');
 

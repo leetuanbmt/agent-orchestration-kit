@@ -8,6 +8,7 @@ FAKE_CODEX_WRITE: "path=content;path2=content" (or "@file" holding that) written
                   "!path" deletes path.
 FAKE_CODEX_SYMLINK: "link=target;link2=target2" creates links on ok, non-read-only runs.
 FAKE_CODEX_DIR:   scratch dir for the call counter, argv/prompt log and the hang child's pid.
+FAKE_CODEX_SUMMARY: optional script-fixture summary (never a verification verdict).
 FAKE_CODEX_DECISION: "decision:notes" a reviewer run returns (default "approve:looks good").
 FAKE_CODEX_PLAN:  JSON list of tasks a planner run returns (default: one task).
 Runs answer the --output-schema they get (executor, reviewer or planner); read-only runs never
@@ -133,7 +134,7 @@ def finish(status, files):
             "verification_commands": ["python3 -c \"assert 'x = 2' in open('src/app.py').read()\""], "depends_on": [], "risk_level": "low"}])),
             "notes": "fake plan"}
     else:
-        final = {"status": status, "summary": f"fake {scenario}", "files_changed": files,
+        final = {"status": status, "summary": os.environ.get("FAKE_CODEX_SUMMARY", f"fake {scenario}"), "files_changed": files,
                  "tests_run": [], "notes": ""}
     text = json.dumps(final) if scenario != "nojson" else "not json"
     emit({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": text}})
