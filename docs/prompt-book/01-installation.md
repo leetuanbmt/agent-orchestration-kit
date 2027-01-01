@@ -206,7 +206,7 @@ Claude-only: dùng `aok config-init single-claude` và login `claude-work` ở m
 
 | File | Trách nhiệm / ownership |
 |---|---|
-| `.aok/settings.yaml` | Runtime/sandbox/verification/business pins dưới `runtime`; chọn host workspace/plugin dưới `integrations`. File duy nhất cho project settings, tracked và owner review. |
+| `.aok/settings.yaml` | Runtime/sandbox/verification/business pins dưới `runtime`; chọn host workspace/plugin dưới `integrations`; semantic paths dưới `artifacts.paths`. File duy nhất cho project settings, tracked và owner review. |
 | `.aok/accounts.yaml` | Account của project, home/login reference, concurrency, quota. Không chứa secret, không commit. |
 | `.aok/orchestrator.yaml` | Agent, account mapping, adapter, role, workflow, routing. Local, không commit theo mặc định của kit. |
 | `.aok/logs/` | Bản export log redacted do human yêu cầu; ignore Git. Live DB/logs vẫn ở kho riêng ngoài worktree. |

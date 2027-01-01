@@ -55,6 +55,10 @@ reconnect. It defers the reload while one of its own tasks is running. An invali
 previous settings and shows as NOT OK in `health` (`config_reload_failed`) until you correct the
 file. After upgrading the kit's code, reconnect `aok` with `/mcp`.
 
+## Project documentation conventions
+
+Use the optional `artifacts.paths` mapping in `.aok/settings.yaml` to keep each existing project's conventions, including explicit `${feature}`, `${module}`, `${task}` scope. Start with read-only inspection and verify approved source authority independently. See [artifact layout examples and lifecycle](artifact-layout.md).
+
 ## Project settings in TUI
 
 Use `aok tui`, then `s` to open project setup. The view lists the canonical settings, local routing and accounts separately, shows workspace preflight versus native readiness, and offers explicit edit targets. The screenshot is an actual Textual 120×30 fixture capture, not a native IDE proof.

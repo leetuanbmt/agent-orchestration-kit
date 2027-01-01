@@ -424,7 +424,7 @@ _MISSING = object()
 def _file_of(first: str, legacy: bool) -> str:
     """The file that owns a key's first segment."""
     config_keys = [k for k in BridgeConfig.model_fields if k != "accounts"]
-    if first in ("runtime", "integrations", *config_keys):
+    if first in ("runtime", "integrations", "artifacts", *config_keys):
         return SETTINGS_FILE
     if legacy:
         raise ValueError(f"{first!r} is not a .aok/settings.yaml setting and this project has no "
@@ -436,7 +436,7 @@ def _file_of(first: str, legacy: bool) -> str:
         return orchestrator.ORCHESTRATOR_FILE
     raise ValueError(f"unknown setting {first!r}; the first segment must be one of: accounts "
                      f"(.aok/accounts.yaml), {', '.join(_ORCH_KEYS)} (.aok/orchestrator.yaml), "
-                     f"runtime, integrations, {', '.join(config_keys)} (.aok/settings.yaml)")
+                     f"runtime, integrations, artifacts, {', '.join(config_keys)} (.aok/settings.yaml)")
 
 
 def _dig(data: Any, parts: list[str]) -> Any:
@@ -509,7 +509,7 @@ def _config_change(args: argparse.Namespace, unset: bool) -> dict[str, Any]:
     if name == SETTINGS_FILE:
         if texts["config.json"] is not None:
             raise ValueError(f"{LEGACY_SETTINGS} is migration-only; run aok config-migrate --apply first")
-        if parts[0] not in ("runtime", "integrations"):
+        if parts[0] not in ("runtime", "integrations", "artifacts"):
             parts = ["runtime", *parts]
     try:
         old_orch, old_cfg = _load_layout(texts)
@@ -990,6 +990,11 @@ def _provider_update(cfg: BridgeConfig, root: Path | None, provider: str | None)
 
 
 async def _run(args: argparse.Namespace) -> Any:
+    if args.cmd == "artifacts":
+        from .artifact_layout import resolve_artifact_paths, inspect_artifact_paths
+        resolver = inspect_artifact_paths if args.artifact_cmd == "inspect" else resolve_artifact_paths
+        return resolver(None, args.types, feature=args.feature,
+                                      module=args.module, task=args.task)
     if args.cmd == "doctor":
         cfg, root = _provider_context()
         return platforms.capabilities(_provider_health(cfg, root, probe=not args.no_auth))
@@ -1356,6 +1361,17 @@ def main(argv: list[str] | None = None) -> None:
     web.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     web.add_argument("--read-only", action="store_true", help="view only: no actions from the page")
     sub.add_parser("serve", help="run the MCP stdio server")
+    from .artifact_layout import ARTIFACT_TYPES
+    artifacts = sub.add_parser("artifacts", help="resolve project artifact directory guidance")
+    artifact_commands = artifacts.add_subparsers(dest="artifact_cmd", required=True)
+    for name, description in (("resolve", "resolve selected types with explicit scope"),
+                              ("inspect", "inspect configured and conventional locations without selecting")):
+        cmd = artifact_commands.add_parser(name, help=f"read-only: {description}")
+        cmd.add_argument("types", nargs="+", choices=ARTIFACT_TYPES)
+        cmd.add_argument("--feature")
+        cmd.add_argument("--module")
+        cmd.add_argument("--task")
+        cmd.add_argument("--json", action="store_true", help="print JSON")
     sub.add_parser("doctor", help="report host capabilities and execution prerequisites (no project or login required)")
     sub.choices["doctor"].add_argument("--no-auth", action="store_true",
                                         help="discover tools without provider login-status probes")

@@ -18,7 +18,7 @@ Scope: <ALLOWED_PATHS>. Exclusions: <EXCLUDED_PATHS>. Expected outcome: <AC>.
 4. Tạo TaskSpec với criteria có thể kiểm tra, verification commands thật, allow/exclude rõ ràng. Dùng AOK create/execute hoặc workflow plan khai báo kind. Không tạo approval giả, không tự cấp quyền, không chạy AOK lồng trong executor.
 5. Verify như user thật: normal/alternate, boundary, validation, dữ liệu, authorization, conflict/concurrency, failure/recovery, regression tùy impact. QC lấy expected outcome từ nguồn được duyệt, không từ code vừa viết.
 6. Kiểm tra result, patch, state, test output, exact source; fix có evidence, không lặp nỗ lực thất bại không đổi giả thuyết. Stop khi đủ chứng cứ.
-7. Lưu artifact cần thiết ở docs/artifacts/<TASK>, báo VERIFIED/IMPLEMENTED/BLOCKED/INCOMPLETE và gate còn thiếu. Không deploy, merge, đổi secrets hoặc bypass human approval.
+7. Lưu artifact cần thiết tại semantic paths đã resolve từ .aok/settings.yaml (chỉ scope được duyệt), báo VERIFIED/IMPLEMENTED/BLOCKED/INCOMPLETE và gate còn thiếu. Không deploy, merge, đổi secrets hoặc bypass human approval.
 
 Code và comment tiếng Anh; báo cáo tiếng Việt. Không hỏi lại trừ khi thiếu quyết định có thẩm quyền hoặc hành động ngoài quyền đã cấp.
 ```
@@ -39,7 +39,7 @@ Nếu input chưa đủ, P01 chỉ cho phép đọc và liệt kê câu hỏi. K
 | DevOps/SRE | Runbook, release/recovery, rollback, incident/postmortem |
 | Security | Threat model, remediation, security evidence |
 
-Dùng bản gốc ở [artifact index](../../.claude/skills/agent-orchestration/references/engineering-artifacts/README.md); copy template vào docs của project, không sửa managed template. Không bắt buộc tạo hết tài liệu.
+Dùng bản gốc ở [artifact index](../../.claude/skills/agent-orchestration/references/engineering-artifacts/README.md); copy template vào docs của project, không sửa managed template. Không bắt buộc tạo hết tài liệu. Trước khi author/review, controller gọi `aok artifacts inspect` hoặc `bridge_artifact_paths(inspect=true)` cho loại cần thiết với feature/module/task rõ, owner chọn nguồn và đích; sau đó `resolve` exact path và đưa vào TaskSpec scope. Xem [artifact layout](../artifact-layout.md).
 
 ### P02 — FDE: discovery đến solution/UAT
 

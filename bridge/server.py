@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import accounts, osutil, platforms
+from .artifact_layout import ArtifactType, resolve_artifact_paths, inspect_artifact_paths
 from .executor import AGENT_ENV
 from .models import BusinessContract, ExternalEffect, TaskKind
 from .service import Bridge
@@ -19,6 +20,8 @@ from .service import Bridge
 INSTRUCTIONS = (
     "Multi-agent orchestration bridge for THIS project. Roles (planner, executor, reviewer) map "
     "to agents configured in .aok/orchestrator.yaml; bridge_list_agents shows them. "
+    "Before planning or reading/writing engineering artifacts, use bridge_artifact_paths for the selected types; "
+    "resolved directories are guidance, not scope authorization. "
     "Task flow: bridge_create_task -> bridge_execute_task -> bridge_task_status(wait_s) -> "
     "bridge_task_result -> bridge_review_task (when you are the reviewer). Planner-agent flow: "
     "bridge_plan -> bridge_workflow_status(wait_s) -> bridge_run_workflow. Never approve without "
@@ -48,6 +51,20 @@ def bridge() -> Bridge:
     else:
         _bridge.reload_config()
     return _bridge
+
+
+@mcp.tool()
+async def bridge_artifact_paths(types: list[ArtifactType], feature: str | None = None,
+                                module: str | None = None, task: str | None = None,
+                                inspect: bool = False) -> dict[str, Any]:
+    """Read-only configured artifact directory guidance, never a grant of write permissions.
+    Supply only the types needed and explicit scope required by their templates.
+    Set inspect=true to inventory the configured and conventional locations, without selecting or moving documents."""
+    async def resolve() -> dict[str, Any]:
+        resolver = inspect_artifact_paths if inspect else resolve_artifact_paths
+        return await asyncio.to_thread(resolver, None, types,
+                                       feature=feature, module=module, task=task)
+    return await _safe(resolve())
 
 
 @mcp.tool()

@@ -9,6 +9,7 @@ exposes these tools.
 
 | Tool | Parameters | Description |
 |---|---|---|
+| `bridge_artifact_paths` | `types`, optional `feature`, `module`, `task`, `inspect` | Read-only semantic artifact path resolution/bounded inspection; no source approval or write permission |
 | `bridge_health` | — | Adapters (path, version), Codex login, active tasks, remaining quota per account |
 | `bridge_list_agents` | — | Agents, roles, capabilities, availability, stages, quota fallback |
 | `bridge_list_accounts` | — | Accounts, login state, quota snapshot (5h / 7d windows), codex-switch homes and profiles; no credentials |
@@ -34,6 +35,8 @@ exposes these tools.
 
 | Command | Description |
 |---|---|
+| `artifacts resolve TYPES... [--feature NAME] [--module NAME] [--task ID] [--json]` | Resolve selected owner-configured artifact directories |
+| `artifacts inspect TYPES... [--feature NAME] [--module NAME] [--task ID] [--json]` | Inspect configured and conventional locations without choosing or creating files |
 | `doctor` | Project-independent platform capability preflight; no provider login or execution is attempted |
 | `integrations list` | Describe AI host export formats, installed binary paths and unverified native-install status |
 | `integrations check [--project PATH]` | Read-only workspace preflight for `.aok/settings.yaml`, selected host formats, stale/duplicate skill or conflicting MCP root; no native IDE or global scan |
@@ -144,7 +147,7 @@ These need an interactive terminal and a typed confirmation (or the TUI). The
 
 `config-set` and `config-unset` take a dotted key. The first segment picks the file: `accounts` is
 `.aok/accounts.yaml`; `version`, `agents`, `roles`, `routing`, `workflow` and `security` are
-`.aok/orchestrator.yaml`; a bridge setting such as `verify_sandbox` is `.aok/settings.yaml`. Without an
+`.aok/orchestrator.yaml`; a bridge setting such as `verify_sandbox`, and `artifacts.paths.*` / `integrations.*` are in `.aok/settings.yaml`. See [artifact layout](artifact-layout.md). Without an
 `orchestrator.yaml` only `.aok/settings.yaml` keys are accepted. The value is parsed as YAML, so `5`,
 `true`, `null`, `[a, b]`, `{five_hour_pct: 80}` and plain text all work. Examples:
 
@@ -156,6 +159,7 @@ aok config-set accounts.cx.limits.weekly_pct 90 --apply
 aok config-set accounts.cx.max_concurrency 2 --apply
 aok config-set routing.quota_fallback.enabled true --apply
 aok config-set workflow.max_rework 1 --apply
+aok config-set artifacts.paths.detail_design 'docs/${feature}/dd'
 aok config-set verify_sandbox strict --apply     # .aok/settings.yaml: flagged as a security setting
 aok config-unset accounts.cx.limits --apply
 ```

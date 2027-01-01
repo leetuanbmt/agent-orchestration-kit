@@ -13,7 +13,7 @@
 | [03. Scenario Playbook](03-scenarios.md) | S01–S21: workflow sản phẩm, lỗi/recovery, concurrency, thay đổi requirement, anti-false-PASS; thêm UI/UX, review và incident/release |
 | [04. Thực hành và kiểm chứng](04-practice-and-verification.md) | Quy trình local có thể tái lập, fixture vs native provider pilot, kiểm tra artifact và quality gate, checklist release |
 
-**Nếu lần đầu dùng:** đọc 01, chạy preflight, chọn một prompt trong 02, sau đó chọn đúng scenario trong 03. Không nạp toàn bộ sách vào context của từng agent.
+**Nếu lần đầu dùng:** đọc 01, chạy preflight, chọn một prompt trong 02, sau đó chọn đúng scenario trong 03. Không nạp toàn bộ sách vào context của từng agent. Khi làm việc với tài liệu, dùng [cấu hình artifact layout](../artifact-layout.md) để chọn đúng đường dẫn theo project/feature/module/task; không hardcode một cây thư mục.
 
 ## Cách copy prompt
 

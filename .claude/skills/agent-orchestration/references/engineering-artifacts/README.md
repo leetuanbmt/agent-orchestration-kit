@@ -1,6 +1,6 @@
 # Engineering artifact templates
 
-Use only the relevant templates after establishing the task kind, business impact and risk. These are human/agent authoring aids, not runtime task types, required roles or completion certificates. They are installed with the orchestration skill by `aok init` and included in host integration exports and the wheel. Copy selected templates into the **project's own** documentation location (for example `docs/artifacts/<initiative>/`); never edit managed originals. Follow any established project template that provides equivalent evidence.
+Use only the relevant templates after establishing the task kind, business impact and risk. These are human/agent authoring aids, not runtime task types, required roles or completion certificates. They are installed with the orchestration skill by `aok init` and included in host integration exports and the wheel. Resolve selected semantic artifact types through `bridge_artifact_paths` (or controller CLI `aok artifacts inspect/resolve`), with actual feature/module/task scope. Reuse existing project docs, report competing candidates and ask the owner to confirm authority; do not force a layout or create duplicate docs. Copy only required templates into the confirmed location with approved write scope. Never edit managed originals. Follow any established project template that provides equivalent evidence.
 
 ## Choose artifacts by responsibility
 
@@ -50,13 +50,15 @@ The [challenge JSON](business-challenge.json) and [response JSON](business-respo
 - Evidence records exact source/test/code/build revisions, inputs, commands, exit/output and environment. Changes invalidate affected approvals/results; reevaluate linked artifacts in the traceability matrix, including expected results if business requirements changed. Never claim PASS solely from self-review, mocks, screenshots, a template or an unrun test.
 - Keep project documents concise and reference existing canonical sources instead of copying them. Protect credentials, customer data and production access. Use redacted, synthetic test data where appropriate. Omit nonapplicable sections with a reason where consequential.
 
-## Copy a template
+## Copy a template (after configured path resolution)
 
 After installing, use your file manager or equivalent shell copy operation. For example from the project root:
 
 ```sh
-mkdir -p docs/artifacts/feature-x
-cp .claude/skills/agent-orchestration/references/engineering-artifacts/user-stories.md docs/artifacts/feature-x/user-stories.md
+aok artifacts resolve user_stories --feature feature-x --json
+# Example only: if owner-confirmed result is docs/feature-x/user-stories, and write is authorized:
+mkdir -p docs/feature-x/user-stories
+cp -n .claude/skills/agent-orchestration/references/engineering-artifacts/user-stories.md docs/feature-x/user-stories/user-stories.md
 ```
 
 Replace placeholders in the project copy, not the installed template. Host exports put the same directory under the exported skill location. Review before adopting existing project instructions or running any commands.

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError,
 
 import yaml
 from .integration_settings import IntegrationSettings
+from .artifact_layout import ArtifactSettings
 
 from . import storage
 from .registry import find_root as find_root
@@ -168,6 +169,12 @@ class ProjectSettings(BaseModel):
     version: Literal[1]
     runtime: BridgeConfig = Field(default_factory=BridgeConfig)
     integrations: IntegrationSettings = Field(default_factory=IntegrationSettings)
+    artifacts: ArtifactSettings = Field(default_factory=ArtifactSettings)
+
+    @model_validator(mode="after")
+    def safe_artifact_paths(self) -> ProjectSettings:
+        self.artifacts.validate_protected(self.runtime.protected_paths)
+        return self
 
     @model_validator(mode="before")
     @classmethod

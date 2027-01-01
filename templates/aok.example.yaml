@@ -133,3 +133,36 @@ integrations:
     antigravity:
       enabled: true
       format: workspace
+
+# Artifact directory targets; location is not permission or source approval.
+artifacts:
+  paths:
+    requirements: docs/requirements
+    detail_design: docs/dd
+    user_stories: docs/user-stories
+    traceability: docs/traceability
+    architecture: docs/architecture
+    adr: docs/adr
+    api_design: docs/api
+    ui_design: docs/design
+    module_plan: docs/artifacts
+    task_plan: docs/artifacts
+    testcase: docs/testcase
+    test_plan: docs/artifacts
+    test_results: docs/artifacts
+    e2e_evidence: docs/artifacts
+    fde: docs/artifacts
+    lead_review: docs/artifacts
+    devops: docs/artifacts
+    security: docs/artifacts
+    business_understanding: docs/artifacts
+    business_challenges: docs/artifacts
+    data_design: docs/artifacts
+    test_data: docs/artifacts
+    regression_evidence: docs/artifacts
+    fde_discovery: docs/artifacts
+    uat: docs/artifacts
+    lead_handoff: docs/artifacts
+    runbook: docs/artifacts
+    release: docs/artifacts
+    incident: docs/artifacts

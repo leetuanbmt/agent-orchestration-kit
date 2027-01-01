@@ -16,3 +16,36 @@ integrations:
     antigravity:
       enabled: true
       format: workspace
+
+# AOK's own repository layout: reuse actual docs directories, no directory creation.
+artifacts:
+  paths:
+    requirements: docs/artifacts
+    detail_design: docs/design
+    user_stories: docs/artifacts
+    traceability: docs/artifacts
+    architecture: docs
+    adr: docs/artifacts
+    api_design: docs/artifacts
+    ui_design: docs/design
+    module_plan: docs/artifacts
+    task_plan: docs/artifacts
+    testcase: docs/qa
+    test_plan: docs/qa
+    test_results: docs/artifacts
+    e2e_evidence: docs/artifacts
+    fde: docs/artifacts
+    lead_review: docs/artifacts
+    devops: docs/artifacts
+    security: docs/artifacts
+    business_understanding: docs/artifacts
+    business_challenges: docs/artifacts
+    data_design: docs/artifacts
+    test_data: docs/artifacts
+    regression_evidence: docs/artifacts
+    fde_discovery: docs/artifacts
+    uat: docs/artifacts
+    lead_handoff: docs/artifacts
+    runbook: docs/artifacts
+    release: docs/artifacts
+    incident: docs/artifacts
