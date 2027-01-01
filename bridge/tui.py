@@ -35,6 +35,7 @@ from . import accounts, install, platforms, runtime
 from .accounts import display_name
 from .config import (AI_DIR, LEGACY_AI_DIR, SETTINGS_FILE, config_dir, find_root,
                      load_project_settings, read_project_config_bytes)
+from .progress import attention_rank, exception_of, pause_reason
 from .render import (ATTENTION, STYLE, account_rows, quota_text, remaining_pct,
                      safe_display_data, terminal_safe)
 from .service import Bridge, REBINDABLE, project_tasks
@@ -45,6 +46,14 @@ TERMINAL = {"DONE", "CANCELLED", "BLOCKED"}
 CURSOR = "❯"
 TUI_ATTENTION = {**ATTENTION, "REWORK": "resume after rework"}
 ROW_LIMIT = 200
+
+
+def attention_kind(summary: dict[str, Any]) -> str | None:
+    if summary["state"] in {"RUNNING", "VERIFYING"} and summary.get("runner_alive") is False:
+        return "runner_dead"
+    return exception_of(summary["state"], bool(summary.get("needs_human_approval")), summary.get("failure"))
+
+
 ACTION_KEYS = {
     "run_task": "g", "resume_task": "t", "approve": "a", "review": "v",
     "patch": "p", "move": "m", "cancel_task": "c", "login": "l",
@@ -110,7 +119,9 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
             out.append(f"  • {criterion}\n")
     if result.get("review_pending"):
         out.append("\nReviewer active: wait for the recorded decision.\n", style="bold yellow")
-    elif need := TUI_ATTENTION.get(result["state"]):
+    elif attention_kind(result) == "runner_dead":
+        out.append(f"\nRunner stopped (not observed). Inspect evidence and use a trusted terminal to reconcile: aok status {result['task_id']}; then recover if permitted.\n", style="bold yellow")
+    elif attention_kind(result) and (need := TUI_ATTENTION.get(result["state"])):
         out.append(f"\nNeeds you: {need}  (Enter for actions)\n", style="bold yellow")
     if effect := result.get("external_effect"):
         out.append(f"External effect: {effect['status']}\n", style="yellow")
@@ -422,6 +433,7 @@ class BridgeApp(App[None]):
         self.active_pane = "tasks"
         self.detail_target: tuple[str, str] | None = None
         self._row_signatures: dict[str, Any] = {}
+        self._stopped: set[str] = set()
         self._accounts_busy = False
         self._quota_known = False
         self._account_error: str | None = None
@@ -556,7 +568,7 @@ class BridgeApp(App[None]):
                 label = key.partition(":")[-1] or key
             elif focus in {"needs", "tasks"} and (key := self._focused_task()):
                 row = self.bridge.store.get(key)
-                label, actions = f"{key} · {row['state']}", self._visible_actions(row)
+                label, actions = f"{key} · {'STOPPED' if key in self._stopped else row['state']}", self._visible_actions(row)
             elif self.active_pane == "detail" and self.detail_target:
                 label, actions = f"{self.detail_target[1]} · read evidence", []
             else:
@@ -641,17 +653,27 @@ class BridgeApp(App[None]):
                     rows.append(b.store.get(query))
             summaries = {t["id"]: b._summary(t) for t in rows}
             tasks = [summary for summary in summaries.values() if self._matches(summary)]
-            needs = []
+            candidates = {}
+            truncated = False
             for state in TUI_ATTENTION:
                 if count := counts.get(state, 0):
-                    needs.extend(b.store.list(state, min(count, ROW_LIMIT)))
-            needs.sort(key=lambda t: t["created_at"], reverse=True)
-            # Always include the explicit ID lookup if it is older than the attention window.
+                    truncated |= count > ROW_LIMIT
+                    candidates.update((t["id"], t) for t in b.store.list(state, min(count, ROW_LIMIT)))
+            # Read all live execution candidates, not merely the newest history window.
+            active_rows = [row for row in b.store.recovery_candidates()
+                           if row["state"] in {"RUNNING", "VERIFYING"}]
+            candidates.update((t["id"], t) for t in active_rows)
             if query and re.fullmatch(r"T\d+", query):
-                needs.extend(t for t in rows if t["id"] == query and t["state"] in TUI_ATTENTION
-                             and all(n["id"] != t["id"] for n in needs))
-            needs = [summary for t in needs if self._matches(
-                summary := summaries[t["id"]] if t["id"] in summaries else b._summary(t))][:ROW_LIMIT]
+                candidates.update((t["id"], t) for t in rows if t["id"] == query)
+            observed = {}
+            for key, row in candidates.items():
+                observed[key] = summaries.get(key) or b._summary(row)
+            active = sum(observed[row["id"]]["runner_alive"] is True for row in active_rows)
+            ranked = [summary for summary in observed.values() if attention_kind(summary)]
+            ranked.sort(key=lambda t: (*attention_rank(attention_kind(t), pause_reason(t.get("failure"))),
+                                       t.get("updated_at") or 0, t["task_id"]))
+            needs_total = len(ranked)
+            needs = [summary for summary in ranked if self._matches(summary)][:ROW_LIMIT]
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
             error = terminal_safe(redact(str(exc), 300))
             if self._task_error != error:
@@ -660,14 +682,15 @@ class BridgeApp(App[None]):
             self._update_operator_context()
             return
         self._task_error = None
+        self._stopped = {t["task_id"] for t in ranked if attention_kind(t) == "runner_dead"}
         self._last_task_refresh = datetime.now().strftime("%H:%M:%S")
         total = sum(counts.values())
-        needs_total = sum(counts.get(state, 0) for state in TUI_ATTENTION)
+        needs_label = f"{'≥' if truncated else ''}{needs_total}"
         self._fill_tasks("needs", needs)
         self._fill_tasks("tasks", tasks)
         need_table = self.query_one("#needs", DataTable)
         need_table.border_title = f"Needs you ({len(needs)}" + (
-            f" of {needs_total}" if not self.query_text and len(needs) < needs_total else "") + ")"
+            f" of {needs_label}" if not self.query_text and (len(needs) < needs_total or truncated) else "") + ")"
         if not needs and need_table.has_focus:
             self.query_one("#tasks", DataTable).focus()
         need_table.display = bool(needs)
@@ -679,13 +702,12 @@ class BridgeApp(App[None]):
         self.query_one("#tasks").border_title = f"Tasks ({len(tasks)}{suffix})"
         name = b.root.name
         name = terminal_safe(name)
-        self.title = f"{name} · {needs_total} need you" if needs_total else f"{name} · aok"
+        self.title = f"{name} · {needs_label} need you" if needs_total else f"{name} · aok"
         summary = Text()
         summary.append("AOK  ", style="bold")
         summary.append(name, style="bold")
         summary.append(f"  ·  {total} tasks  ·  ")
-        summary.append(f"{needs_total} need you", style="bold yellow" if needs_total else "dim")
-        active = counts.get("RUNNING", 0) + counts.get("VERIFYING", 0)
+        summary.append(f"{needs_label} need you", style="bold yellow" if needs_total else "dim")
         summary.append(f"  ·  {active} active  ·  {counts.get('DONE', 0)} done")
         if self.observer:
             summary.append("  ·  observer", style="yellow")
@@ -710,7 +732,7 @@ class BridgeApp(App[None]):
         # calculation from the last terminal Resize event, not the hidden widget.
         pane_width = self._layout_width if self.compact_layout else int(self._layout_width * 4 / 9)
         available = max(8, pane_width - 26)
-        signature = (available, tuple((t["task_id"], t["state"], t["objective"]) for t in tasks))
+        signature = (available, tuple((t["task_id"], t["state"], t["objective"], t.get("runner_alive")) for t in tasks))
         if self._row_signatures.get(name) == signature:
             return
         selected = self._cursor_key(name)
@@ -718,7 +740,8 @@ class BridgeApp(App[None]):
         with table.prevent(DataTable.RowHighlighted):
             table.clear()
             for t in tasks:
-                state = Text(t["state"], style=STYLE.get(t["state"], ""))
+                stopped = attention_kind(t) == "runner_dead"
+                state = Text("STOPPED" if stopped else t["state"], style="bold red" if stopped else STYLE.get(t["state"], ""))
                 objective = Text(terminal_safe((t["objective"].splitlines() or [""])[0]), no_wrap=True)
                 objective.truncate(available, overflow="ellipsis")
                 table.add_row(CURSOR if t["task_id"] == self.selected else "", t["task_id"], state,
@@ -880,7 +903,8 @@ class BridgeApp(App[None]):
         if self.detail_target != ("task", task_id):
             return
         detail = self.query_one("#detail")
-        detail.border_title = f"{task_id} · {result['state']}"
+        label = "STOPPED" if attention_kind(result) == "runner_dead" else result["state"]
+        detail.border_title = f"{task_id} · {label}"
         self.query_one("#detail-text", Static).update(detail_text(result, tries))
 
     # ---- keys that fit the focused row -----------------------------------------------------

@@ -24,7 +24,13 @@ account actions are held if refresh fails. Account discovery uses the existing w
 parallel repeated login probes or new network requests; provider discovery is local and is
 not authentication or proof of inference.
 
-The terminal shows at most 200 recent task rows and 200 attention rows, preserving exact-ID lookup
+The attention list uses the same exception priority as the Web Inbox: explicit human approval,
+stopped runner, blocked, failed, paused, review and rework. Automatic approval is not a human
+decision. Running/Verifying rows with no observed live runner are shown as STOPPED, without
+changing the underlying persisted task or offering an unsupported resume transition. Active
+counts are based on observed live execution. Older attention windows are shown as a lower
+bound (≥) rather than an exact number. No recovery or cancellation runs automatically from the
+display itself. The terminal shows at most 200 recent task rows and 200 attention rows, preserving exact-ID lookup
 for earlier tasks. Use `aok list --state STATE --limit N` or an exact task ID for older history.
 No status is presented as a proof of correct behavior; the independent recorded checks and
 review are separate. For a complete evidence payload (patch, all attempts, commands and hashes),

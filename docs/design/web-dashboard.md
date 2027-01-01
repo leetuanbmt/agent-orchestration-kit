@@ -35,6 +35,21 @@ Routine decisions happen on the page: review, run, resume and cancel (see Task a
 approval of high-risk tasks, reassignment, logins and account changes stay commands to copy into a
 terminal, because they are human-only by design.
 
+## Product review workbench
+
+The default route is Inbox, not a metric dashboard. The operator's first job is to distinguish
+intervention from review, identify the actual project and checkout (task IDs are not globally
+unique), inspect checks and scope, and make an authorized decision. The queue preserves the
+server's priority order and offers All / Intervention / Review filters. At 1200 px and above,
+the inspector is a nonmodal region: select another row or use [ / ] without closing it.
+On smaller screens the same task detail is a modal with focus containment and back/close.
+The decision control scrolls to the actual review form; it does not submit or bypass checks.
+A selected task that leaves the queue remains visible until explicitly closed or replaced,
+so the author can read the recorded outcome. A workspace switch clears the selection.
+Read-only/observer/offline rules are unchanged. Home remains available for active work,
+capacity and overview; Tasks and Board remain available for broader navigation.
+See [product design and local evidence](../artifacts/product-review-workbench/README.md).
+
 ## Command center refresh
 
 The desktop overview now puts the ranked attention queue beside active work at 1200 px and
@@ -100,7 +115,8 @@ added later, after the threat model below.
 
 | View | Answers | Contents |
 |---|---|---|
-| Home (default) | Questions 1 to 3 | Single metric strip, "Waiting on you" queue with copyable commands (first six, then a toggle), In-progress rows with time used, account summary with the quota-fallback line, projects (first eight, then a toggle) |
+| Inbox (default) | Question 1 | Ranked intervention/review queue, scoped list, persistent evidence inspector on wide screens; compact modal on phone |
+| Home | Questions 1 to 3 | Single metric strip, "Waiting on you" queue with copyable commands (first six, then a toggle), In-progress rows with time used, account summary with the quota-fallback line, projects (first eight, then a toggle) |
 | Tasks | Question 4 | Search, status tabs, the task table (phone: compact rows) |
 | Board | Question 4 by stage | Lanes: Needs action, In review, Running, Queued, plus Finished |
 | Accounts | Question 3 in detail | Fallback policy per project, one row per account (state, quota windows, slots, agents), recent automatic switches |

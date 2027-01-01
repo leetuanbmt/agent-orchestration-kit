@@ -771,3 +771,56 @@ progress::-webkit-progress-value { background:var(--accent); }
 
 .companion-pair-form button { background: var(--accent); color: var(--on-accent); font-weight: 650; }
 .companion-pair-form #pair-error { color: var(--st-blocked); }
+
+/* Inbox: an operational queue and evidence workspace, not summary cards.
+   The task inspector is the same authorized detail surface used elsewhere. */
+.review-workbench { min-width:0; }
+.inbox-header { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:4px 12px 12px; }
+.inbox-header h2 { font-size:15px; margin:0; }
+.inbox-filters { display:flex; gap:4px; flex-wrap:wrap; margin:0 8px 8px; }
+.inbox-filters button { background:transparent; color:var(--text-muted); padding:0 8px; min-height:32px; font-size:12px; }
+.inbox-filters button[aria-pressed="true"] { background:var(--surface-3); color:var(--text); border:0; }
+.inbox-row { display:grid; grid-template-columns:minmax(0,1fr); justify-content:stretch; justify-items:start; align-content:start; gap:6px; width:100%; height:auto; min-height:88px; padding:12px; background:transparent; text-align:left; border-radius:4px; font-weight:400; }
+.inbox-row[aria-current="true"] { background:var(--accent-soft); box-shadow:inset 3px 0 var(--accent); }
+.inbox-row:hover { background:var(--surface-2); }
+.inbox-row[aria-current="true"]:hover { background:var(--accent-soft); }
+.inbox-meta,.inbox-context { display:flex; flex-wrap:wrap; gap:5px 9px; align-items:center; width:100%; min-width:0; }
+.inbox-meta { justify-content:space-between; }
+.inbox-objective { font-weight:600; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+.inbox-context { font-size:12px; color:var(--text-muted); overflow-wrap:anywhere; }
+.inbox-context code { color:var(--text-muted); }
+#inbox-empty { padding:16px 12px; }
+#inbox-empty p { color:var(--text-muted); }
+#inbox-inspector { display:none; }
+@media (min-width:1200px) {
+  #content:has(#inbox-view:not([hidden])) { max-width:none; padding:16px 20px; }
+  .review-workbench { display:grid; grid-template-columns:minmax(300px,34%) minmax(0,1fr); align-items:start; background:var(--surface); min-height:calc(100dvh - 172px); }
+  .inbox-queue { position:sticky; top:84px; height:calc(100dvh - 172px); display:flex; flex-direction:column; min-width:0; background:var(--surface-2); padding:14px 5px 8px; }
+  #inbox-list { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 5px 5px; }
+  #inbox-inspector { display:block; min-width:0; }
+  #inbox-placeholder { padding:60px 40px; max-width:540px; }
+  #inbox-placeholder h2 { margin:0 0 8px; font-size:23px; }
+  #inbox-placeholder p { color:var(--text-muted); margin:0 0 18px; max-width:50ch; }
+  #drawer.docked { position:relative; inset:auto; width:auto; max-width:none; height:calc(100dvh - 172px); overflow:auto; overscroll-behavior:contain; padding:0 24px 24px; box-shadow:none; z-index:1; }
+  #drawer.docked .drawer-titlebar { padding:16px 24px; margin-inline:-24px; border-bottom:0; }
+  #drawer.docked .drawer-titlebar h2 { font-size:23px; max-height:none; }
+  #drawer.docked #drawer-body { padding-top:0; }
+}
+@media (max-width:1199px) {
+  .inbox-header { padding-inline:4px; }
+  .inbox-filters { margin-inline:0; }
+  .inbox-row { min-height:92px; padding-inline:8px; }
+}
+
+.inbox-cleared { background:var(--surface-2); padding:8px 12px; color:var(--text-muted); }
+.review-jump { flex:0 0 auto; background:var(--surface-2); color:var(--accent); font-size:12px; }
+@media (min-width:1200px) {
+  #content:has(#inbox-view:not([hidden])) .workspace-context { background:transparent; padding:0 2px; margin-bottom:12px; }
+  #drawer.docked .drawer-titlebar { align-items:center; }
+  #drawer.docked .drawer-titlebar h2 { flex:1; }
+  #drawer.docked .callout { background:transparent; padding:8px 0 4px; margin-top:8px; }
+  #drawer.docked .callout .command-copy-row .command { background:var(--surface-2); border:0; }
+  #drawer.docked .callout .command-copy-row button { min-height:32px; }
+  #drawer.docked .callout > h3 { font-size:13px; }
+  #drawer.docked .task-actions { scroll-margin-top:90px; }
+}

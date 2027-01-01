@@ -38,6 +38,20 @@
           <div class="workspace-copy"><p id="workspace-eyebrow" class="eyebrow"></p><p id="workspace-name"></p><p id="workspace-location" class="muted"></p></div>
           <div class="workspace-actions"><label class="workspace-picker"><span id="workspace-picker-label" class="sr-only"></span><select id="workspace-switch"></select></label><button id="workspace-settings" type="button"></button></div>
         </section>
+        <section id="inbox-view" class="review-workbench" hidden>
+          <section class="inbox-queue" aria-labelledby="inbox-heading">
+            <header class="inbox-header">
+              <h2 id="inbox-heading"></h2>
+              <span id="inbox-count" class="muted" aria-live="polite"></span>
+            </header>
+            <div id="inbox-filters" class="inbox-filters" role="group"></div>
+            <div id="inbox-list" role="list"></div>
+            <div id="inbox-empty" hidden><p id="inbox-empty-message"></p><button id="inbox-all-tasks" type="button"></button></div>
+          </section>
+          <section id="inbox-inspector" aria-label="Task inspector">
+            <div id="inbox-placeholder"><h2 id="inbox-placeholder-title"></h2><p id="inbox-placeholder-hint"></p><button id="inbox-first" type="button" class="primary-button" hidden></button></div>
+          </section>
+        </section>
         <section id="overview-view" class="page-column">
           <div id="overview-loading" class="skeleton">
             <span id="overview-loading-text" class="sr-only"></span>

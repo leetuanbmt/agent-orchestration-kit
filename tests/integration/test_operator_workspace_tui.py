@@ -234,3 +234,43 @@ def test_visual_workspace_hierarchy(make_bridge, monkeypatch, tmp_path):
             assert "Verification status: VERIFIED" in str(app.query_one("#detail-text", Static).render())
             app.save_screenshot(str(tmp_path / "tui-evidence.svg"))
     run(drive())
+
+def test_attention_priority_and_runner_truth(make_bridge, tmp_path):
+    """Real Textual selection against persisted task states; no process signalling."""
+    import os
+
+    bridge = make_bridge()
+    review = run(bridge.create_task(spec(objective="Review reservation verification")))["task_id"]
+    blocked = run(bridge.create_task(spec(objective="Blocked by protected path")))["task_id"]
+    stopped = run(bridge.create_task(spec(objective="Interrupted delivery runner")))["task_id"]
+    active = run(bridge.create_task(spec(objective="Active execution")))["task_id"]
+    auto = run(bridge.create_task(spec(objective="Automatic approval recorded")))["task_id"]
+    # Plant isolated database states, not claimed native execution.
+    bridge.store.update(review, state="REVIEW")
+    bridge.store.update(blocked, state="BLOCKED")
+    bridge.store.update(stopped, state="RUNNING", runner_pid=2_147_483_647, runner_started="dead runner")
+    bridge.store.update(active, state="RUNNING", runner_pid=os.getpid())
+    bridge.store.update(auto, state="APPROVED", needs_human=0)
+
+    async def drive():
+        app = BridgeApp(bridge)
+        async with app.run_test(size=(140, 36)) as pilot:
+            await settle(pilot)
+            table = app.query_one("#needs", DataTable)
+            assert [row.value for row in table.rows] == [stopped, blocked, review]
+            assert "STOPPED" in str(table.get_cell(stopped, "state"))
+            assert "1 active" in str(app.query_one("#summary-bar", Static).render())
+            assert "Runner stopped" in str(app.query_one("#detail-text", Static).render())
+            assert "STOPPED" in str(app.query_one("#action-context", Static).render())
+            app.save_screenshot(str(tmp_path / "tui-inbox-wide.svg"))
+            await pilot.press("down")
+            await settle(pilot)
+            assert app.selected == blocked
+            await pilot.resize_terminal(80, 24)
+            await pilot.press("f1")
+            await settle(pilot)
+            assert app.selected == blocked
+            app.save_screenshot(str(tmp_path / "tui-inbox-compact.svg"))
+            assert bridge.store.get(stopped)["state"] == "RUNNING"
+
+    run(drive())

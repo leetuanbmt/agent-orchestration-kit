@@ -29,12 +29,79 @@ async function undersizedControls(root) {
       return { tag: node.tagName, id: node.id, text: node.textContent.trim(), width: rect.width, height: rect.height };
     }));
 }
-async function open(page, hash = '') {
+async function open(page, hash = '#view=overview') {
   await page.goto(cfg.url + hash);
   await page.waitForFunction(() => /Live|Trực tiếp/.test(document.getElementById('live').textContent));
 }
 
 const scenarios = {
+  async inbox(page) {
+    await page.setViewportSize({width:1440,height:900});
+    await open(page, '');
+    const queue=page.locator('#inbox-list .inbox-row');
+    const row=(pid,tid)=>page.locator(`#inbox-list [data-key="${pid}:${tid}"] .inbox-row`);
+    const rev1=row(cfg.pid,cfg.tasks.review), rev2=row(cfg.secondPid,cfg.tasks.review2);
+    await queue.first().waitFor();
+    check('first launch shows operational inbox', await page.locator('#inbox-view').isVisible() && new URLSearchParams(new URL(page.url()).hash.slice(1)).get('view')==='inbox');
+    check('only actual attention tasks are listed', await queue.count()===3, await queue.allInnerTexts());
+    check('blocked task precedes review', (await queue.first().innerText()).includes(cfg.tasks.blocked));
+    await rev1.click();
+    await page.locator('#drawer .check-list').waitFor();
+    check('queue remains usable alongside inspector', await page.locator('#drawer').getAttribute('role')==='region' && await queue.first().isEnabled() && await page.locator('#content').evaluate(e=>!e.inert));
+    check('exact task evidence visible', (await page.locator('.drawer-head').innerText()).includes(cfg.tasks.review) && await page.locator('.drawer-checkout').innerText().then(x=>x.includes(cfg.root)));
+    await page.screenshot({path:cfg.shots+'/inbox-review-desktop.png'});
+    await page.locator('.review-jump').click();
+    check('decision navigation reaches notes without submitting',await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).evaluate(e=>e===document.activeElement));
+    await rev1.click();
+    if (cfg.axe) {
+      await page.evaluate(fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')),'axe.min.js'),'utf8'));
+      const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
+      check('docked inspector axe',issues.violations.length===0,JSON.stringify(issues.violations.map(v=>[v.id,v.nodes[0].target])));
+    }
+    await page.keyboard.press(']');
+    await page.waitForFunction(root=>document.querySelector('.drawer-checkout')?.textContent.includes(root),cfg.secondRoot);
+    check('keyboard selects next evidence without closing', await rev2.getAttribute('aria-current')==='true');
+    // Task-specific draft must not bleed into another approval.
+    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Reviewed independent fixture evidence.');
+    await rev1.click();
+    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).waitFor();
+    check('draft not transferred across tasks', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='');
+    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Attempted review after fixture artifact changed.');
+    await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
+    await page.locator('.task-actions').getByRole('button',{name:'Submit review',exact:true}).click();
+    await page.locator('.task-actions [role="alert"]').filter({hasText:'worktree changed since verification'}).waitFor();
+    check('stale review rejected and exact item remains',await rev1.isVisible());
+    await page.locator('#inbox-filters').getByRole('button',{name:'Intervention 1'}).click();
+    check('filter exposes only interruption', await queue.count()===1 && (await queue.first().innerText()).includes(cfg.tasks.blocked));
+    await queue.first().click();
+    await page.locator('.drawer-head').getByText('Blocked',{exact:false}).waitFor();
+    await page.screenshot({path:cfg.shots+'/inbox-blocked-desktop.png'});
+    await page.locator('#inbox-filters').getByRole('button',{name:'Review 2'}).click();
+    await rev2.click();
+    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).waitFor();
+    check('draft restored only on matching task', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='Reviewed independent fixture evidence.');
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>document.getElementById('drawer').getAttribute('role')==='dialog');
+    check('mobile uses accessible modal and exact task', await page.locator('#drawer').getAttribute('aria-modal')==='true' && (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
+    check('no horizontal scroll',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:cfg.shots+'/inbox-review-phone.png'});
+    if (cfg.axe) {
+      const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
+      check('mobile inbox modal axe',issues.violations.length===0,JSON.stringify(issues.violations.map(v=>[v.id,v.nodes[0].target])));
+    }
+    await page.keyboard.press('Escape');
+    check('phone returns to same filtered queue', await page.locator('#drawer').isHidden() && await queue.count()===2);
+    await page.screenshot({path:cfg.shots+'/inbox-phone.png'});
+    await page.setViewportSize({width:1440,height:900});
+    await rev2.click();
+    await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
+    await page.locator('.task-actions').getByRole('button',{name:'Submit review',exact:true}).click();
+    await rev2.waitFor({state:'detached'});
+    check('approval removes exactly the reviewed item', await queue.count()===1 && await rev1.isVisible());
+    const exact = await page.evaluate(async ({pid,tid})=>(await (await fetch('/api/projects/'+pid+'/tasks/'+tid)).json()).state,{pid:cfg.secondPid,tid:cfg.tasks.review2});
+    check('real runtime records approval as DONE',exact==='DONE',exact);
+  },
+
   async fde_member(page) {
     await open(page, '#view=tasks&s=all');
     await rows(page).filter({hasText: cfg.tasks.fde}).click();
@@ -142,7 +209,7 @@ const scenarios = {
       for (const theme of ['light', 'dark']) {
         await open(page, '#view=settings');
         await page.selectOption('#theme', theme);
-        for (const view of ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
+        for (const view of ['inbox', 'overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
           await open(page, `#view=${view}&s=all`);
           await audit(view, theme, viewport.width);
         }
@@ -814,7 +881,7 @@ const scenarios = {
     await page.waitForTimeout(300);
     const menu = await page.evaluate(() => ({ button: !!document.getElementById('menu-button').getClientRects().length,
       bar: !!document.getElementById('views'), nav: document.querySelectorAll('#nav button').length }));
-    check('the menu button replaces the bottom bar at 390 px', menu.button && !menu.bar && menu.nav === 6, JSON.stringify(menu));
+    check('the menu button replaces the bottom bar at 390 px', menu.button && !menu.bar && menu.nav === 7, JSON.stringify(menu));
     const wide = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check('no horizontal page scroll at 390 px', wide[0] <= wide[1], JSON.stringify(wide));
     await page.screenshot({ path: cfg.shots + '/mobile_cards.png', fullPage: true });
@@ -933,7 +1000,7 @@ const scenarios = {
           await page.locator('#nav [data-key="board"] button').getAttribute('aria-current').catch(() => '') === 'page');
     const tabs = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
     check('the views are Home, Tasks, Board, Workflows, Accounts and Settings',
-          tabs.length === 6 && tabs.join('|') === 'Home|Tasks|Board|Workflows|Accounts|Settings', JSON.stringify(tabs));
+          tabs.length === 7 && tabs.join('|') === 'Inbox|Home|Tasks|Board|Workflows|Accounts|Settings', JSON.stringify(tabs));
     check('the board does not repeat the queue', !(await page.locator('#attention').isVisible()) &&
           !(await page.locator('#summary').isVisible()));
     const waiting = (await page.locator('#queue-link').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
@@ -1093,7 +1160,7 @@ const scenarios = {
   async overview(page) {
     await open(page);
     const hash = decodeURIComponent(new URL(page.url()).hash);
-    check('the default view is the overview', hash.includes('view=overview') && await page.locator('#overview-view').isVisible(), hash);
+    check('the explicit Home route shows the overview', hash.includes('view=overview') && await page.locator('#overview-view').isVisible(), hash);
     check('the Home nav item is current',
           await page.locator('#nav [data-key="overview"] button').getAttribute('aria-current').catch(() => '') === 'page');
     await page.waitForFunction(() => !document.getElementById('attention').hidden, null, { timeout: 8000 })
@@ -1297,7 +1364,7 @@ const scenarios = {
     const labels = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
     const current = await page.locator('#nav [aria-current]').count();
     check('the nav lists Home, Tasks, Board, Workflows, Accounts, Settings with one current item',
-          labels.join('|') === 'Home|Tasks|Board|Workflows|Accounts|Settings' && current === 1 &&
+          labels.join('|') === 'Inbox|Home|Tasks|Board|Workflows|Accounts|Settings' && current === 1 &&
           await page.locator('#nav [aria-current="page"]').count() === 1, `${labels} / ${current}`);
 
     // A project in the sidebar scopes the page and the title; All projects clears it.

@@ -86,6 +86,24 @@
       ],
       "driver": "tests/integration/test_operator_workspace_tui.py",
       "command": "python scripts/verify_project_checks.py tests/integration/test_operator_workspace_tui.py::test_visual_workspace_hierarchy"
+    },
+    {
+      "id": "attention-truth",
+      "kind": "recovery",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Open persisted review, blocked, runner-stopped, active and automatic approval fixture states; navigate arrows and resize."
+      ],
+      "expected": "Stopped runner outranks blocked and review, does not count as active; automatic approval does not count as human intervention; selection persists and no state is changed.",
+      "evidence": [
+        "Textual Pilot assertions and actual terminal SVG renders"
+      ],
+      "driver": "tests/integration/test_operator_workspace_tui.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_operator_workspace_tui.py::test_attention_priority_and_runner_truth"
     }
   ]
 }

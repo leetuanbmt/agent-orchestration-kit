@@ -498,3 +498,35 @@ def test_web_mixed_triage(sandbox: Sandbox) -> None:
         runner.wait(10)
         # A real CLI recovery cleans the orphaned fake provider in the disposable fixture.
         sandbox.create("Recovery cleanup")
+
+
+@needs_browser
+def test_web_inbox_workbench(sandbox: Sandbox) -> None:
+    """Actual CLI tasks, human review actions and mobile/desktop navigation."""
+    from bridge import sandbox as confinement
+
+    if not confinement.backend():
+        sandbox.config(verify_sandbox="none")
+    review = sandbox.create("Verify inventory reservation acceptance")
+    assert sandbox.ok("execute", review, env={"FAKE_CODEX_WRITE":"src/app.py=x = 2\n"})["state"] == "REVIEW"
+    from tests.qa.conftest import make_project
+    from tests.conftest import write_runtime_settings
+
+    second = make_project(sandbox.base / "delivery-service")
+    assert sandbox.cli("init", cwd=second).code == 0
+    write_runtime_settings(second, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"),
+                           **({"verify_sandbox": "none"} if not confinement.backend() else {}))
+    review2 = sandbox.ok("create", str(sandbox.spec("Review cancellation recovery regression")), cwd=second)["task_id"]
+    assert sandbox.ok("execute", review2, cwd=second, env={"FAKE_CODEX_WRITE":"src/app.py=x = 2\n"})["state"] == "REVIEW"
+    blocked = sandbox.create("Investigate prohibited configuration change")
+    assert sandbox.ok("execute", blocked, env={"FAKE_CODEX_WRITE":".env=fixture-only"})["state"] == "BLOCKED"
+    sandbox.create("Queued implementation")
+    proc, url = start_web(sandbox)
+    base, _, launch_code = url.partition("/?code=")
+    board = Dashboard(sandbox, proc, url, base, int(base.rsplit(":",1)[1]), launch_code,
+                      project_id(str(sandbox.root)), {"review":review,"review2":review2,"blocked":blocked})
+    result = board.browser("inbox", secondPid=project_id(str(second)), secondRoot=str(second), axe=_axe_core())
+    assert result["ok"] and not result.get("error"), json.dumps(result)
+    assert sandbox.ok("status", review2, cwd=second)["state"] == "DONE"
+    assert sandbox.ok("status", review)["state"] == "REVIEW"
+    assert sandbox.ok("status", blocked)["state"] == "BLOCKED"

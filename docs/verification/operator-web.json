@@ -16,6 +16,24 @@
   ],
   "cases": [
     {
+      "id": "product-review-inbox",
+      "kind": "normal",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Open default Inbox, inspect two projects with duplicate task IDs, filter and navigate in place, reject stale approval, resize to phone, approve clean review."
+      ],
+      "expected": "Correct scoped task and evidence, isolated drafts, stale review refused, clean review removes exactly one item from the queue, keyboard and phone navigation preserved.",
+      "evidence": [
+        "actual browser assertions, captured screenshots, authoritative CLI status"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_inbox_workbench"
+    },
+    {
       "id": "shell",
       "kind": "normal",
       "surface": "Web",
