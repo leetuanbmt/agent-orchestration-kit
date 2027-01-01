@@ -752,11 +752,12 @@ class Bridge:
         current = load_config(self.root) if business is not None and self._config_print is not None else None
         validate_business(self.root, self.cfg, spec, current)
 
-    def _validate_current_allowed_paths(self, paths: list[str]) -> list[str]:
+    def _validate_current_allowed_paths(self, paths: list[str], *, check_links: bool = True) -> list[str]:
         """Validate a new or stored write scope against today's immutable safety floor."""
         normalized = [validate_pattern(path, self.root, self.cfg.protected_paths) for path in paths]
-        if links := escaping_symlinks(self.root, normalized, protected=self.cfg.protected_paths):
-            raise PathError(f"symlink escapes the project: {links[0]}")
+        if check_links:
+            if links := escaping_symlinks(self.root, normalized, protected=self.cfg.protected_paths):
+                raise PathError(f"symlink escapes the project: {links[0]}")
         return normalized
 
     def _prepare(self, spec: dict[str, Any]) -> tuple[TaskSpec, str | None, str | None]:
@@ -815,7 +816,7 @@ class Bridge:
                                   f"{row['spec']['depends_on']}")
         if row["state"] != State.READY:  # before routing writes an agent onto the task
             raise TransitionError(f"{task_id} is {row['state']}; execute needs READY")
-        self._validate_current_allowed_paths(row["spec"]["allowed_paths"])
+        self._validate_current_allowed_paths(row["spec"]["allowed_paths"], check_links=False)
         self._quota_fallback(task_id)
         routed = self._route(task_id)
         row = self.store.get(task_id)
@@ -839,7 +840,7 @@ class Bridge:
         if row["state"] not in expect:
             raise TransitionError(f"{task_id} is {row['state']}; resume needs one of "
                                   f"{sorted(expect)}")
-        self._validate_current_allowed_paths(row["spec"]["allowed_paths"])
+        self._validate_current_allowed_paths(row["spec"]["allowed_paths"], check_links=False)
         if row["spec"].get("external_effect") and row.get("external_effect_status") != "NOT_APPLIED":
             raise TransitionError(f"{task_id}: external effect {row.get('external_effect_status') or 'UNKNOWN'}; "
                                   "human reconcile-effect must establish NOT_APPLIED before resume")

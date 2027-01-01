@@ -80,3 +80,18 @@ and human approvals on real authorized hosts before native rollout. No Productio
 
 The counts are focused, partly overlapping selections, not a single additive full-suite
 pass count. No live model authentication, production action or external service effect used.
+
+## Hosted first-pass findings and correction
+
+The first hosted candidate revision passed all three product fixture jobs and both native
+package smoke jobs. Two product CI failures were actionable:
+- Windows installed-wheel smoke requested Generic export while fresh settings explicitly
+  selected only Claude workspace. The corrected fixture verifies rejection first, then
+  enables Generic through owner settings and checks actual export and owner-settings preservation.
+- Linux corrupt Git index test raised prelaunch EvidenceError after added scope inventory,
+  instead of safely pausing. The runtime now keeps static scope refusal before dispatch and
+  rechecks Git/alias evidence inside the runner's fail-closed window. Invalid evidence
+  durably pauses without launching a provider or consuming an attempt budget.
+  The original failing test and expanded scope/evidence selection passed (56/56).
+
+The corrected candidate still requires exact-head hosted CI and pilot reruns.

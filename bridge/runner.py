@@ -20,7 +20,7 @@ from .models import ACTIVE, READ_ONLY_INTENTS, Actor, ReviewDecision, State, lef
     verdict
 from .review import EvidenceError, content_hashes, current_head, diff, protected_after, recheck, \
     run_verification, scope_violations, touches_sensitive, verification_read_denies
-from .security import guard_matches, matches, process_started, redact, redact_obj
+from .security import PathError, guard_matches, matches, process_started, redact, redact_obj
 from .state import LimitExceeded
 
 if TYPE_CHECKING:
@@ -162,6 +162,13 @@ class TaskRunner:
             adapter = b._adapter(agent.adapter)
             sandbox = ((spec.get("sandbox") or b.cfg.sandbox)
                        if agent.writes and spec.get("kind") not in READ_ONLY_INTENTS else "read-only")
+            # Git-derived scope proof belongs in the same durable evidence window
+            # as the baseline: a failed inventory or newly unsafe link must never
+            # launch the provider, and pauses without spending the attempt budget.
+            try:
+                b._validate_current_allowed_paths(spec["allowed_paths"])
+            except PathError as exc:
+                raise EvidenceError(f"prelaunch write scope rejected: {exc}") from exc
             before = b._snapshot([*spec.get("allowed_paths", []), *spec.get("excluded_paths", [])])
             self.store.set_baseline(task_id, n, {k: before[k] for k in ("version", "head", "tree", "files", "index", "ignored", "watch", "strict_ignored")})
             log_path = b._attempt_log(task_id, n)

@@ -156,3 +156,26 @@ def test_symlinked_control_tree_cannot_point_into_product_scope(make_bridge, rep
     else:
         with pytest.raises(ValueError, match="protected control link targets an unprotected or external path"):
             run(bridge.create_task(spec()))
+
+
+def test_new_control_alias_after_task_creation_prevents_launch(make_bridge, repo, fake_codex):
+    bridge = make_bridge()
+    tid = run(bridge.create_task(spec()))["task_id"]
+    control = repo / ".claude" / "skills"
+    control.parent.mkdir()
+    try:
+        control.symlink_to(repo / "src", target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("filesystem cannot create directory symlinks")
+    result = run(bridge.execute_task(tid, wait=True))
+    assert result["state"] == State.PAUSED
+    row = bridge.store.get(tid)
+    assert "protected control link targets an unprotected" in row["failure"]
+    assert row["attempts"] == 0
+    assert bridge.store.attempts(tid)[-1]["outcome"] == "evidence_error"
+    # Resuming without fixing the underlying conflict is refused at the same gate.
+    resumed = run(bridge.resume_task(tid, wait=True))
+    assert resumed["state"] == State.PAUSED
+    assert bridge.store.get(tid)["attempts"] == 0
+    assert bridge.store.attempts(tid)[-1]["outcome"] == "evidence_error"
+    assert not (fake_codex / "log.jsonl").exists()
