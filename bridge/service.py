@@ -77,7 +77,7 @@ def resolve_account(orch: OrchestratorConfig, cfg: BridgeConfig, root: Path,
 
 class Bridge:
     def __init__(self, root: str | Path | None = None, cfg: BridgeConfig | None = None,
-                 orch: OrchestratorConfig | None = None, *, create: bool = True):
+                 orch: OrchestratorConfig | None = None, *, create: bool = True, initialize_project: bool = True):
         if os.environ.get(AGENT_ENV):
             # Every agent the bridge starts carries this variable, so do its children. An agent
             # that imports the bridge (e.g. to call human_approve) is refused here as the CLI and
@@ -96,7 +96,7 @@ class Bridge:
         # Legacy mode: agents are named after the `.ai/config.json` accounts and every task is
         # pinned to an account at creation, exactly as before roles existed.
         self.legacy = self.orch.source.startswith("legacy")
-        if create:
+        if create and initialize_project:
             ensure_ai_dir(self.root)
         location = storage.locate(self.root, create=create)
         self.state_dir = state_dir(self.root) if create else location.dir
@@ -839,6 +839,10 @@ class Bridge:
                 self._unroute(task_id, e)
             raise
 
+    async def resume_prompt_verification(self, task_id: str, mode: str, *, wait: bool = False) -> dict:
+        platforms.require_execution_host()
+        return await self.runner.resume_prompt_verification(task_id, mode, wait=wait)
+
     async def resume_task(self, task_id: str, feedback: str = "", wait: bool = False,
                           actor: Actor = Actor.CLIENT, *, fresh_session: bool = False) -> dict[str, Any]:
         platforms.require_execution_host()
@@ -989,7 +993,7 @@ class Bridge:
         out = self._summary(row)
         if row["state"] == State.APPROVED:
             out["next"] = (f"Human approval required. A person approves it in the dashboard "
-                           f"(run `aok` in {shlex.quote(str(self.root))}, select the task, "
+                           f"(run `aok tui` in {shlex.quote(str(self.root))}, select the task, "
                            f"press a) or runs, in an interactive "
                            f"terminal: BRIDGE_PROJECT_ROOT={shlex.quote(str(self.root))} "
                            f"uv run --project {shlex.quote(str(Path(__file__).resolve().parents[1]))} "

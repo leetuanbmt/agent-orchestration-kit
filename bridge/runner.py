@@ -288,8 +288,6 @@ class TaskRunner:
                                       failure=business_error, needs_human=1)
             return
 
-        # Verification-only ignored changes must gate when nobody reviews the evidence.
-        enforce = "review" not in b.orch.workflow.stages
         if res.outcome != "ok":
             # An attempt that ends early is never verified, and whatever it changed becomes the
             # next attempt's baseline: changes out of scope must stop the task now.
@@ -328,9 +326,17 @@ class TaskRunner:
                                       failure=failure)
             return
 
+        await self._verify_completed(task_id, n, used, row, before, changes, record, cancelled)
+
+    async def _verify_completed(self, task_id: str, n: int, used: int, row: dict,
+                                before: dict, changes: dict, record: dict, cancelled) -> None:
+        """Shared verification pipeline for a completed executor step."""
+        b = self.bridge
+        spec, max_att = row["spec"], b._max_attempts(row)
+        enforce = "review" not in b.orch.workflow.stages
         self.store.transition(task_id, State.VERIFYING, Actor.BRIDGE, {"attempt": n})
         violations = self._scope(task_id, n, spec, changes)
-        agent_status = (res.final or {}).get("status", "unknown")
+        agent_status = (record.get("final") or {}).get("status", "unknown")
         if spec.get("external_effect"):
             # A supposedly local acceptance command can itself cause the operation again.
             # Never automatically execute checks/review/rework for a declared effect task.
@@ -427,6 +433,110 @@ class TaskRunner:
             return  # cancelled while verifying
         self.store.transition(task_id, dst, Actor.BRIDGE, record["verification"],
                               failure=failure, needs_human=int(needs_human))
+
+    async def resume_prompt_verification(self, task_id: str, mode: str, *, wait: bool = False) -> dict:
+        """Continue an interrupted check of the exact completed literal edit, never its provider.
+
+        A completed durable attempt and unchanged whole-manifest proof are mandatory. An
+        abrupt crash before that receipt is written has no proof and cannot use this path.
+        """
+        from .prompt_session import PromptSession
+
+        b = self.bridge
+        session = PromptSession(b, mode)
+        if session.pending is not None or session.mode != mode:
+            raise ValueError("resolve the pending decision and restore the exact run mode before resuming")
+        row = self.store.get(task_id)
+        if row["state"] != State.PAUSED or row["runner_pid"] or row["codex_pid"] or task_id in b._runs:
+            raise ValueError("verification resume requires a parked, quiescent task")
+        b._assert_current_config()
+        b._refuse_tampered_git()
+        session._require_verifier()
+        binding = session._binding(task_id)
+        spec = row["spec"]
+        path = binding["path"]
+        if (spec.get("kind") != "routine" or spec.get("risk_level") != "low"
+                or spec.get("business") or spec.get("external_effect")
+                or spec.get("allowed_paths") != [path] or not spec.get("verification_commands")
+                or "test" not in b.orch.workflow.stages
+                or "review" not in b.orch.workflow.stages):
+            raise ValueError("verification resume is limited to confirmed low-risk literal edits with review")
+        b._require_write_worktree(spec.get("kind"), spec["verification_commands"])
+        b._validate_current_allowed_paths(spec["allowed_paths"])
+        # No arbitrary verification command may acquire new execution authority from a resume.
+        import shlex
+        expected = binding["expected"]
+        code = ("import hashlib,pathlib; "
+                f"assert hashlib.sha256(pathlib.Path({path!r}).read_bytes()).hexdigest() == {expected!r}")
+        if spec["verification_commands"] != [shlex.join(["python3", "-c", code])]:
+            raise ValueError("verification command is not the exact literal-edit digest check")
+        atts = self.store.attempts(task_id)
+        if not atts:
+            raise ValueError("no completed provider receipt")
+        att = atts[-1]
+        saved = att.get("changes") or {}
+        verification = att.get("verification") or {}
+        before = att.get("baseline")
+        n = att["n"]
+        if (not att["ended_at"] or att.get("outcome") != "ok" or not isinstance(att.get("final"), dict)
+                or att["final"].get("status") != "completed" or not before or before.get("version") != 2
+                or verification.get("interrupted") is not True or verification.get("passed")
+                or verification.get("scope_violations") != []
+                or verification.get("contract_sha256") != binding["spec_hash"]
+                or not saved.get("verified_manifest") or saved.get("files") != [path]
+                or saved.get("verified_head") != binding["head"]):
+            raise ValueError("no complete, clean interrupted-verification receipt; do not replay")
+
+        def current_changes() -> dict:
+            b._assert_current_config()
+            session._binding(task_id)
+            session._require_verifier()
+            if hashlib.sha256(session._file(path)).hexdigest() != expected:
+                raise ValueError("expected literal edit is not present; no verification replay")
+            actual = diff(b.root, before, b.cfg.protected_paths)
+            if (actual.get("manifest") != saved["verified_manifest"]
+                    or actual.get("files") != [path] or actual.get("head_changed")
+                    or actual.get("index_changed") or self._scope(task_id, n, spec, actual)):
+                raise ValueError("project inputs changed since the parked receipt")
+            return actual
+
+        current_changes()
+        # The interrupted executor attempt was refunded on park; re-claim that budget without
+        # creating a second provider attempt or account reservation.
+        used = row["attempts"] + 1
+        if used > b._max_attempts(row):
+            raise ValueError("attempt budget exhausted")
+        claimed = self.store.transition(task_id, State.RUNNING, Actor.CLIENT,
+                                        {"attempt": n, "verification_only": True}, {State.PAUSED},
+                                        attempts=used, runner_pid=os.getpid(),
+                                        runner_started=self.store._started, failure=None)
+
+        async def run():
+            try:
+                # Recheck after the durable claim, before actually starting a check process.
+                actual = current_changes()
+                record = {k: att[k] for k in ("exit_code", "outcome", "session_id", "final", "usage", "stderr_tail")}
+                record["changes"] = actual
+                await self._verify_completed(task_id, n, used, claimed, before, actual, record,
+                                             lambda: b._stopping or self.store.get(task_id)["state"] == State.CANCELLED)
+                # Leave the normal REVIEW gate intact; no new provider calls are made here.
+            except Exception as exc:
+                # The old interrupted receipt remains intact. A failed new check does
+                # not establish that the executor failed or consume another provider attempt.
+                message = redact(str(exc), 500)
+                self.store.log(task_id, Actor.BRIDGE, "verification_resume_error", {"error": message})
+                if self.store.get(task_id)["state"] in ACTIVE:
+                    self.store.transition(task_id, State.PAUSED, Actor.BRIDGE, {"error": message},
+                                          failure=f"EVIDENCE_ERROR: {message}", attempts=used - 1)
+            finally:
+                self.store.update(task_id, runner_pid=None, runner_started=None)
+                b._runs.pop(task_id, None)
+
+        if wait:
+            await run()
+        else:
+            b._runs[task_id] = asyncio.create_task(run())
+        return b._summary(self.store.get(task_id))
 
     def _scope(self, task_id: str, n: int, spec: dict[str, Any], changes: dict[str, Any], *,
                files: list[str] | None = None, enforce_ignored: bool = False,

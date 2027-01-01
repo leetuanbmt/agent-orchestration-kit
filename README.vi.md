@@ -101,7 +101,7 @@ Mở shell mới sau khi cập nhật PATH. Windows native chỉ quan sát; đ�
 
 ## Bắt đầu nhanh
 
-Với dự án Git mới, chạy `aok` để mở wizard TUI: inspect read-only, xem hướng dẫn, chọn login có sẵn hoặc cấu hình account riêng, review và Apply. Cancel không ghi file; đăng nhập provider vẫn là thao tác chính thức riêng. [Evidence TUI thực tế](docs/artifacts/onboarding-unified-settings/README.md). Cách chạy CLI dưới đây chọn Codex-only, không cần cài Claude hay provider khác.
+Chạy `aok` để mở terminal prompt-first. Với dự án Git mới, nhập mục tiêu hoặc `/config` để mở setup, chọn account, review và Apply; bản nháp được giữ khi quay lại. Dùng `aok tui` nếu cần dashboard task riêng. Cancel không ghi file; đăng nhập provider vẫn là thao tác chính thức riêng. [Evidence TUI thực tế](docs/artifacts/onboarding-unified-settings/README.md). Candidate PILOT0 giới hạn hỏi đáp kèm nguồn và sửa literal một file; yêu cầu chưa rõ hoặc thay đổi nghiệp vụ được giữ lại. [Evidence PILOT0](docs/artifacts/pilot0-prompt-first/README.md). Cách chạy CLI dưới đây chọn Codex-only, không cần cài Claude hay provider khác.
 
 ```bash
 cd /path/to/your-git-project

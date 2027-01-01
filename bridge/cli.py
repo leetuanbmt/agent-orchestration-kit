@@ -1,6 +1,6 @@
 """Command-line front for the same bridge service (`aok ...`).
 
-Without a subcommand it opens the TUI for the project in the current directory. `approve` is
+Without a subcommand it opens the prompt-first terminal for the current project. `approve` is
 the human gate: it requires an interactive terminal and a typed confirmation.
 """
 
@@ -1089,7 +1089,7 @@ async def _run(args: argparse.Namespace) -> Any:
               "  1. aok doctor       check platform capabilities\n"
               "  2. aok health       check project configuration and agent CLIs\n"
               "  3. aok integrations list   inspect AI tool adapter exports\n"
-              "  4. aok              terminal dashboard\n"
+              "  4. aok              prompt-first terminal; aok tui for the task dashboard\n"
               "     aok web --open   localhost web workspace\n"
               "     aok desktop      optional native desktop workspace\n"
               "     aok companion    project-scoped read-only HTTPS pairing")
@@ -1355,6 +1355,8 @@ def main(argv: list[str] | None = None) -> None:
                "  aok integrations list   inspect supported host exports\n"
                "\n"
                "docs: https://github.com/leetuanbmt/agent-orchestration-kit#quick-start")
+    p.add_argument("--mode", choices=["auto", "hybrid", "safe"], default="hybrid",
+                   help="execution policy for the prompt-first session")
     sub = p.add_subparsers(dest="cmd", metavar="<command>")
     i = sub.add_parser("init", help="install the kit into a project (default: this directory)")
     i.add_argument("dir", nargs="?", default=".")
@@ -1362,7 +1364,11 @@ def main(argv: list[str] | None = None) -> None:
     u = sub.add_parser("uninstall", help="remove the kit from a project, keeping user edits")
     u.add_argument("dir", nargs="?", default=".")
     u.add_argument("--purge", action="store_true", help="also delete .aok/ (config); task history stays in the bridge state directory")
-    sub.add_parser("tui", help="interactive dashboard (the default without a subcommand)")
+    sub.add_parser("tui", help="explicit task dashboard (bare aok opens the prompt)")
+    prompt = sub.add_parser("prompt", help="headless read-only prompt or bounded proposal; returns NEEDS_INPUT without writing")
+    prompt.add_argument("text", help="one natural-language question or exact scoped literal change")
+    answer = sub.add_parser("answer", help="HUMAN ONLY: respond to a pending prompt decision in a trusted terminal")
+    answer.add_argument("question_id")
     web = sub.add_parser("web", help="localhost progress dashboard")
     web.add_argument("--port", type=int, default=8765,
                      help="port on 127.0.0.1; 0 picks a free one (default 8765)")
@@ -1662,6 +1668,8 @@ def main(argv: list[str] | None = None) -> None:
         sub.choices[name].add_argument("--json", action="store_true",
                                        help="print the data as JSON")
     args = p.parse_args(argv)
+    if args.mode != "hybrid" and args.cmd not in (None, "prompt", "answer"):
+        p.error("--mode applies only to the prompt-first interface")
     if os.environ.get(AGENT_ENV):
         print("refused: the bridge cannot run inside an agent it started", file=sys.stderr)
         raise SystemExit(2)
@@ -1687,12 +1695,61 @@ def main(argv: list[str] | None = None) -> None:
 
         desktop.run_desktop(port=args.port, read_only=args.read_only, engine=args.engine)
         return
+    if args.cmd in ("prompt", "answer"):
+        from dataclasses import asdict
+        from .prompt_ui import inspect_workspace
+        from .prompt_session import PromptSession, PromptResult
+        from .security import redact_obj
+        if args.cmd == "answer" and not (sys.stdin.isatty() and sys.stdout.isatty()):
+            print("refused: answer requires an interactive human terminal", file=sys.stderr)
+            raise SystemExit(2)
+        workspace = inspect_workspace()
+        if workspace.status.startswith(("SETUP_NEEDED", "MIGRATION_REQUIRED", "NOT_GIT")):
+            print(dumps(asdict(PromptResult("BLOCKED", "Set up canonical project settings using bare aok first."))))
+            return
+
+        async def conversation():
+            bridge = Bridge(workspace.root, initialize_project=False)
+            session = PromptSession(bridge, args.mode)
+            try:
+                if args.cmd == "prompt":
+                    result = await session.submit(args.text, headless=True)
+                else:
+                    q = session.pending
+                    if q is None or q.id != args.question_id:
+                        result = PromptResult("BLOCKED", "Missing, expired or foreign pending question.")
+                    else:
+                        from .render import safe_display_data
+                        print(dumps(safe_display_data(redact_obj(asdict(q)))))
+                        typed = input(f"Type question ID {q.id} to respond: ").strip()
+                        if typed != q.id:
+                            return PromptResult("BLOCKED", "Question identity not confirmed.")
+                        choice = input("Choice ID, free text, defer or cancel: ").strip()
+                        result = await session.answer(q.id, choice)
+                        if result.task_id and result.task_id in bridge._runs:
+                            await bridge._runs[result.task_id]
+                            state = await bridge.task_status(result.task_id)
+                            result = PromptResult(state["state"], "Task reached recorded state; inspect evidence.",
+                                                  task_id=result.task_id)
+                return result
+            finally:
+                await session.shutdown()
+        try:
+            print(dumps(redact_obj(asdict(asyncio.run(conversation())))))
+        except (ValueError, RuntimeError, OSError) as exc:
+            from .security import redact
+            print(dumps(asdict(PromptResult("BLOCKED", redact(str(exc), 1000)))))
+        return
     if args.cmd in (None, "tui"):
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             p.print_help()
             raise SystemExit(0 if args.cmd is None else 2)
-        from .tui import run_tui
-        run_tui()
+        if args.cmd is None:
+            from .prompt_ui import run_prompt
+            run_prompt(args.mode)
+        else:
+            from .tui import run_tui
+            run_tui()
         return
     try:
         out = asyncio.run(_run(args))

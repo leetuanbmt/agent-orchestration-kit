@@ -101,7 +101,7 @@ Open a new shell after updating PATH. On native Windows use observer mode; for e
 
 ## Quick start
 
-For a fresh Git project, run bare `aok` to open guided setup: inspect read-only, view the guide, choose an existing sign-in, a machine registry login or an isolated project account, review and Apply. Cancel does not write; provider authentication remains an explicit official action. [Actual terminal setup evidence](docs/artifacts/onboarding-unified-settings/README.md). The CLI alternative below selects the Codex-only example; no Claude or other provider installation is required.
+Run bare `aok` for the prompt-first terminal. In a fresh Git project, type your goal or use `/config` to enter guided setup, choose the account, review and Apply; the prompt draft is retained on return. Use `aok tui` for the explicit task dashboard. Cancel does not write; provider authentication remains an explicit official action. [Actual terminal setup evidence](docs/artifacts/onboarding-unified-settings/README.md). The bounded PILOT0 prompt-first candidate accepts source-backed questions and explicit literal, one-file corrections; ambiguous or material work is held rather than auto-authorized. Qualification status: [PILOT0 evidence](docs/artifacts/pilot0-prompt-first/README.md). The CLI alternative below selects the Codex-only example; no Claude or other provider installation is required.
 
 ```bash
 cd /path/to/your-git-project

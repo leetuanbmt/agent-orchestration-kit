@@ -76,6 +76,15 @@ CREATE TABLE IF NOT EXISTS events (
     to_state TEXT,
     detail TEXT
 );
+CREATE TABLE IF NOT EXISTS prompt_questions (
+    id TEXT PRIMARY KEY,
+    state TEXT NOT NULL CHECK(state IN ('PENDING','ANSWERED','CANCELLED','INVALIDATED','EXPIRED')),
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL,
+    mode TEXT NOT NULL,
+    payload TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_prompt_pending ON prompt_questions(state) WHERE state='PENDING';
 CREATE INDEX IF NOT EXISTS idx_tasks_state ON tasks(state);
 CREATE INDEX IF NOT EXISTS idx_events_task ON events(task_id);
 """

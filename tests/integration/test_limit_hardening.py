@@ -342,8 +342,9 @@ def test_config_check_warnings(tmp_path, monkeypatch):
     assert set(out) == {"ok", "source", "runtime_source", "settings_status",
                         "migration_required", "execution_profile_unconfigured", "stages",
                         "accounts", "agents", "roles", "warnings", "deprecated", "review_policy"}
-    assert out["settings_status"] == "MISSING"
-    assert out["migration_required"] is False
+    # Unified settings treats legacy .aok/orchestrator.yaml as migration input.
+    assert out["settings_status"] == "MIGRATION_REQUIRED"
+    assert out["migration_required"] is True
     assert out["execution_profile_unconfigured"] is False
     assert out["review_policy"] == "always"
     out = check("{enabled: false, budget_usd: {day: 1.0}}", "{five_hour_pct: 80}")

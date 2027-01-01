@@ -122,7 +122,11 @@ def read_only():
 
 def finish(status, files):
     keys = schema_keys()
-    if "decision" in keys:
+    if "answer" in keys and "sources" in keys:
+        source = Path("src/app.py").read_text()
+        final = {"answer": f"The fixture source contains {source.strip()}.",
+                 "sources": [{"path": "src/app.py", "quote": source.strip()}]}
+    elif "decision" in keys:
         decision, _, notes = os.environ.get("FAKE_CODEX_DECISION", "approve:looks good") \
             .partition(":")
         final = {"decision": decision, "notes": notes}

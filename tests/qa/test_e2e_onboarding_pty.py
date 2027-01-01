@@ -1,10 +1,13 @@
 """Real CLI onboarding via a POSIX terminal; account authentication is deliberately not exercised."""
 from __future__ import annotations
 
+import errno
 import gzip
 import json
 import re
 import os
+import select
+import signal
 import subprocess
 import sys
 import time
@@ -44,34 +47,75 @@ def files(root):
 
 
 class Terminal:
-    def __init__(self, root, env):
+    def __init__(self, root, env, command=None, inline=False):
         import fcntl
         import pty
         import struct
         import termios
-        self.master, self.slave = pty.openpty()
-        fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+        self.master, slave = pty.openpty()
+        self._eof = False
+        self._inline = inline
+        self._cursor_queries = 0
         self.transcript = bytearray()
         self.observations = []
-        self.proc = subprocess.Popen([str(Path(sys.executable).parent / "aok")], cwd=root, env=env,
-                                     stdin=self.slave, stdout=self.slave, stderr=self.slave,
-                                     start_new_session=True)
+        try:
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+            self.proc = subprocess.Popen(command or [str(Path(sys.executable).parent / "aok"), "tui"],
+                                         cwd=root, env=env, stdin=slave, stdout=slave,
+                                         stderr=slave, start_new_session=True)
+        except BaseException:
+            os.close(self.master)
+            raise
+        finally:
+            # The reader can observe EOF after the last child closes the slave.
+            os.close(slave)
+
+    def _read(self, timeout):
+        if self._eof:
+            time.sleep(timeout)
+            return b""
+        if not select.select([self.master], [], [], timeout)[0]:
+            return b""
+        try:
+            chunk = os.read(self.master, 65536)
+        except OSError as exc:
+            if exc.errno != errno.EIO:  # Linux PTY EOF; macOS returns empty bytes.
+                raise
+            chunk = b""
+        self._eof = not chunk
+        self.transcript.extend(chunk)
+        if self._inline and not self._eof:
+            # A PTY is not a real terminal emulator. Respond to inline driver's
+            # cursor-position query at the synthetic origin; label fixture only.
+            count = self.transcript.count(b"\x1b[6n")
+            while self._cursor_queries < count:
+                os.write(self.master, b"\x1b[1;1R")
+                self._cursor_queries += 1
+        return chunk
 
     def wait(self, *labels, timeout=15):
-        import select
         received = bytearray()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if select.select([self.master], [], [], .1)[0]:
-                chunk = os.read(self.master, 65536)
-                self.transcript.extend(chunk)
-                received.extend(chunk)
-                if all(label.encode() in received for label in labels):
-                    self.observations.append({"observed": labels})
-                    return
-            elif self.proc.poll() is not None:
+            received.extend(self._read(min(.1, max(0, deadline - time.monotonic()))))
+            if all(label.encode() in received for label in labels):
+                self.observations.append({"observed": labels})
+                return
+            if self._eof:
                 break
         pytest.fail(f"Missing labels {labels}: {bytes(received[-5000:])!r}")
+
+    def wait_exit(self, timeout=10):
+        """Drain concurrently with waiting, so terminal output cannot block child exit."""
+        deadline = time.monotonic() + timeout
+        while True:
+            code = self.proc.poll()
+            if code is not None and self._eof:
+                return code
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(self.proc.args, timeout)
+            self._read(min(.05, remaining))
 
     def key(self, data):
         self.observations.append({"keys": data})
@@ -79,11 +123,9 @@ class Terminal:
 
     def settle(self, duration=.65):
         """Wait for the terminal to process input and drain output before moving focus."""
-        import select
         end = time.monotonic() + duration
         while time.monotonic() < end:
-            if select.select([self.master], [], [], .05)[0]:
-                self.transcript.extend(os.read(self.master, 65536))
+            self._read(min(.05, max(0, end - time.monotonic())))
 
     def click_label(self, label):
         """Click the cell in which the terminal actually rendered a menu label."""
@@ -105,20 +147,31 @@ class Terminal:
         pytest.fail(f"No rendered cursor position for {label!r}")
 
     def close(self):
-        import select
-        deadline = time.monotonic() + 6
-        while self.proc.poll() is None and time.monotonic() < deadline:
-            if select.select([self.master], [], [], .1)[0]:
-                self.transcript.extend(os.read(self.master, 65536))
-        if self.proc.poll() is None:
-            self.proc.terminate()
+        try:
+            self.wait_exit(timeout=1)
+        except subprocess.TimeoutExpired:
+            # Our own start_new_session group, including descendants retaining the PTY.
+            for sig, timeout in ((signal.SIGTERM, 1), (signal.SIGKILL, 2)):
+                try:
+                    os.killpg(self.proc.pid, sig)
+                except ProcessLookupError:
+                    pass
+                try:
+                    self.wait_exit(timeout=timeout)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            else:
+                raise RuntimeError("PTY process group did not exit after SIGKILL")
+        finally:
+            # A child can close its terminal descriptors and still be in our session.
+            # Kill any remaining member of the isolated process group before teardown.
             try:
-                self.proc.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
-                self.proc.wait()
-        os.close(self.master)
-        os.close(self.slave)
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            finally:
+                os.close(self.master)
         if evidence := os.environ.get("AOK_ONBOARDING_PTY_EVIDENCE"):
             target = Path(evidence)
             target.mkdir(parents=True, exist_ok=True)
@@ -127,7 +180,7 @@ class Terminal:
             with gzip.open(target / f"{name}.ansi.gz", "wb") as output:
                 output.write(self.transcript)
             (target / f"{name}.json").write_text(json.dumps({
-                "command": "aok (bare executable)", "terminal": "80x24 POSIX PTY",
+                "command": self.proc.args, "terminal": "80x24 POSIX PTY",
                 "fixture": True, "exit_code": self.proc.returncode,
                 "events": self.observations,
             }, indent=2) + "\n")
@@ -137,6 +190,45 @@ class Terminal:
 
     def __exit__(self, *_):
         self.close()
+
+
+def test_terminal_wait_exit_drains_backpressure_and_preserves_exit(tmp_path):
+    # Deliberately exceed typical PTY buffers and preserve every byte, including tail.
+    payload = b"X" * (1024 * 1024) + b"END"
+    code = "import os; os.write(1, b'X' * (1024 * 1024) + b'END'); raise SystemExit(7)"
+    with Terminal(tmp_path, {}, [sys.executable, "-c", code]) as terminal:
+        assert terminal.wait_exit(timeout=5) == 7
+        assert terminal.transcript == payload
+
+
+def test_terminal_wait_exit_timeout_and_group_cleanup(tmp_path):
+    # Leader and descendant both hold the PTY; cleanup must signal both.
+    marker = tmp_path / "descendant-stopped"
+    code = """
+import os, signal, sys, time
+pid = os.fork()
+if pid == 0:
+    def stop(*_):
+        with open(sys.argv[1], "w") as f:
+            f.write("SIGTERM")
+        os._exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    os.write(1, b"CHILD_READY")
+    while True:
+        time.sleep(1)
+else:
+    while True:
+        time.sleep(1)
+"""
+    start = time.monotonic()
+    with Terminal(tmp_path, {}, [sys.executable, "-c", code, str(marker)]) as terminal:
+        terminal.wait("CHILD_READY")
+        with pytest.raises(subprocess.TimeoutExpired):
+            terminal.wait_exit(timeout=.2)
+        assert terminal.proc.poll() is None
+    assert terminal.proc.poll() is not None
+    assert marker.read_text() == "SIGTERM"
+    assert time.monotonic() - start < 10
 
 
 def test_fresh_setup_inspect_cancel_restart_and_non_tty(fresh):
@@ -149,12 +241,12 @@ def test_fresh_setup_inspect_cancel_restart_and_non_tty(fresh):
         terminal.key("\x1b")
         terminal.wait("Initialize", "Inspect only")
         terminal.key("\x1b")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
     assert files(root) == before and not (home / ".agent-bridge").exists()
     with Terminal(root, env) as terminal:
         terminal.wait("Initialize", "Inspect only")
         terminal.key("\x1b")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
     result = subprocess.run([sys.executable, "-m", "bridge.cli", "tui"], cwd=root, env=env,
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
     assert result.returncode != 0 and "aok init" in (result.stdout + result.stderr)
@@ -243,12 +335,12 @@ def test_real_setup_modes(fresh, mode):
         assert not (root / ".aok/orchestrator.yaml").exists()
         terminal.wait("Tasks", "Quit", timeout=20)
         terminal.key("q")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
     # Subsequent launch is the dashboard, not a setup wizard.
     with Terminal(root, env) as terminal:
         terminal.wait("Tasks", "Quit")
         terminal.key("q")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
 
 
 def test_migration_preview_cancel_apply_and_reopen(fresh):
@@ -268,7 +360,7 @@ def test_migration_preview_cancel_apply_and_reopen(fresh):
         terminal.wait("Apply migration", "private backup")
         assert files(root) == before
         terminal.key("\t\r")  # Back -> Cancel, not Apply.
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
     assert files(root) == before and not (home / ".agent-bridge").exists()
     with Terminal(root, env) as terminal:
         terminal.wait("Review migration", "Inspect only")
@@ -277,7 +369,7 @@ def test_migration_preview_cancel_apply_and_reopen(fresh):
         terminal.key("\x1b[Z\r")
         terminal.wait("Tasks", "Quit", timeout=20)
         terminal.key("q")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
     assert yaml.safe_load((config / "settings.yaml").read_text())["version"] == 2
     assert not (config / "orchestrator.yaml").exists()
     assert not (config / "accounts.yaml").exists()
@@ -289,7 +381,7 @@ def test_migration_preview_cancel_apply_and_reopen(fresh):
     with Terminal(root, env) as terminal:
         terminal.wait("Tasks", "Quit")
         terminal.key("q")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
 
 
 def test_preview_refuses_concurrent_configuration(fresh):
@@ -311,7 +403,7 @@ def test_preview_refuses_concurrent_configuration(fresh):
         terminal.wait("Configuration changed during review")
         assert files(root) == before and not (home / ".agent-bridge").exists()
         terminal.key("\t\t\r")  # Apply -> Back -> Cancel
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
 
 
 def test_configure_existing_unbound_profile(fresh):
@@ -333,7 +425,7 @@ def test_configure_existing_unbound_profile(fresh):
         terminal.key("\x1b[Z\r")
         terminal.wait("Tasks", "Quit", timeout=20)
         terminal.key("q")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
     data = yaml.safe_load(path.read_text())
     assert data["runtime"] == {"max_attempts": 1}
     assert data["orchestration"]["accounts"] == {"openai-login": {"provider": "openai"}}
@@ -352,7 +444,7 @@ def test_mouse_inspection_is_read_only(fresh):
         terminal.key("\x1b")
         terminal.wait("Initialize", "Inspect only")
         terminal.click_label("Cancel")
-        assert terminal.proc.wait(timeout=8) == 0
+        assert terminal.wait_exit(timeout=8) == 0
     assert files(root) == before
     assert files(home) == before_home
 
@@ -377,4 +469,22 @@ def test_preview_refuses_concurrent_registry(fresh):
         terminal.wait("Registered accounts changed")
         assert files(root) == before and path.read_bytes() == registry_before
         terminal.key("\t\t\r")
-        assert terminal.proc.wait(timeout=10) == 0
+        assert terminal.wait_exit(timeout=10) == 0
+
+
+def test_bare_prompt_setup_cancel_preserves_draft(fresh):
+    root, home, env = fresh
+    before = files(root)
+    with Terminal(root, env, command=[str(Path(sys.executable).parent / "aok")], inline=True) as terminal:
+        terminal.wait("AOK", "SETUP_NEEDED")
+        terminal.key("Explain this project")
+        terminal.settle()
+        terminal.key("\r")
+        terminal.wait("Initialize", "Inspect only")
+        terminal.key("\x1b")
+        terminal.wait("Setup cancelled. Your draft is retained.", "Explain this project")
+        terminal.settle()
+        terminal.key("\x03")
+        assert terminal.wait_exit(timeout=10) == 0
+    assert files(root) == before
+    assert not (home / ".agent-bridge").exists()
