@@ -908,6 +908,12 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
           [f"Implement task {task_id} exactly as specified. A reviewer will inspect your diff, and the",
            "bridge re-runs the verification commands itself, so report results honestly."]),
     ]) + ["", f"## Objective\n{spec['objective']}"]
+    if spec.get("kind") == "bug_investigation":
+        lines.append("\nTrace the actual user trigger -> call/state/data flow -> observable effect. "
+                     "Cite source file/symbol or line and reproduction evidence. Distinguish the "
+                     "symptom, supported root cause, rejected hypotheses with controls, and unknowns. "
+                     "Do not repeat a rejected hypothesis without new evidence. Recommend a separate "
+                     "minimal fix and independent failing regression check; do not implement the fix.")
     if spec.get("context"):
         lines.append(f"\n## Context\n{spec['context']}")
     if spec.get("scope"):
@@ -952,18 +958,30 @@ def build_prompt(task_id: str, spec: dict[str, Any], protected: list[str]) -> st
     return "\n".join(lines)
 
 
-def build_rework_prompt(task_id: str, feedback: str, last_verification: Any) -> str:
+def recovery_evidence(last_verification: dict | None, failure: str = "") -> str:
+    """Carry authoritative outcomes, not a sliced JSON prefix or private transcript."""
+    packet = review_gate_packet(last_verification or {})
+    if not last_verification:
+        packet["record"] = "No verification recorded"
+    if failure:
+        packet["previous_failure"] = redact(failure, 1000)
+    return "\n## Last bridge verification\n" + json.dumps(packet, default=str, ensure_ascii=False)
+
+
+def build_rework_prompt(task_id: str, feedback: str, last_verification: Any, failure: str = "") -> str:
     return "\n".join([
         f"REWORK for task {task_id}. Same objective, scope and rules as before.",
         "", "## Reviewer feedback", feedback.strip() or "(none)",
-        "", "## Last bridge verification", json.dumps(last_verification, default=str)[:6000],
-        "", "Fix only what is needed. Final message: JSON matching the output schema.",
+        recovery_evidence(last_verification, failure),
+        "Do not repeat a rejected approach without new evidence. Fix only what is needed. "
+        "Final message: JSON matching the output schema.",
     ])
 
 
 def review_gate_packet(verification: dict[str, Any]) -> dict[str, Any]:
     """Keep every check identity/outcome, limiting only diagnostic output, not criteria."""
-    result = {k: verification.get(k) for k in ("status", "passed", "scope_violations", "agent_status", "skipped")}
+    result = {k: verification.get(k) for k in ("status", "passed", "scope_violations", "agent_status", "skipped",
+                                                   "interrupted", "changed_by_verification")}
     result["checks"] = [{**{k: check.get(k) for k in ("command", "passed", "exit_code", "error")},
                          "output_tail": str(check.get("output_tail", ""))[-800:]}
                         for check in verification.get("checks", [])]
@@ -999,7 +1017,8 @@ def build_review_prompt(task_id: str, spec: dict[str, Any], attempt: dict[str, A
 
 
 def build_plan_prompt(objective: str, context: str, protected: list[str], approved_sources: dict | None = None,
-                      external_effect: dict | None = None, kind: TaskKind | None = None) -> str:
+                      external_effect: dict | None = None, kind: TaskKind | None = None,
+                      *, sources_selected: bool = False) -> str:
     return "\n".join([
         "You are the PLANNER agent. Read-only: inspect the repository, never modify files.",
         "Split the objective into the smallest set of reviewable tasks for an executor agent. Do not design or implement unresolved business work.",
@@ -1013,13 +1032,18 @@ def build_plan_prompt(objective: str, context: str, protected: list[str], approv
         "risk_level high for auth, secrets, money, data migrations, deployment or publishing. Never invent a business decision; hold unresolved inputs.",
         "Never plan changes to protected paths: " + ", ".join(protected),
         "Classify kind honestly. Business-impact work requires the typed business contract, including actors, invariants, transitions, effects, exceptions, source digests and criterion-to-command IDs. Before design or implementation, require separate owner-pinned challenge and reviewed assessment artifacts covering the exact task subject. Do not create or amend those artifacts or infer approval; if missing or invalid, stop planning the dependent changes. Read-only assessment can investigate unresolved business inputs without designing or editing.",
-        "Review, incident and release readiness are read-only assessments; use separate testing/build/fix tasks. Never deploy.",
+        "Bug investigation, review, incident and release readiness are read-only assessments; use separate testing/build/fix tasks. Never deploy.",
         "Set external_effect=null for internal tasks. If execution could produce an external effect, "
         "hold the risk unless the caller supplied a stable operation_key and description; never invent approval, "
         "external operations, or keys. This declaration grants no network or execution permission.",
         *([("Exactly one task must carry this exact caller-supplied external_effect declaration: "
             + json.dumps(external_effect, ensure_ascii=False))] if external_effect else []),
-        *(["Owner-approved local decision sources (verify exact content):", json.dumps(approved_sources, ensure_ascii=False)] if approved_sources else ["No owner-approved local decision sources are configured; do not invent them."]),
+        *(["Caller explicitly selected only the listed owner-approved sources. If another decision "
+           "or proof file is required, stop and request a wider selection; do not substitute other sources."]
+          if sources_selected else []),
+        *(["Owner-approved local decision sources (verify exact content):", json.dumps(approved_sources, ensure_ascii=False)]
+          if approved_sources else ["No owner-approved sources were selected; do not invent them."
+                                    if sources_selected else "No owner-approved local decision sources are configured; do not invent them."]),
         "", f"## Objective\n{objective}",
         *([f"\n## Context\n{context}"] if context else []),
         "", "Final message: JSON matching the provided schema.",

@@ -170,3 +170,4 @@ artifacts:
     frontend_common: docs/common/frontend
     backend_common: docs/common/backend
     verification_map: docs/verification
+    project_knowledge: docs/knowledge

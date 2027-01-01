@@ -18,7 +18,7 @@ AOK is a local engineering execution and evidence layer, not an organization-wid
 
 1. **Discover (FDE/BA):** inspect the project and owner-approved business decisions. Record actors, invariants, transitions, acceptance criteria and unresolved questions. Resolve business authority and pass the [Business Understanding Gate](harness/business-understanding.md) before design/implementation; never invent approval. Select the minimum role artifacts from the installed engineering artifact index.
 2. **Assign (Lead):** create a scoped task with its intent and risk. Optionally assign a local human responsibility label with an auditable reason; this does not change the executor agent or account.
-3. **Implement (DEV):** reuse provider routing, worktree/account locks and scope. Preserve unrelated code. For review, incident diagnosis or release-readiness assessment use read-only assessment; run build/test outputs and fixes as separate scoped tasks.
+3. **Implement (DEV):** reuse provider routing, worktree/account locks and scope. Preserve unrelated code. For bug investigation, review, incident diagnosis or release-readiness assessment use read-only assessment; run build/test outputs and fixes as separate scoped tasks.
 4. **Verify (QA):** run deterministic checks tied to acceptance criteria, including negative, permission, recovery and planted-defect cases where warranted. A successful command is not proof of arbitrary business semantics.
 5. **Review (Lead/FDE):** inspect task results and independent branch evidence. For existing member code choose exact base/head, including the preceding branch in a stacked PR, instead of assuming main. Record findings and send rework to its accountable member.
 6. **Ready (DevOps):** prepare local build, package, recovery and release evidence with the release_readiness task kind. Actual deployment/merge and sensitive approval remain human-controlled.
@@ -29,7 +29,7 @@ AOK is a local engineering execution and evidence layer, not an organization-wid
 |---|---|---|
 | Solo engineering | CLI/MCP/SDK, local Web/TUI, task contracts, execution and review gates | Existing; this increment adds intent/risk and local handoff |
 | FDE/BA | Owner-pinned sources, separate challenge and assessment artifacts, pre-design digest gate, criterion-to-command coverage | Deterministic evidence gate; real customer and model understanding validation is external |
-| DEV | Greenfield, brownfield, feature, change request, bug, refactor, migration, UI/docs | Existing typed kinds; behavior changes need legitimate source evidence; technical bugs may use reproduction evidence |
+| DEV | Greenfield, brownfield, feature, change request, bug, refactor, migration, UI/docs | Existing typed kinds; behavior changes need legitimate source evidence; technical bugs may use reproduction evidence; use `bug_investigation` for a read-only causal trace before a separate `bug` fix |
 | Lead independent branch review | Explicit immutable base/head, complete changed-file inventory, exact digest, redacted patch, deterministic whitespace and protected/binary findings | Implemented local CLI; semantic review still human or independent reviewer, not automatic approval |
 | QA | Independent existing checks, verified snapshot, failure/negative cases and recovery | Fixture regression; real model/project pilot required |
 | DevOps and incidents | High-risk incident and release_readiness read-only assessment | Local diagnosis/evidence, never production access/deploy |
@@ -62,7 +62,7 @@ not an authenticated team identity.
 
 ## Roadmap and release gates
 
-- **Now:** local committed-diff packet, owner-controlled member handoff, conservative risk floor, read-only provider scope for review/incident/release readiness. Preserve existing agent roles and execution workflow; no rewrite.
+- **Now:** local committed-diff packet, owner-controlled member handoff, conservative risk floor, read-only provider scope for bug investigation/review/incident/release readiness. Preserve existing agent roles and execution workflow; no rewrite.
 - **Next:** structured semantic findings and separate read-only reviewer invocation after native provider permission gates; richer UI handoff workflows; actual customer project and repeated multi-model pilots. No always-on agents or team server by default.
 - **Later:** shared team collaboration or remote auth only with explicit identity, authorization, tenant data isolation and operational design; no current claim.
 

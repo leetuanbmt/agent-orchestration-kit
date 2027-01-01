@@ -36,6 +36,10 @@
     {
       "id": "provider-management",
       "title": "Optional provider discovery and onboarding"
+    },
+    {
+      "id": "investigation-context",
+      "title": "Read-only trace, bounded planner and recovery context"
     }
   ]
 }

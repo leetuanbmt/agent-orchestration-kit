@@ -19,7 +19,7 @@ from .registry import find_root
 from .service import Bridge
 
 __all__ = ["list_features", "plan_feature", "recorded_coverage", "resolve_artifact_paths", "inspect_artifact_paths", "ArtifactInspectionResult", "ArtifactType", "ArtifactPathResult", "BridgeClient", "TaskSpec", "ReviewDecision", "BusinessContract", "BusinessEvidencePin", "BusinessUnderstanding", "business_subject_sha256", "ExternalEffect", "State",
-           "TaskSummary", "TaskStatus", "CreatedTask", "TaskResult", "WorkflowStatus"]
+           "TaskSummary", "TaskStatus", "CreatedTask", "TaskResult", "WorkflowStatus", "WorkflowBrief"]
 
 
 class TaskIdentity(TypedDict):
@@ -58,6 +58,18 @@ class TaskResult(TaskIdentity):
     attempts: list[dict[str, Any]]
     reviews: list[dict[str, Any]]
     handoffs: NotRequired[list[dict[str, Any]]]
+
+
+class WorkflowBrief(TypedDict):
+    workflow_id: str
+    state: str
+    planner: str
+    objective: str
+    counts: dict[str, int]
+    tasks: list[dict[str, Any]]
+    omitted: int
+    workflow_reason: str
+    note: str
 
 
 class WorkflowStatus(TypedDict):
@@ -234,12 +246,13 @@ class BridgeClient:
         return cast(TaskSummary, await self._invoke("cancel_task", task_id, reason, mutation=True))
 
     async def plan(self, objective: str, context: str = "", *, external_effect: ExternalEffect | None = None,
-                   kind: TaskKind | None = None) -> WorkflowStatus:
+                   kind: TaskKind | None = None, source_paths: list[str] | None = None) -> WorkflowStatus:
         return cast(WorkflowStatus, await self._invoke("plan", objective, context, external_effect=external_effect,
-                                                        kind=kind, mutation=True))
+                                                        kind=kind, source_paths=source_paths, mutation=True))
 
-    async def workflow_status(self, workflow_id: str, *, wait_s: float = 0) -> WorkflowStatus:
-        return cast(WorkflowStatus, await self._invoke("workflow_status", workflow_id, wait_s))
+    async def workflow_status(self, workflow_id: str, *, wait_s: float = 0,
+                              brief: bool = False) -> WorkflowStatus | WorkflowBrief:
+        return cast(WorkflowStatus | WorkflowBrief, await self._invoke("workflow_status", workflow_id, wait_s, brief=brief))
 
     async def run_workflow(self, workflow_id: str) -> WorkflowStatus:
         return cast(WorkflowStatus, await self._invoke("run_workflow", workflow_id, mutation=True))

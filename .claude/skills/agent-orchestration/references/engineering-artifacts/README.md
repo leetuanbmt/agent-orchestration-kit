@@ -12,7 +12,7 @@ Use only the relevant templates after establishing the task kind, business impac
 | UI/UX | [User flow, wireframe, design specification and parity](ui-ux-design.md) |
 | DEV | [Frontend common](frontend-common.md), [Backend common](backend-common.md), [Module Plan](module-plan.md), [Task Implementation Plan / Process](task-plan.md), [Debugging and Migration](debugging-migration.md) |
 | QC / QA | [Test Plan](test-plan.md), [TestCase](testcase.md), [Defects, E2E evidence and regression](qa-evidence.md) |
-| Engineering Lead | [Assignment, handoff, review, debt, release gate](lead-review.md) |
+| Engineering Lead | [Assignment, handoff, review, debt, release gate](lead-review.md), [reviewed project lessons](project-knowledge.md) |
 | DevOps / SRE | [Deployment, runbook, rollback, incident/postmortem](operations.md) |
 | Security | [Threat model, findings and remediation](security.md) |
 
@@ -21,7 +21,7 @@ Use only the relevant templates after establishing the task kind, business impac
 | Task kind / workflow | Minimum artifacts (combine in one short document if suitable) | Add when warranted |
 |---|---|---|
 | Routine technical fix, docs, small refactor | Task Plan/Process, observable criterion and linked check evidence | Debugging report, TestCase for changed behavior |
-| Bug investigation (read-only) | Reproduction, hypotheses, evidence and recommended next task | Impact analysis, defect report; no product edits |
+| Bug investigation (`bug_investigation`, read-only) | Reproduction, hypotheses, evidence and recommended next task | Impact analysis, defect report; no product edits |
 | Bug fix | Reproduction, Task Plan, regression TestCase and evidence | Business Detail Design and understanding evidence if behavior is disputed |
 | Greenfield / substantial brownfield | Project overview, Requirements, User Stories, Business Detail Design, RTM, Module/Task Plan, Test Plan/TestCase; actual evidence | Architecture and common FE/BE standards for relevant components; full API/error contract for API-bearing projects; security, FDE/UAT, release |
 | Feature / change request | Changed requirements/stories, affected Business Detail Design, Task Plan, impacted TestCases and RTM/evidence | Review existing common standards and API contract if affected; Module Plan, architecture, UI/UX, data migration |

@@ -26,9 +26,9 @@ from .accounts import Account, AccountLock, account_key, credential_check, disco
     load_registry, login_status, resolve, resolve_profile
 from .config import (AI_DIR, LEGACY_AI_DIR, LEGACY_SETTINGS, SETTINGS_FILE, BridgeConfig, ensure_ai_dir,
                      find_root, load_config, read_project_config_bytes, state_dir)
-from .business import validate_business
+from .business import validate_business, business_evidence_paths
 from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, RunResult, \
-    build_plan_prompt, build_prompt, build_rework_prompt, kill_stale
+    build_plan_prompt, build_prompt, build_rework_prompt, recovery_evidence, kill_stale
 from .gate import LIMIT_REPORT_TTL_S as LIMIT_REPORT_TTL_S
 from .gate import AccountGate
 from .models import ACTIVE, TERMINAL, BUSINESS_IMPACT_INTENTS, READ_ONLY_INTENTS, Actor, ExternalEffect, ReviewDecision, State, TaskKind, TaskSpec, TransitionError, \
@@ -872,11 +872,13 @@ class Bridge:
             if feedback:
                 prompt += f"\n\n## Reconciliation feedback\n{feedback}"
         elif row["session_id"]:
-            prompt = build_rework_prompt(task_id, feedback, last_ver)
+            prompt = build_rework_prompt(task_id, feedback, last_ver, row.get("failure") or "")
         else:
             prompt = build_prompt(task_id, row["spec"], self.cfg.protected_paths)
             if feedback:
                 prompt += f"\n\n## Feedback from the previous attempt\n{feedback}"
+            prompt += recovery_evidence(last_ver, row.get("failure") or "")
+            prompt += "\nDo not repeat a rejected approach without new evidence."
         try:
             return await self._start(task_id, "resume", prompt, None if row["spec"].get("external_effect") else row["session_id"], expect, wait,
                                      actor)
@@ -1160,8 +1162,8 @@ class Bridge:
 
     async def plan(self, objective: str, context: str = "", wait: bool = False, *,
                    external_effect: ExternalEffect | dict[str, Any] | None = None,
-                   kind: TaskKind | None = None) -> dict[str, Any]:
-        """Read-only split into tasks; declared material intent cannot be weakened by a planner."""
+                   kind: TaskKind | None = None, source_paths: list[str] | None = None) -> dict[str, Any]:
+        """Read-only split; explicit approved-source selection bounds context, never expands authority."""
         platforms.require_execution_host()
         self._assert_current_config()
         if "plan" not in self.orch.workflow.stages:
@@ -1169,6 +1171,12 @@ class Bridge:
                              "bridge_create_task")
         if kind is not None and kind not in get_args(TaskKind):
             raise ValueError("invalid declared plan kind")
+        selected = tuple(source_paths) if source_paths is not None else None
+        if selected is not None:
+            if len(selected) > 100 or len(set(selected)) != len(selected):
+                raise ValueError("select at most 100 distinct exact approved business-source paths")
+            if any(path not in self.cfg.business_sources for path in selected):
+                raise ValueError("selected business source is not owner-approved")
         declared = ExternalEffect.model_validate(external_effect) if external_effect is not None else None
         if declared and (owner := self.store.effect_owner(declared.operation_key)):
             raise TransitionError(f"external operation key already belongs to {owner}; reconcile that task")
@@ -1177,7 +1185,7 @@ class Bridge:
             raise ValueError("the planner is the MCP client: split the work yourself and call "
                              "bridge_create_task")
         wid = self.store.create_workflow(objective, name, "PLANNING")["id"]
-        coro = self._plan(wid, name, objective, context, declared, kind)
+        coro = self._plan(wid, name, objective, context, declared, kind, selected)
         if wait:
             await coro
         else:
@@ -1186,11 +1194,14 @@ class Bridge:
 
     async def _plan(self, wid: str, name: str, objective: str, context: str,
                     external_effect: ExternalEffect | None = None,
-                    kind: TaskKind | None = None) -> None:
+                    kind: TaskKind | None = None, selected: tuple[str, ...] | None = None) -> None:
         try:
+            sources = self.cfg.business_sources
+            approved = {path: sources[path].model_dump() for path in
+                        (selected if selected is not None else sources)}
             prompt = build_plan_prompt(objective, context, self.cfg.protected_paths,
-                                       {path: value.model_dump() for path, value in self.cfg.business_sources.items()},
-                                       external_effect.model_dump() if external_effect else None, kind)
+                                       approved, external_effect.model_dump() if external_effect else None,
+                                       kind, sources_selected=selected is not None)
             try:
                 res = await self._consult(
                     name, prompt, PLAN_SCHEMA, None, lambda: self._stopping,
@@ -1214,6 +1225,9 @@ class Bridge:
                     raise ValueError(f"task {i}: depends_on must list earlier task indices")
                 prepared.append((self._prepare({**task, "depends_on": []}), deps))
             specs = [s for (s, _, _), _ in prepared]
+            if selected is not None and any(
+                    not set(business_evidence_paths(s.model_dump())) <= set(selected) for s in specs):
+                raise ValueError("planner referenced a business source outside the explicit selection")
             if kind in BUSINESS_IMPACT_INTENTS and (
                     not any(s.kind == kind for s in specs) or
                     any(s.business is None for s in specs if s.kind not in READ_ONLY_INTENTS)):
@@ -1238,21 +1252,75 @@ class Bridge:
         finally:
             self._workflows.pop(wid, None)
 
-    async def workflow_status(self, wid: str, wait_s: float = 0) -> dict[str, Any]:
+    async def workflow_status(self, wid: str, wait_s: float = 0, *, brief: bool = False) -> dict[str, Any]:
         deadline = time.monotonic() + min(max(wait_s, 0), 55)
         while (self.store.workflow(wid)["state"] in {"PLANNING", "RUNNING"}
                and time.monotonic() < deadline):
             await asyncio.sleep(1)
-        return self._workflow(wid)
+        return self._workflow(wid, brief=brief)
 
-    def _workflow(self, wid: str) -> dict[str, Any]:
+    def _workflow(self, wid: str, *, brief: bool = False) -> dict[str, Any]:
         wf = self.store.workflow(wid)
+        rows = self.store.workflow_tasks(wid)
+        if brief:
+            # Current, bounded controller view from existing state; no account
+            # probe, scheduler, second store, mutation or execution permission.
+            counts: dict[str, int] = {}
+            pending = []
+            states = {row["id"]: row["state"] for row in rows}
+            detail = wf.get("detail") or {}
+            waiting = detail.get("waiting") or {}
+            slot_reasons = {slot["task_id"]: slot["reason"] for slot in
+                            (detail.get("waiting_for_slot") or [])}
+            for row in rows:
+                state = str(row["state"])
+                counts[state] = counts.get(state, 0) + 1
+                if row["state"] in {State.DONE, State.CANCELLED}:
+                    continue
+                tid = row["id"]
+                effect = ((row.get("external_effect_status") or "NOT_STARTED")
+                          if row["spec"].get("external_effect") else None)
+                why = row["failure"] or slot_reasons.get(tid) or waiting.get(tid) or ""
+                if effect in {"UNKNOWN", "COMMITTED"}:
+                    rank, next_step = 0, "HUMAN_RECONCILE_OR_VERIFY"
+                elif row["state"] == State.APPROVED and row["needs_human"]:
+                    rank, next_step = 1, "HUMAN_APPROVAL"
+                elif row["state"] == State.REVIEW:
+                    rank, next_step = 2, "WAIT_REVIEWER" if tid in self._runs else "REVIEW"
+                elif row["state"] in {State.PAUSED, State.FAILED, State.REWORK, State.BLOCKED}:
+                    rank, next_step = 3, "INSPECT_BLOCKER"
+                elif row["state"] == State.APPROVED:
+                    rank, next_step = 2, "INSPECT_APPROVAL_STATE"
+                elif row["state"] in ACTIVE:
+                    rank, next_step = 4, "WAIT_ACTIVE"
+                elif row["state"] == State.READY:
+                    rank, next_step = 5, "WAIT_SLOT" if tid in slot_reasons else "CHECK_ROUTING"
+                else:
+                    rank, next_step = 6, "WAIT_DEPENDENCIES"
+                deps = [d for d in row["spec"].get("depends_on", []) if states.get(d) != State.DONE]
+                if tid in (detail.get("unreachable") or {}):
+                    next_step = "INSPECT_UNREACHABLE_DEPENDENCY"
+                    rank = 3
+                pending.append((rank, {"task_id": tid, "state": state,
+                    "objective": redact(row["spec"]["objective"], 160),
+                    "account": row["account"] or ("default" if self.legacy else None),
+                    "agent": self._agent_of(row),
+                    "next_step": next_step, "reason": redact(str(why), 200),
+                    "unfinished_dependencies": deps,
+                    **({"external_effect_status": effect} if effect else {})}))
+            pending.sort(key=lambda item: item[0])
+            return {"workflow_id": wid, "state": wf["state"], "planner": wf["planner"],
+                    "objective": redact(wf["objective"], 200), "counts": counts,
+                    "tasks": [item for _, item in pending[:10]], "omitted": max(0, len(pending) - 10),
+                    "workflow_reason": redact(str(detail.get("error") or ""), 300),
+                    "note": "Bounded current state, not scheduling or execution permission; "
+                            "inspect full task/result before action."}
         return {"workflow_id": wid, "objective": wf["objective"], "state": wf["state"],
                 "planner": wf["planner"], "detail": wf["detail"],
                 # Planned commands run on this machine: show them before run_workflow.
                 "tasks": [{**self._summary(r),
                            "verification_commands": r["spec"].get("verification_commands", [])}
-                          for r in self.store.workflow_tasks(wid)]}
+                          for r in rows]}
 
     async def run_workflow(self, wid: str, wait: bool = False) -> dict[str, Any]:
         """Drive a workflow's tasks through execute, test and review until it needs a decision."""

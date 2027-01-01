@@ -11,6 +11,12 @@ Select the applicable section; investigation may be read-only.
 |---|---|---|---|
 | [ ] | | | |
 
+| Observable trigger / entrypoint | Actual caller -> data/state/authority boundary -> effect | Source file/symbol or line | Observed / inferred / unknown |
+|---|---|---|---|
+| [ ] | [ ] | [ ] | [ ] |
+
+Do not repeat a rejected hypothesis unless new evidence changes its premise. Trace actual source and runtime observations before recommending a fix. Distinguish a read-only explanation, an independently reproduced finding, and a proposed fix; the latter requires a separate editing task.
+
 - Root cause (distinct from symptom), affected paths/flows, why previous checks missed it: [ ]
 - Minimal fix proposal and scope; negative/edge case and regression TC IDs: [ ]
 - Verify defect first on original snapshot, then same scenario on candidate; record both results/evidence: [not run]

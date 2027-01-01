@@ -86,6 +86,7 @@ DEFAULT_SETTINGS = (
     b"    frontend_common: docs/common/frontend\n"
     b"    backend_common: docs/common/backend\n"
     b"    verification_map: docs/verification\n"
+    b"    project_knowledge: docs/knowledge\n"
 )
 AGENTS_BLOCK = START + (
     b"\nUse project-owned requirements and safety rules. For explicitly orchestrated work, "

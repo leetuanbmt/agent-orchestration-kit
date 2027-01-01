@@ -1330,11 +1330,11 @@ async def _run(args: argparse.Namespace) -> Any:
         case "plan":
             return await b.plan(args.objective, args.context, wait=True,
                                 external_effect=_read_spec(args.external_effect) if args.external_effect else None,
-                                kind=args.kind)
+                                kind=args.kind, source_paths=args.business_source)
         case "run-workflow":
             return await b.run_workflow(args.workflow_id, wait=True)
         case "workflow-status":
-            return await b.workflow_status(args.workflow_id)
+            return await b.workflow_status(args.workflow_id, brief=args.brief)
         case "cancel":
             return await b.cancel_task(args.task_id, args.reason)
         case "review":
@@ -1626,12 +1626,15 @@ def main(argv: list[str] | None = None) -> None:
     pl.add_argument("--context", default="")
     pl.add_argument("--kind", choices=get_args(TaskKind),
                     help="explicit caller intent; material and read-only plans cannot be downgraded")
+    pl.add_argument("--business-source", action="append", metavar="PATH",
+                    help="repeat exact owner-approved source paths to restrict planner context")
     pl.add_argument("--external-effect", metavar="DECLARATION.json",
                     help="explicit stable operation_key and description; grants no execution permission")
     for name, text in (("run-workflow", "run the tasks of a planned workflow in dependency "
                                          "order"),
                        ("workflow-status", "status of a workflow and its tasks")):
         sub.add_parser(name, help=text).add_argument("workflow_id")
+    sub.choices["workflow-status"].add_argument("--brief", action="store_true", help="bounded current workflow snapshot")
     sub.add_parser("approve", help="HUMAN ONLY: close an APPROVED task").add_argument("task_id")
     effect = sub.add_parser("reconcile-effect", help="HUMAN ONLY: record independent external-effect evidence")
     effect.add_argument("task_id")
