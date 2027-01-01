@@ -106,7 +106,7 @@ def exception_of(state: str, needs_human: bool, failure: str | None) -> str | No
 
 def pause_reason(failure: str | None) -> str:
     prefix = (failure or "").partition(":")[0]
-    return prefix if prefix in {"QUOTA", "AUTH", "NETWORK", "INTERRUPTED", "MISSING_BINARY"} else "OTHER"
+    return prefix if prefix in {"QUOTA", "AUTH", "NETWORK", "INTERRUPTED", "MISSING_BINARY", "SESSION_LOST"} else "OTHER"
 
 
 def percent(counts: dict[str, int]) -> int | None:
@@ -216,6 +216,12 @@ def _tasks(data):
                 "account": row.get("account"), "workflow_id": row.get("workflow_id"),
                 "member": _text(row.get("member")) or None, "kind": spec.get("kind", "routine")}
         task["command"] = _command(tid, task["state"], task["needs_human"])
+        if task["state"] == "PAUSED" and pause_reason(failure) == "SESSION_LOST":
+            task["command"] = f"aok resume {tid} --fresh-session"
+        if spec.get("external_effect"):
+            task["external_effect"] = {"status": row.get("external_effect_status") or "NOT_STARTED"}
+            if task["state"] in {"PAUSED", "REWORK", "FAILED"} and task["external_effect"]["status"] != "NOT_APPLIED":
+                task["command"] = f"aok result {tid}"
         if (task["state"] in {"RUNNING", "VERIFYING"}
                 and row.get("runner_pid") != os.getpid()
                 and not runner_alive(row.get("runner_pid"), row.get("runner_started"))):
@@ -716,6 +722,9 @@ def task_detail(pid: str, tid: str, roots: list[str] | None = None) -> dict | No
             "checks": [{"command": _text(c.get("command")), "passed": c.get("passed"),
                         "error": _text(c.get("error"))} for c in verification.get("checks", [])],
             "scope_violations": [_text(v) for v in verification.get("scope_violations", [])],
+            "external_effect": task.get("external_effect"),
+            "scope_assurance": verification.get("scope_assurance"),
+            "workspace_policy": verification.get("workspace_policy"),
             "head_changed": changes.get("head_changed", False), "files": changes.get("files", []),
             "stat": _text(changes.get("stat"), len(str(changes.get("stat") or ""))), "reviews": reviews,
             "final": _text(latest.get("final"))}

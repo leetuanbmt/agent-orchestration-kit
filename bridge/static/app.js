@@ -35,7 +35,7 @@ const I18N = {
     actions: 'Actions', readDiff: 'Read the diff with the Next step command before deciding.', reviewDecision: 'Review decision',
     actionsEnabled: 'Actions enabled · start with --read-only to turn them off',
     actionRework: 'Rework', actionBlock: 'Block', submitReview: 'Submit review', actionRun: 'Run',
-    actionFeedback: 'Feedback (optional)', cancelTask: 'Cancel task', cancelReason: 'Reason (required)',
+    actionFeedback: 'Feedback (optional)', freshSession: 'Start a fresh provider session', effectHeld: 'External effect is held. Human reconciliation must establish NOT_APPLIED before resuming.', cancelTask: 'Cancel task', cancelReason: 'Reason (required)',
     confirmCancel: 'Confirm cancel', actionNotes: 'Notes (required)', actionSuccess: 'Request accepted.',
     actionError: 'Request failed.',
 
@@ -66,7 +66,7 @@ const I18N = {
     live: 'Live · every 3 s', offline: 'Disconnected · retrying in 5 s', loading: 'Loading…',
     running: 'Running', project: 'Project', updated: 'Updated', done: 'Done', cancelled: 'Cancelled',
     needs: 'Needs you', runner_dead: 'Runner stopped', blocked: 'Blocked', failed: 'Failed', paused: 'Paused', review_wait: 'Waiting for review', rework_wait: 'Waiting for resume',
-    QUOTA: 'out of quota', AUTH: 'login needed', NETWORK: 'network down', INTERRUPTED: 'interrupted',
+    SESSION_LOST: 'provider session lost; choose fresh session', QUOTA: 'out of quota', AUTH: 'login needed', NETWORK: 'network down', INTERRUPTED: 'interrupted',
     MISSING_BINARY: 'CLI missing', OTHER: 'other',
     rootMissing: 'folder deleted, history kept',
     orphanedTasks: '{n} unfinished tasks from a deleted folder (not counted)',
@@ -78,7 +78,7 @@ const I18N = {
     tasks: 'Tasks', technical: 'Technical details', command: 'Suggested command',
     responsibleMember: 'Responsible member (local label)', taskIntent: 'Intent',
     state: 'Raw state', needs_human: 'Needs human approval', risk_level: 'Risk level', agent: 'Agent', account: 'Account',
-    attempts: 'Attempts', run: 'run {n}/{max}', checks: 'Verification checks', scope_violations: 'Scope violations',
+    attempts: 'Attempts', run: 'run {n}/{max}', checks: 'Verification checks', scope_violations: 'Scope violations', scopeAssurance: 'Scope assurance', snapshotOnly: 'Snapshot only; no proof against concurrent edits to the same file. Keep the task checkout exclusive.', workspacePolicy: 'Workspace policy', linkedRequired: 'Linked worktree required', exclusiveRequired: 'Exclusive writer required',
     head_changed: 'HEAD changed', files: 'Changed files', stat: 'Diff statistics', reviews: 'Reviews', final: 'Final summary',
     failure: 'Diagnosis', yes: 'Yes', no: 'No', none: 'None', passed: 'Passed', started_at: 'Started', ended_at: 'Ended',
     exit_code: 'Exit code', kind: 'Kind', outcome: 'Outcome', decision: 'Decision', notes: 'Notes', actor: 'Actor', n: 'Run', error: 'Error',
@@ -154,7 +154,7 @@ const I18N = {
     actions: 'Thao tác', readDiff: 'Đọc bản diff bằng lệnh ở mục Việc tiếp theo trước khi quyết định.', reviewDecision: 'Quyết định duyệt',
     actionsEnabled: 'Đã bật thao tác · chạy với --read-only để tắt',
     actionRework: 'Làm lại', actionBlock: 'Chặn', submitReview: 'Gửi đánh giá', actionRun: 'Chạy',
-    actionFeedback: 'Phản hồi (không bắt buộc)', cancelTask: 'Hủy tác vụ', cancelReason: 'Lý do (bắt buộc)',
+    actionFeedback: 'Phản hồi (không bắt buộc)', freshSession: 'Bắt đầu phiên provider mới', effectHeld: 'Tạm giữ tác động bên ngoài. Người dùng phải xác minh NOT_APPLIED trước khi tiếp tục.', cancelTask: 'Hủy tác vụ', cancelReason: 'Lý do (bắt buộc)',
     confirmCancel: 'Xác nhận hủy', actionNotes: 'Ghi chú (bắt buộc)', actionSuccess: 'Đã nhận yêu cầu.',
     actionError: 'Yêu cầu thất bại.',
 
@@ -185,7 +185,7 @@ const I18N = {
     live: 'Trực tiếp · mỗi 3 giây', offline: 'Mất kết nối · thử lại sau 5 giây', loading: 'Đang tải…',
     running: 'Đang chạy', project: 'Dự án', updated: 'Cập nhật', done: 'Xong', cancelled: 'Đã hủy',
     needs: 'Cần bạn', runner_dead: 'Runner đã dừng', blocked: 'Bị chặn', failed: 'Lỗi', paused: 'Tạm dừng', review_wait: 'Chờ duyệt', rework_wait: 'Chờ chạy lại',
-    QUOTA: 'hết quota', AUTH: 'lỗi đăng nhập', NETWORK: 'mất mạng', INTERRUPTED: 'bị ngắt',
+    SESSION_LOST: 'mất phiên provider; chọn phiên mới', QUOTA: 'hết quota', AUTH: 'lỗi đăng nhập', NETWORK: 'mất mạng', INTERRUPTED: 'bị ngắt',
     MISSING_BINARY: 'thiếu CLI', OTHER: 'khác',
     rootMissing: 'thư mục đã xoá, lịch sử vẫn còn',
     orphanedTasks: '{n} task dở dang từ thư mục đã xoá (không tính)',
@@ -197,7 +197,7 @@ const I18N = {
     tasks: 'Tác vụ', technical: 'Chi tiết kỹ thuật', command: 'Lệnh gợi ý',
     responsibleMember: 'Thành viên phụ trách (nhãn cục bộ)', taskIntent: 'Mục đích',
     state: 'Trạng thái gốc', needs_human: 'Cần người phê duyệt', risk_level: 'Mức rủi ro', agent: 'Agent', account: 'Tài khoản',
-    attempts: 'Lần chạy', run: 'lần chạy {n}/{max}', checks: 'Kiểm tra xác minh', scope_violations: 'Vi phạm phạm vi',
+    attempts: 'Lần chạy', run: 'lần chạy {n}/{max}', checks: 'Kiểm tra xác minh', scope_violations: 'Vi phạm phạm vi', scopeAssurance: 'Phạm vi xác minh', snapshotOnly: 'Chỉ kiểm tra snapshot; không chứng minh chống ghi đè cùng file. Không sửa checkout của task đang chạy.', workspacePolicy: 'Chính sách workspace', linkedRequired: 'Bắt buộc linked worktree', exclusiveRequired: 'Một người ghi độc lập',
     head_changed: 'HEAD thay đổi', files: 'Tệp thay đổi', stat: 'Thống kê thay đổi', reviews: 'Đánh giá', final: 'Tóm tắt cuối',
     failure: 'Chẩn đoán', yes: 'Có', no: 'Không', none: 'Không có', passed: 'Đạt', started_at: 'Bắt đầu', ended_at: 'Kết thúc',
     exit_code: 'Mã thoát', kind: 'Loại', outcome: 'Kết quả', decision: 'Quyết định', notes: 'Ghi chú', actor: 'Người đánh giá', n: 'Lần chạy', error: 'Lỗi',
@@ -499,7 +499,7 @@ function renderCard(node, task) {
 function cardSignature(task) { return [task, state.p, state.w, projectName(task.pid), projectGroups().length, relative(task.updated_at), matches(task, 'running') ? runningInfo(task) : null]; }
 function pauseReason(failure) {
   const prefix = (failure || '').split(':')[0];
-  return ['QUOTA', 'AUTH', 'NETWORK', 'INTERRUPTED', 'MISSING_BINARY'].includes(prefix) ? prefix : 'OTHER';
+  return ['QUOTA', 'AUTH', 'NETWORK', 'INTERRUPTED', 'MISSING_BINARY', 'SESSION_LOST'].includes(prefix) ? prefix : 'OTHER';
 }
 function taskLocation(task, full = false) {
   const group = projectGroups().find(g => g.members.some(p => p.pid === task.pid));
@@ -1397,9 +1397,16 @@ function taskActions(task) {
   if (task.state === 'READY') form('execute', 'actionRun', () => () => ({}));
   if (['REWORK', 'FAILED', 'PAUSED'].includes(task.state)) {
     if (task.state === 'PAUSED') controls.append(el('p', tr(task.reason || pauseReason(task.failure))));
-    form('resume', 'resume', node => {
+    if (task.external_effect && task.external_effect.status !== 'NOT_APPLIED') {
+      controls.append(el('p', tr('effectHeld'), 'action-warning'));
+    } else form('resume', 'resume', node => {
       const feedback = area(node, 'feedback', 'actionFeedback', false, 4000);
-      return () => feedback.value.trim() ? {feedback: feedback.value} : {};
+      const caption = el('label'), fresh = el('input');
+      fresh.type = 'checkbox'; fresh.checked = draft.freshSession === true;
+      fresh.onchange = () => { draft.freshSession = fresh.checked; };
+      caption.append(fresh, el('span', tr('freshSession'))); node.append(caption);
+      return () => ({...(feedback.value.trim() ? {feedback: feedback.value} : {}),
+        ...(fresh.checked ? {fresh_session: true} : {})});
     });
   }
   const reveal = button(tr('cancelTask'), () => {
@@ -1617,6 +1624,10 @@ function renderDetail() {
   labeled(details, 'needs_human', tr(task.needs_human ? 'yes' : 'no'));
   labeled(details, 'attempts', tr('run', {n: task.attempts_used, max: task.max_attempts}));
   labeled(details, 'head_changed', tr(task.head_changed ? 'yes' : 'no'));
+  if (task.scope_assurance === 'SNAPSHOT_ONLY') {
+    labeled(details, 'scopeAssurance', tr('snapshotOnly'));
+    labeled(details, 'workspacePolicy', tr(task.workspace_policy === 'LINKED_WORKTREE_REQUIRED' ? 'linkedRequired' : 'exclusiveRequired'));
+  }
   technical.append(el('summary', tr('technical')), details, el('h3', tr('stat')), el('pre', task.stat || tr('none')));
   body.append(technical);
   if (restoreId && !disconnected && !tokenRequired) {

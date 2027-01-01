@@ -153,6 +153,7 @@ def test_committed_lost_response_never_replayed(effect_lab, tmp_path):
     assert result["state"] == State.PAUSED
     assert status() == {"requests": 1, "applied": 1}  # in-run auto retry disabled
     assert "reconcile-effect" in cli("resume", tid, ok=False)
+    assert "reconcile-effect" in cli("resume", tid, "--fresh-session", ok=False)
     assert "human" in cli("reconcile-effect", tid, "--outcome", "not_applied",
                           "--evidence", "Synthetic source query", ok=False)
     reconcile(tid, "unknown", "Authoritative outcome not established")

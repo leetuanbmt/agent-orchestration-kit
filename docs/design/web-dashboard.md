@@ -248,3 +248,7 @@ Decisions:
   credentials).
 - The patch is not served; the review form points to `aok result <id>`.
 - `--read-only` keeps the original view-only dashboard for anyone who prefers it.
+
+### Lost-provider-session recovery
+
+The task action drawer offers an unchecked **Start a fresh provider session** option on Resume for eligible tasks. The action sends the exact boolean to the local `/actions` endpoint, which invokes the CLI `--fresh-session` flag; no new task, approval, or reset of the attempt budget. A recognized stale provider session is shown as `SESSION_LOST` and the next command includes `--fresh-session`. UNKNOWN/COMMITTED external effects remain held. The technical section distinguishes snapshot-only scope evidence and the linked-worktree/exclusive-writer policy; same-file overwritten concurrent edits cannot be attributed by snapshots.

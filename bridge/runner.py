@@ -62,6 +62,7 @@ class TaskRunner:
         b = self.bridge
         row = self.store.get(task_id)
         b._validate_business_sources(row["spec"])
+        b._require_write_worktree(row["spec"].get("kind"), row["spec"].get("verification_commands", ()))
         if row["attempts"] >= b._max_attempts(row):
             row = self.store.transition(task_id, State.BLOCKED, Actor.BRIDGE,
                                         {"reason": "attempt budget exhausted"}, expect,
@@ -108,10 +109,14 @@ class TaskRunner:
             lock.release()
             raise
         try:
-            row = self.store.transition(task_id, State.RUNNING, actor, {"attempt": seq},
+            # Commit the session reset together with claiming the attempt, not before
+            # the lock/state gate. A crash before a new thread starts cannot revive an old ID.
+            restart = kind == "resume" and session is None
+            row = self.store.transition(task_id, State.RUNNING, actor,
+                                        {"attempt": seq, **({"fresh_session": True} if restart else {})},
                                         expect, account_limit=slots, attempts=used,
-                                        runner_pid=os.getpid(),
-                                        runner_started=self.store._started, failure=None)
+                                        runner_pid=os.getpid(), runner_started=self.store._started,
+                                        failure=None, **({"session_id": None} if restart else {}))
             self.store.start_attempt(task_id, seq, kind)
             coro = self._run(task_id, seq, used, prompt, session, lock, usage_id)
         except BaseException:
@@ -227,6 +232,11 @@ class TaskRunner:
                     on_session=lambda sid: self.store.update(task_id, session_id=sid),
                     should_cancel=cancelled, on_line=on_line,
                 )
+                # Recognize only a precise provider refusal of a requested thread,
+                # before any new session ID was established. Unknown errors remain crashes.
+                if (session and res.outcome == "crash" and not res.session_id
+                        and res.error.strip().casefold() in {"thread not found", "session not found"}):
+                    res.outcome = "session_lost"
                 if res.session_id:
                     session = res.session_id
                     self.store.update(task_id, session_id=session, codex_pid=None,
@@ -307,7 +317,9 @@ class TaskRunner:
                 return
             dst = run_failure_state(res.outcome, used, max_att)
             failure = f"{res.outcome.upper()}: {res.error}"[:1000]
-            if dst == State.PAUSED:
+            if res.outcome == "session_lost":
+                failure = f"SESSION_LOST: {res.error}; use explicit fresh-session recovery if attempts remain"
+            if dst == State.PAUSED and res.outcome != "session_lost":
                 # The attempt did not consume work budget when the environment failed.
                 self.store.transition(task_id, dst, Actor.BRIDGE, {"error": res.error},
                                       failure=failure, attempts=used - 1)
@@ -389,6 +401,9 @@ class TaskRunner:
                                              "REVIEW_ONLY" if passed and review_only else
                                              "VERIFIED" if passed else "FAILED"),
                                   "scope_violations": violations,
+                                  "scope_assurance": "SNAPSHOT_ONLY",
+                                  "workspace_policy": ("LINKED_WORKTREE_REQUIRED" if b.cfg.require_linked_worktree
+                                                       else "EXCLUSIVE_WRITER_REQUIRED"),
                                   "checks": checks, "agent_status": agent_status,
                                   **({"changed_by_verification": later} if later else {}),
                                   **({"skipped": skipped} if skipped else {}),

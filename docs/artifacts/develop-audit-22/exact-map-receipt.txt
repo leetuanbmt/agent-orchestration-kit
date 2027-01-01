@@ -1,0 +1,25 @@
+......................                                                   [100%]
+22 passed in 72.76s (0:01:12)
+Actual pytest receipt: 22 checks, exact node IDs, no skips.
+tests/integration/test_context_adaptations.py::test_collaborative_write_policy_requires_linked_task_checkout
+tests/integration/test_context_adaptations.py::test_declared_readonly_kind_cannot_disappear[bug_investigation-review]
+tests/integration/test_context_adaptations.py::test_declared_readonly_kind_cannot_disappear[incident-review]
+tests/integration/test_context_adaptations.py::test_declared_readonly_kind_cannot_disappear[release_readiness-review]
+tests/integration/test_context_adaptations.py::test_declared_readonly_kind_cannot_disappear[review-bug_investigation]
+tests/integration/test_context_adaptations.py::test_explicit_fresh_session_recovers_a_lost_provider_session[cli]
+tests/integration/test_context_adaptations.py::test_explicit_fresh_session_recovers_a_lost_provider_session[mcp]
+tests/integration/test_context_adaptations.py::test_explicit_fresh_session_recovers_a_lost_provider_session[sdk]
+tests/integration/test_context_adaptations.py::test_failed_verification_does_not_forget_previous_rejected_hypothesis[False]
+tests/integration/test_context_adaptations.py::test_failed_verification_does_not_forget_previous_rejected_hypothesis[True]
+tests/integration/test_context_adaptations.py::test_readonly_contract_rejects_declared_external_effect[bug_investigation]
+tests/integration/test_context_adaptations.py::test_readonly_contract_rejects_declared_external_effect[incident]
+tests/integration/test_context_adaptations.py::test_readonly_contract_rejects_declared_external_effect[release_readiness]
+tests/integration/test_context_adaptations.py::test_readonly_contract_rejects_declared_external_effect[review]
+tests/integration/test_external_effect.py::test_committed_lost_response_never_replayed
+tests/integration/test_tui_real_journeys.py::test_real_keyboard_run_review_and_resume[False]
+tests/integration/test_tui_real_journeys.py::test_real_keyboard_run_review_and_resume[True]
+tests/integration/test_verification_map.py::test_project_driver_never_accepts_a_deselected_requested_test[collection_hook]
+tests/integration/test_verification_map.py::test_project_driver_never_accepts_a_deselected_requested_test[environment]
+tests/integration/test_verification_map.py::test_project_driver_never_accepts_a_deselected_requested_test[project_config]
+tests/integration/test_verification_map.py::test_project_driver_reports_exact_parameterized_nodes
+tests/integration/test_webactions.py::test_execute_and_resume

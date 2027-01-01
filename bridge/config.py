@@ -97,6 +97,9 @@ class BridgeConfig(BaseModel):
     model: str | None = None
     # danger-full-access is deliberately not representable: no silent fallback to unrestricted.
     sandbox: Literal["read-only", "workspace-write"] = "workspace-write"
+    # Collaborative owners can require a dedicated linked task checkout. The
+    # task checkout itself must still have a single writer; no automatic promotion.
+    require_linked_worktree: bool = False
     # Skips ~/.codex/config.toml (user hooks, MCP servers, profiles); auth still comes from CODEX_HOME.
     ignore_user_config: bool = True
     default_timeout_s: int = Field(1800, ge=30)

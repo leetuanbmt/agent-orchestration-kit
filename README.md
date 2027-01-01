@@ -566,8 +566,14 @@ verification sandbox), not on a permission check inside the bridge.
 - Codex and Claude still write their own session files (`~/.codex/sessions`, `~/.claude.json`).
 - Files under `.aok/` are git-ignored and protected from AOK-managed writes; treat them
   as convenience copies, not trusted input.
-- One writer per worktree; the workflow driver runs tasks one at a time. Parallel writes need
-  separate worktrees.
+- One AOK writer per worktree; the workflow driver serializes its own tasks, not other IDEs or
+  processes. Snapshot checks cannot identify a same-file external write that is overwritten before
+  the ending snapshot. For collaboration, set `runtime.require_linked_worktree: true` in the project
+  settings, run each writer in a dedicated linked worktree, and explicitly review the committed
+  range before Git integration. The policy refuses writes/verifier subprocesses in the primary
+  checkout; it cannot prevent another process editing the task checkout itself. Never run two
+  writers in one checkout; `VERIFIED` means the recorded snapshot passed its checks, not that an
+  invisible overwritten edit did not occur. No automatic promotion or merge.
 - Claude quota is known only after the account's first run through the bridge; Codex quota is a
   snapshot from the latest session, not a live query.
 - The Codex sandbox behaviour was verified on macOS only.

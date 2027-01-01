@@ -196,6 +196,7 @@ you change. Protected path defaults are always retained. The full starter is
 | `default_timeout_s` / `max_timeout_s` | `1800` / `7200` | Per-run time limits. |
 | `max_attempts` | `3` | Legacy setup only; with `orchestrator.yaml` use `workflow.max_rework`. |
 | `network_retries` / `retry_backoff_s` | `1` / `10` | Bounded retry for network errors only. |
+| `require_linked_worktree` | `false` | For collaborative projects, refuse write-capable tasks and verifier subprocesses in the primary checkout; require a registered linked Git worktree. Enable in both the owner and task worktrees (prefer tracked settings). Read-only assessments with no verification commands remain available. This is a topology guard, not OS writer attribution; do not edit the active task checkout or auto-promote work. |
 | `verify_timeout_s` | `900` | Limit per verification command. |
 | `verify_sandbox` | not set (`auto`) | Verification sandbox mode: `auto`, `strict` or `none`; see [Verification sandbox](#verification-sandbox). |
 | `verify_writable` | not set (`[]`) | Extra absolute directories (or `~/...`) verification commands may write. |

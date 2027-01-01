@@ -281,6 +281,26 @@ def git_dirs(root: Path) -> tuple[Path, Path]:
     return ask("--git-dir"), ask("--git-common-dir")
 
 
+def is_linked_worktree(root: Path) -> bool:
+    """Validate a linked Git worktree and its backlink, not merely a .git file."""
+    dot = root / ".git"
+    if dot.is_symlink() or not dot.is_file():
+        return False
+    try:
+        gitdir, common = (p.resolve(strict=True) for p in git_dirs(root))
+        if gitdir == common or gitdir.parent != common / "worktrees":
+            return False
+        backlink = gitdir / "gitdir"
+        if backlink.is_symlink() or not backlink.is_file():
+            return False
+        target = Path(backlink.read_text().strip())
+        if not target.is_absolute():
+            target = gitdir / target
+        return target.resolve(strict=True) == dot.resolve(strict=True)
+    except (OSError, ValueError, RuntimeError, EvidenceError, subprocess.SubprocessError):
+        return False
+
+
 def git_internal_path(root: Path, key: str) -> Path:
     """Where a `.git/...` key lives on disk (per-worktree config.worktree is in the git dir)."""
     gitdir, common = git_dirs(root)

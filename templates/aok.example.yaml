@@ -2,6 +2,8 @@
 version: 1
 runtime:
   sandbox: workspace-write
+  # Enable in collaborative projects; use dedicated linked task worktrees.
+  require_linked_worktree: false
   model: null
   codex_bin: codex
   claude_bin: claude

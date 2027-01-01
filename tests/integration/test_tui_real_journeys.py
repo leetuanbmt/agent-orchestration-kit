@@ -267,7 +267,8 @@ def test_observer_can_read_existing_patch_with_no_mutation(make_bridge, monkeypa
     run(drive())
 
 
-def test_real_keyboard_run_review_and_resume(make_bridge, monkeypatch):
+@pytest.mark.parametrize("fresh_session", [False, True])
+def test_real_keyboard_run_review_and_resume(make_bridge, monkeypatch, fake_codex, fresh_session):
     """The operator uses Run, explicit review choice, then resumes the same task."""
     monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
     b = make_bridge(verify_sandbox="none")
@@ -281,6 +282,7 @@ def test_real_keyboard_run_review_and_resume(make_bridge, monkeypatch):
             await p.press("g")
             await p.pause()
             assert (await b.task_status(task, wait_s=20))["state"] == State.REVIEW
+            old_session = b.store.get(task)["session_id"]
             await p.press("r")
             await settle(p)
             await p.press("f1", "v")
@@ -302,9 +304,14 @@ def test_real_keyboard_run_review_and_resume(make_bridge, monkeypatch):
             await p.press("t")
             await p.pause()
             assert isinstance(app.screen, Ask)
+            if fresh_session:
+                for file in (fake_codex / "sessions").glob("*.txt"):
+                    file.write_text("")
+                app.screen.query_one("#choice", Select).value = "Fresh provider session"
             await p.click("#ok")  # optional feedback
             await p.pause()
             assert (await b.task_status(task, wait_s=20))["state"] == State.REVIEW
+            assert (b.store.get(task)["session_id"] != old_session) is fresh_session
             assert b.store.get(task)["attempts"] == 2
             attempts = (await b.task_result(task))["attempts"]
             assert attempts[-1]["verification"]["passed"] is True

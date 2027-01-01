@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Zero-trust develop audit: preserve explicit read-only intent, refuse committing external effects in assessments, and retain reviewer rejections across transport-success attempts whose independent checks fail. Recognized missing sessions pause without identical retry; explicit fresh-session recovery preserves the task and attempt budget. Owner-configured `require_linked_worktree` protects the primary checkout for collaborative tasks; same-file multi-writer edits inside a task checkout remain unsupported. Project verification receipts require exact executed, non-deselected test identities.
+
 - Model-agnostic evidence contracts and risk-based review routing. Deterministic-only tasks need actual checks; review-only tasks are human-gated. Verified content and task contracts are revalidated, and legacy unbound approvals require fresh evidence. Added owner-pinned business sources and capability-aware quota status, private snapshot objects, and compact portable agent instructions. Existing configured review stages remain unchanged unless the owner enables the low-risk policy.
 
 ### Security
