@@ -21,7 +21,7 @@ from . import osutil, sandbox
 from .config import DEFAULT_ENV_DENY, BridgeConfig, state_dir
 from .executor import AGENT_ENV
 from .models import PROTECTED_VIOLATION, READ_ONLY_INTENTS
-from .security import clean_env, guard_matches, literal_prefix, matches, redact
+from .security import PathError, clean_env, guard_matches, literal_prefix, matches, redact
 
 
 class EvidenceError(RuntimeError):
@@ -136,9 +136,12 @@ def _worktree_tree(root: Path, index: dict[str, str], paths: set[str], protected
         # real index's stat cache. A same-size/same-mtime file could otherwise
         # be raw-byte dirty yet omitted by git add.
         if index:
+            # Protected staged bytes are never included in the review patch. The
+            # raw manifest still binds their index identity and flags any change.
             records = b"".join(info.encode("ascii") + b"\t" + path.encode("utf-8") + b"\0"
-                               for path, info in sorted(index.items()))
-            _git(root, "update-index", "-z", "--index-info", env=env, input_data=records)
+                               for path, info in sorted(index.items()) if path not in skip)
+            if records:
+                _git(root, "update-index", "-z", "--index-info", env=env, input_data=records)
         # Do not run git add when every path was excluded or the repository is empty.
         if paths - skip:
             _git(root, "add", "-A", f"--pathspec-from-file={Path(d) / 'pathspec'}",
@@ -205,7 +208,9 @@ def manifest(root: Path, protected: list[str], watch: list[str] | None = None) -
         if "**" not in pat:
             files.update(str(p.relative_to(root)) for p in root.glob(pat)
                          if p.is_file() or p.is_symlink())
-    files.update(f for f in (".ai/config.json", ".ai/orchestrator.yaml") if (root / f).is_file())
+    files.update(f for f in (".aok/settings.yaml", ".aok/orchestrator.yaml", ".aok/accounts.yaml",
+                             ".ai/config.json", ".ai/orchestrator.yaml", ".ai/accounts.yaml")
+                 if (root / f).is_file() or (root / f).is_symlink())
     raw = {f: _fingerprint(root, f, index.get(f)) for f in files}
     strict = [*protected, *(watch or [])]
     ignored = {f: value for f, value in _ignored(root, strict).items() if f not in files}
@@ -301,7 +306,8 @@ def verification_read_denies(root: Path, homes: list[str] | list[Path],
     paths = [*(str(Path(h).expanduser()) for h in homes), str(registry_dir() / "homes"),
              str(registry_dir() / "credentials"), *credential_paths,
              str(home / ".codex" / "auth.json"), str(home / ".claude" / ".credentials.json"),
-             str(Path(root) / ".ai" / "orchestrator.yaml"), str(Path(root) / ".ai" / "accounts.yaml")]
+             *(str(Path(root) / d / name) for d in (".aok", ".ai")
+               for name in ("orchestrator.yaml", "accounts.yaml"))]
     return list(dict.fromkeys(str(Path(p).absolute()) for p in paths))
 
 
@@ -456,8 +462,8 @@ IGNORED_NOISE = [*VERIFICATION_NOISE, ".mypy_cache/**", "**/.mypy_cache/**", ".r
                  "**/.ruff_cache/**", "node_modules/.cache/**", ".coverage", "**/.coverage"]
 
 
-def escaping_symlinks(root: Path, patterns: list[str]) -> list[str]:
-    """Links covered by patterns that escape root; ignored links need explicit coverage."""
+def escaping_symlinks(root: Path, patterns: list[str], *, protected: list[str] | None = None) -> list[str]:
+    """Find escaping scoped links; reject control aliases that widen the safety floor."""
     tracked = _git(root, "ls-files", "-s", "-z")
     links = {entry.split("\t", 1)[1] for entry in tracked.split("\0")
              if entry.startswith("120000 ")}
@@ -468,6 +474,21 @@ def escaping_symlinks(root: Path, patterns: list[str]) -> list[str]:
                      if path and (root / path).is_symlink()}
     prefixes = [(pattern, literal_prefix(pattern)) for pattern in patterns]
     resolved_root = root.resolve()
+    # Git records a directory symlink as the link, not its contents. A stable
+    # host control alias pointing into a writable product directory would let an
+    # ordinary edit change discovered rules while the protected link is unchanged.
+    # Allow shared host-control trees only if their destination is also protected.
+    for link in sorted(links | ignored_links):
+        if not guard_matches(link, protected or []) or not (root / link).is_symlink():
+            continue
+        try:
+            target = (root / link).resolve()
+        except (OSError, RuntimeError) as exc:
+            raise PathError(f"cannot resolve protected control link: {link}") from exc
+        if not target.is_relative_to(resolved_root) or not guard_matches(
+                target.relative_to(resolved_root).as_posix(), protected or []):
+            raise PathError(f"protected control link targets an unprotected or external path: {link}; "
+                            "owner must isolate this control before executor use")
     return sorted(link for link in links | ignored_links
                   if any(matches(link, [pattern])
                          or (prefix and (link == prefix or link.startswith(prefix + "/")))

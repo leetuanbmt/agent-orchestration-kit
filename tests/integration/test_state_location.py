@@ -11,7 +11,7 @@ from bridge.accounts import Account, AccountLock
 from bridge.config import ensure_ai_dir
 from bridge.models import State, TaskSpec
 from bridge.state import ConflictError
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 
 
 # @pt.id KIT-STATE-001-location
@@ -34,8 +34,9 @@ def test_state_location(make_bridge, repo, monkeypatch, fake_codex):
     argv = calls(fake_codex)[-1]["argv"]
     schema = argv[argv.index("--output-schema") + 1]
     assert schema.startswith(str(b.state_dir) + "/")
+    assert not (repo / ".aok" / "bridge.db").exists()
     assert not (repo / ".ai" / "bridge.db").exists()
-    assert not (repo / ".ai" / "output_schema.json").exists()
+    assert not (repo / ".aok" / "output_schema.json").exists()
     health = run(b.health())
     assert health["database"] == str(b.store.path)
     assert health["state_dir"] == str(b.state_dir)
@@ -80,6 +81,7 @@ def test_legacy_migration(make_bridge, repo):
     tid = run(b.create_task(spec()))["task_id"]
     b.store.db.close()
     legacy = repo / ".ai" / "bridge.db"
+    legacy.parent.mkdir(exist_ok=True)
     b.store.path.replace(legacy)
     fresh = make_bridge()
     assert fresh.store.get(tid)["spec"]["objective"] == spec()["objective"]
@@ -100,8 +102,8 @@ def test_legacy_migration(make_bridge, repo):
 # @pt.legacy none (new kit)
 def test_ai_ignore(repo):
     ensure_ai_dir(repo)
-    path = repo / ".ai" / ".gitignore"
-    assert path.read_text() == "*\n!.gitignore\n!config.json\n"
+    path = repo / ".aok" / ".gitignore"
+    assert path.read_text() == "*\n!.gitignore\n!settings.yaml\n"
     path.write_text("custom\n")
     ensure_ai_dir(repo)
     assert path.read_text() == "custom\n"
@@ -116,13 +118,13 @@ def test_ai_ignore(repo):
 # @pt.legacy none (new kit)
 def test_config_tampering(make_bridge, repo, monkeypatch):
     b = make_bridge()
-    (repo / ".ai" / "config.json").write_text("{}\n")
-    monkeypatch.setenv("FAKE_CODEX_WRITE", '.ai/config.json={"retry_backoff_s": 0}\n')
+    write_runtime_settings(repo)
+    monkeypatch.setenv("FAKE_CODEX_WRITE", '.aok/settings.yaml={"version": 1, "runtime": {"retry_backoff_s": 0}}\n')
     tid = run(b.create_task(spec(verification_commands=[])))["task_id"]
     run(b.execute_task(tid, wait=True))
     row = b.store.get(tid)
     assert row["state"] == State.BLOCKED
-    assert "protected file changed: .ai/config.json" in row["failure"]
+    assert "protected file changed: .aok/settings.yaml" in row["failure"]
 
 
 # @pt.id KIT-STATE-005-child-lock-isolation

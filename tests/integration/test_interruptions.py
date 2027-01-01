@@ -4,7 +4,6 @@ from another process, an agent that gives up without changes, and the default ex
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import signal
 import subprocess
@@ -17,15 +16,12 @@ import pytest
 from bridge.accounts import AccountLock
 from bridge.executor import build_prompt
 from bridge.models import State
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 
 
 def _cli_runner(repo: Path, fake_codex: Path, *args: str) -> subprocess.Popen:
     """`python -m bridge <args>` in its own process, sharing the test's lock dir and HOME."""
-    path = repo / ".ai" / "config.json"
-    config = json.loads(path.read_text()) if path.exists() else {}
-    config["lock_dir"] = str(fake_codex.parent / "locks")
-    path.write_text(json.dumps(config))
+    write_runtime_settings(repo, lock_dir=str(fake_codex.parent / "locks"))
     env = {**os.environ, "BRIDGE_PROJECT_ROOT": str(repo)}
     return subprocess.Popen([sys.executable, "-m", "bridge", *args], env=env,
                             cwd=Path(__file__).parents[2], stdout=subprocess.DEVNULL,

@@ -2,7 +2,6 @@
 
 import asyncio
 import contextlib
-import json
 import os
 import signal
 import subprocess
@@ -13,7 +12,7 @@ from pathlib import Path
 
 from bridge.accounts import AccountLock
 from bridge.models import State
-from tests.conftest import run
+from tests.conftest import run, write_runtime_settings
 from tests.integration.test_orchestration import CONFIG_A, WRITE, events
 
 
@@ -165,14 +164,11 @@ def _cli_workflow_runner(repo: Path, fake_codex: Path, orch_text: str,
                          wid: str) -> subprocess.Popen:
     """`python -m bridge run-workflow <wid>` in its own process group, sharing the repo, HOME and
     the lock dir the test's bridge (and its held AccountLock) uses."""
-    ai = repo / ".ai"
+    ai = repo / ".aok"
     ai.mkdir(exist_ok=True)
     (ai / "orchestrator.yaml").write_text(
         orch_text.replace("{home}", str(fake_codex.parent / "homes")))
-    path = ai / "config.json"
-    config = json.loads(path.read_text()) if path.exists() else {}
-    config.update(lock_dir=str(fake_codex / "locks"), retry_backoff_s=0)
-    path.write_text(json.dumps(config))
+    write_runtime_settings(repo, lock_dir=str(fake_codex / "locks"), retry_backoff_s=0)
     env = {**os.environ, "BRIDGE_PROJECT_ROOT": str(repo)}
     return subprocess.Popen([sys.executable, "-m", "bridge", "run-workflow", wid], env=env,
                             cwd=Path(__file__).parents[2], stdout=subprocess.DEVNULL,

@@ -1,7 +1,6 @@
 """Account slots follow orphan agents and unlock explicitly on normal release."""
 
 import contextlib
-import json
 import os
 import signal
 import subprocess
@@ -15,7 +14,7 @@ from bridge import osutil
 from bridge.accounts import Account, AccountLock
 from bridge.models import State
 from bridge.state import ConflictError
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 
 pytestmark = pytest.mark.skipif(osutil.WINDOWS, reason="POSIX descriptor inheritance and flock")
 
@@ -46,10 +45,7 @@ def test_orphan_holds_slot(make_bridge, fake_codex, repo, monkeypatch):
     b = make_bridge()
     assert b._slots("default") == 1
     tid = run(b.create_task(spec()))["task_id"]
-    config_path = repo / ".ai" / "config.json"
-    config = json.loads(config_path.read_text()) if config_path.exists() else {}
-    config["lock_dir"] = b.cfg.lock_dir
-    config_path.write_text(json.dumps(config))
+    write_runtime_settings(repo, lock_dir=b.cfg.lock_dir)
     probe = AccountLock(b._account("default"), b.cfg.lock_dir, 1)
     runner = subprocess.Popen(
         [sys.executable, "-m", "bridge", "execute", tid],

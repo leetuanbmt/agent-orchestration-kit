@@ -95,7 +95,7 @@ def test_path_validation(tmp_path: Path) -> None:
     assert validate_pattern("src/**/*.py", root, PROTECTED) == "src/**/*.py"
     assert validate_pattern("./src/", root, PROTECTED) == "src"
     for bad in ("/etc/passwd", "../x", "src/../../x", "~/x", "escape/x", ".env", ".git",
-                ".git/config", "**", "*", ".ai/bridge.db", "", "a\\b", "deep/key.pem"):
+                ".git/config", "**", "*", ".aok/bridge.db", ".ai/bridge.db", "", "a\\b", "deep/key.pem"):
         with pytest.raises(PathError):
             validate_pattern(bad, root, PROTECTED)
 
@@ -386,10 +386,10 @@ def test_verdict() -> None:
     assert (passed, dst) == (False, State.REWORK)
     assert failure == "outside: x.py; check failed: ruff; agent status: blocked"
     assert verdict([], [bad], "completed", False, 3, 3)[1] == State.BLOCKED
-    protected = verdict(["protected file changed: .ai/config.json", "outside allowed paths: x"],
+    protected = verdict(["protected file changed: .aok/settings.yaml", "outside allowed paths: x"],
                         [ok], "completed", False, 1, 3)
     assert protected[:2] == (False, State.BLOCKED)
-    assert protected[2].startswith("PROTECTED: .ai/config.json: inspect and restore them")
+    assert protected[2].startswith("PROTECTED: .aok/settings.yaml: inspect and restore them")
     assert "outside allowed paths: x" in protected[2]
 
 

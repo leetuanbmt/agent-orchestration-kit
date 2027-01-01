@@ -18,7 +18,6 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from rich.console import Group
 from rich.markup import escape
 from rich.syntax import Syntax
 from rich.text import Text
@@ -33,7 +32,8 @@ from textual.widgets.option_list import Option
 
 from . import accounts, install, platforms
 from .accounts import display_name
-from .config import AI_DIR, find_root
+from .config import (AI_DIR, LEGACY_AI_DIR, SETTINGS_FILE, config_dir, find_root,
+                     load_project_settings, read_project_config_bytes)
 from .render import ATTENTION, STYLE, account_rows, quota_text, remaining_pct
 from .service import Bridge, REBINDABLE
 from .state import NotFound
@@ -42,6 +42,11 @@ from .security import redact
 TERMINAL = {"DONE", "CANCELLED", "BLOCKED"}
 CURSOR = "❯"
 TUI_ATTENTION = {**ATTENTION, "REWORK": "resume after rework"}
+CONFIG_FILES = {
+    "settings": (SETTINGS_FILE, "Shared runtime policy and IDE integration intent · 1"),
+    "orchestration": (f"{AI_DIR}/orchestrator.yaml", "Local agents, roles and workflow · 2"),
+    "accounts": (f"{AI_DIR}/accounts.yaml", "Local account references and limits · 3"),
+}
 NO_SELECTION = getattr(Select, "NULL", getattr(Select, "BLANK", None))
 
 
@@ -270,7 +275,10 @@ class PatchView(ModalScreen[None]):
 
 class SettingsView(ModalScreen[None]):
     BINDINGS = [Binding("escape,q,s", "app.pop_screen", "Close"),
-                Binding("e", "app.edit_config", "Edit config")]
+                Binding("1,e", "app.edit_config('settings')", "Project settings"),
+                Binding("2", "app.edit_config('orchestration')", "Orchestration"),
+                Binding("3", "app.edit_config('accounts')", "Accounts"),
+                Binding("k", "app.check_config", "Check configuration")]
 
     def __init__(self, body: Any):
         super().__init__()
@@ -918,55 +926,89 @@ class BridgeApp(App[None]):
                 self.refresh_agents()
                 self.notify(f"{name} marked available")
 
-    def _settings_body(self) -> Any:
+    def _settings_body(self) -> Text:
         b = self.bridge
         out = Text()
-        out.append(f"Project  {b.root}\nSource   {b.orch.source}\n", style="bold")
+        out.append(f"Project  {b.root}\n", style="bold")
+        out.append("Configuration files\n", style="bold")
+        try:
+            directory = config_dir(b.root)
+            if directory == LEGACY_AI_DIR:
+                out.append("Migration required: legacy .ai configuration.\n"
+                           "Run aok config-migrate, review the preview, then --apply.\n", style="yellow")
+                return out
+            settings = load_project_settings(b.root)
+            for key, (name, description) in CONFIG_FILES.items():
+                present = read_project_config_bytes(b.root, name) is not None
+                state = "present" if present else ("missing" if key == "settings" else "optional / not configured")
+                out.append(f"  {name}  [{state}]\n")
+                out.append(f"    {description}\n", style="dim")
+            if settings is None:
+                out.append("Project settings missing; defaults are not proof of setup. "
+                           "Run aok init to configure the project.\n", style="yellow")
+            else:
+                out.append("Intended IDE hosts (native discovery unverified)\n", style="bold")
+                selected = [f"{host} ({selection.format})" for host, selection in
+                            settings.integrations.hosts.items() if selection.enabled]
+                out.append("  " + (", ".join(selected) or "none requested") + "\n")
+            out.append("Check configuration: k or aok config-check\n"
+                       "Check workspace adapters: aok integrations check --project .\n"
+                       "Check execution providers: aok health\n", style="dim")
+            b.reload_config()
+            if b._reload_error is not None:
+                out.append("Configuration reload blocked: " + b._reload_error[1] + "\n", style="red")
+                out.append("The previous routing below is not current.\n", style="yellow")
+        except (ValueError, OSError) as exc:
+            out.append("Configuration blocked: " + redact(str(exc), 300) + "\n"
+                       "Run aok config-check; review conflicting files before editing.\n", style="red")
+            return out
+        out.append(f"\nActive routing  {b.orch.source}\n", style="bold")
+        if b.orch.source.startswith("legacy"):
+            out.append("Execution profile not configured; default routing applies.\n", style="yellow")
         out.append(f"Stages   {' → '.join(b.orch.workflow.stages)}\n")
         for role in b.orch.roles:
             out.append(f"{role:<9}{', '.join(b.orch.role(role).agents) or '-'}\n")
         fallback = b.orch.routing.quota_fallback
-        out.append(f"Quota fallback  {'on' if fallback.enabled else 'off'}\n\n")
-        path = self._config_path()
-        if path is None:
-            out.append("No .ai/orchestrator.yaml or .ai/config.json: defaults apply.\n"
-                       "Copy one of the kit's examples/*.yaml to .ai/orchestrator.yaml and "
-                       "press e to edit it.", style="dim")
-            return out
-        out.append(f"{path.relative_to(b.root)}  (press e to edit)\n", style="bold")
-        lexer = "yaml" if path.suffix in (".yaml", ".yml") else "json"
-        return Group(out, Syntax(redact(path.read_text(), 20_000), lexer, line_numbers=True))
+        out.append(f"Quota fallback  {'on' if fallback.enabled else 'off'}\n")
+        out.append("\nEdit an existing file: 1 settings · 2 orchestration · 3 accounts\n", style="dim")
+        return out
 
     def action_settings(self) -> None:
         with self._guard():
             self.push_screen(SettingsView(self._settings_body()))
 
-    def _config_path(self) -> Path | None:
-        for name in ("orchestrator.yaml", "config.json"):
-            path = self.bridge.root / AI_DIR / name
-            if path.exists():
-                return path
-        return None
+    def action_check_config(self) -> None:
+        self._human_cmd("config-check")
+        if isinstance(self.screen, SettingsView):
+            self.pop_screen()
+            self.action_settings()
 
-    def action_edit_config(self) -> None:
-        path = self._config_path()
-        if path is None:
-            self.notify("No config yet: copy an example to .ai/orchestrator.yaml first",
-                        severity="warning")
-            return
-        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or ("notepad" if os.name == "nt" else "vi")
+    def action_edit_config(self, target: str = "settings") -> None:
         with self._guard():
+            if config_dir(self.bridge.root) == LEGACY_AI_DIR:
+                self.notify("Legacy .ai configuration: run aok config-migrate --apply first",
+                            severity="warning")
+                return
+            name, _ = CONFIG_FILES[target]
+            if read_project_config_bytes(self.bridge.root, name) is None:
+                command = ("aok init" if target == "settings" else
+                           "aok config-init to choose an example")
+                self.notify(f"{name} does not exist. Run {command}.", severity="warning")
+                return
+            path = self.bridge.root / name
+            editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or ("notepad" if os.name == "nt" else "vi")
             arguments = shlex.split(editor, posix=os.name != "nt")
             if os.name == "nt":
                 arguments = [a[1:-1] if len(a) >= 2 and a[0] == a[-1] == '"' else a for a in arguments]
             if not arguments:
                 raise ValueError("No editor command configured")
             with self.suspend():
-                subprocess.run([*arguments, str(path)], check=False)
+                subprocess.run([*arguments, str(path)], cwd=self.bridge.root, check=False)
             self.bridge.reload_config()
-        if isinstance(self.screen, SettingsView):
-            self.pop_screen()
-        self.action_refresh()
+            if isinstance(self.screen, SettingsView):
+                self.pop_screen()
+                self.action_settings()
+            self.action_refresh()
 
     @work
     async def action_quit(self) -> None:
@@ -986,13 +1028,26 @@ def run_tui() -> None:
         root = find_root()
     except RuntimeError as e:
         sys.exit(f"{e}\nRun aok inside a git project, or aok init <dir>.")
-    if not (root / AI_DIR).exists():
-        answer = input(f"aok is not set up in {root}. Install it here? [y/N] ")
+    try:
+        if config_dir(root) == LEGACY_AI_DIR:
+            sys.exit("Legacy .ai configuration detected. Run aok config-migrate to preview, "
+                     "then aok config-migrate --apply.")
+        settings = load_project_settings(root)
+        local = any(read_project_config_bytes(root, name) is not None
+                    for name, _ in list(CONFIG_FILES.values())[1:])
+    except (ValueError, OSError) as exc:
+        sys.exit(f"Configuration blocked: {redact(str(exc), 300)}\n"
+                 "Run aok config-check before opening the dashboard.")
+    if settings is None and not local:
+        answer = input(f"Project settings missing in {root}. Configure aok here? [y/N] ")
         if answer.strip().lower() != "y":
             return
         from .cli import _server_entry
         for name in install.install(root, server=_server_entry()):
             print("updated", name)
+    elif settings is None:
+        print("Local orchestration/accounts found, but project settings are missing. "
+              "Defaults apply; run aok init to complete setup.")
     observer = platforms.execution_block_reason() is not None
     bridge = Bridge(root, create=not observer)
     if not observer:

@@ -1,5 +1,7 @@
 {
-  "enabledMcpjsonServers": ["aok"],
+  "enabledMcpjsonServers": [
+    "aok"
+  ],
   "permissions": {
     "deny": [
       "Bash(*aok approve*)",
@@ -31,7 +33,18 @@
       "Read(~/.codex/auth.json)",
       "Read(~/.codex-accounts/**)",
       "Read(~/.agent-bridge/homes/**)",
-      "Read(~/.gemini/antigravity-cli/**)"
+      "Read(~/.gemini/antigravity-cli/**)",
+      "Bash(*aok config-migrate*)",
+      "Bash(*aok config-set*)",
+      "Bash(*aok config-unset*)",
+      "Bash(*aok reconcile-effect*)",
+      "Bash(*-m bridge config-migrate*)",
+      "Bash(*-m bridge config-set*)",
+      "Bash(*-m bridge config-unset*)",
+      "Bash(*-m bridge reconcile-effect*)",
+      "Edit(/.aok/**)",
+      "Write(/.aok/**)",
+      "Write(/.ai/**)"
     ]
   }
 }

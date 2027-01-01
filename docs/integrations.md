@@ -7,28 +7,52 @@ Execution still requires supported provider CLIs, authentication, Git and a
 supported local execution host. Native Windows is an observer; use WSL2
 for execution. A remote browser alone cannot run provider CLI processes.
 
-## Generate host adapters
+## Configure and generate host adapters
 
-The exporter stages a project-bound skill and host configuration outside the
-selected repository; it never overwrites existing directories, modifies host
-settings, installs a plugin, or logs in to a provider.
+Owner-managed `.aok/settings.yaml` is the project settings source. The `runtime` namespace
+owns safety/business/verification configuration; the `integrations.hosts` namespace selects
+which reviewed adapters are intended, without granting provider permission:
+
+```yaml
+version: 1
+runtime:
+  verify_sandbox: auto
+integrations:
+  hosts:
+    claude: {enabled: true, format: workspace}
+    codex: {enabled: true, format: workspace}
+    antigravity: {enabled: true, format: workspace}
+    opencode: {enabled: false, format: workspace}
+    generic: {enabled: false, format: workspace}
+```
+
+An explicit host mapping disables omitted hosts. Select exactly one format per host
+(workspace or supported plugin); no two active versions of the same skill. Legacy projects
+without settings have staging compatibility until migrated. A first `aok init` defaults
+to Claude workspace, but choosing only Codex/Agy does not install Claude instructions.
+No existing host files are silently overwritten.
 
 ```sh
 aok integrations list
-aok integrations export claude /tmp/my-project-claude --project /path/to/project --format plugin
-aok integrations export codex /tmp/my-project-codex --project /path/to/project
-aok integrations export antigravity /tmp/my-project-agy --project /path/to/project
-aok integrations export opencode /tmp/my-project-opencode --project /path/to/project
-aok integrations export generic /tmp/my-project-generic --project /path/to/project
+aok integrations check --project .
+aok integrations export claude /tmp/my-project-claude --project .
+aok integrations export codex /tmp/my-project-codex --project .
+aok integrations export antigravity /tmp/my-project-agy --project .
 ```
 
-Use existing parent directories and new staging directory names. Review the
-generated files and merge workspace files into the intended repo manually
-without replacing existing config; alternatively use the host's documented
-local-plugin workflow. Do not install both formats for the same project.
-The pack includes a SHA-256 manifest for all generated payload files.
-Do not publish project-bound packs; they contain the absolute local path.
-Regenerate when relocating a project.
+To use another host or plugin format, change its owner-reviewed selection in settings first.
+The exporter stages a project-bound skill and host config **outside** the selected repo.
+Review the output and merge workspace files manually (one canonical shared skill directory
+for Codex/Agy), or install the plugin by the vendor's supported local workflow. Do not
+overwrite existing host config or install both formats. The manifest binds each file SHA-256;
+the pack contains absolute project paths, so do not publish it. Regenerate if moving a project.
+
+Run `aok integrations check --project .` before and after installation. A workspace conflict
+(e.g. stale/duplicate AOK skill, wrong MCP project binding, shadowed managed AGENTS or invalid
+settings) is a blocker; the preflight points to the conflicting file. Missing intended
+workspace adapter is not proof of readiness. Staged export can be used to prepare a reviewed
+repair. A workspace check is static, not native IDE plugin discovery or a global-user
+settings audit.
 
 | Host | Workspace export | Plugin export | Native discovery/install verification |
 |---|---|---|---|
@@ -81,7 +105,7 @@ async def run(project: str):
 ```
 
 Use one owning SDK client per project per process. Do not run it concurrently
-with other CLI/MCP owners for the same project. It opens its store inside an async
+with other CLI/MCP owners for the same project. IDE agents are not constrained by AOK's internal worktree lock if they edit directly. Use one AOK-managed writer and make other host sessions read-only, or use isolated worktrees. It opens its store inside an async
 context manager and stops/parks outstanding runs at close. Background execution
 and bounded status polling match the MCP interface. If the state is active after
 the wait window, continue polling **inside** the open context; a context exit is

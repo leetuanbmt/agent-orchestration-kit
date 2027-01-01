@@ -1,19 +1,19 @@
 """A protected file a stopped run changed stays in health until a human restores or edits it
-(audit SEC-04), including files git cannot see such as .ai/orchestrator.yaml."""
+(audit SEC-04), including files git cannot see such as .aok/orchestrator.yaml."""
 
 from __future__ import annotations
 
 import json
 
 from bridge.models import PROTECTED_VIOLATION, State
-from tests.conftest import git, run, spec
+from tests.conftest import git, run, spec, write_runtime_settings
 
-YAML = ".ai/orchestrator.yaml"
+YAML = ".aok/orchestrator.yaml"
 
 
 def tamper(make_bridge, repo, monkeypatch, content: str = "workflow: {stages: [execute, test]}"):
-    (repo / ".ai").mkdir(exist_ok=True)
-    (repo / ".gitignore").write_text(".env\n.ai/orchestrator.yaml\n")
+    (repo / ".aok").mkdir(exist_ok=True)
+    (repo / ".gitignore").write_text(".env\n.aok/orchestrator.yaml\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "ignore orchestrator")
     monkeypatch.setenv("FAKE_CODEX_WRITE", f"src/app.py=x = 2\n;{YAML}={content}")
@@ -25,8 +25,8 @@ def tamper(make_bridge, repo, monkeypatch, content: str = "workflow: {stages: [e
 
 # @pt.id KIT-SEC-TAMPER-001-ignored-config
 # @pt.item A git-ignored protected config a stopped run rewrote is reported by health
-# @pt.condition the agent writes the git-ignored .ai/orchestrator.yaml; the task is BLOCKED
-# @pt.expected health lists .ai/orchestrator.yaml in protected_dirty and ok is false; the attempt records protected_after
+# @pt.condition the agent writes the git-ignored .aok/orchestrator.yaml; the task is BLOCKED
+# @pt.expected health lists .aok/orchestrator.yaml in protected_dirty and ok is false; the attempt records protected_after
 # @pt.target Bridge.health, review.protected_after, Store.protected_left
 # @pt.method integration
 # @pt.legacy audit SEC-04: protected_dirty stayed empty and the next bridge loaded the tampered stages
@@ -66,7 +66,7 @@ def test_attempt_without_hashes_ignored(make_bridge, repo):
     b.store.start_attempt(t, 1, "execute")
     b.store.finish_attempt(t, 1, verification={"passed": False,
                                                "scope_violations": [f"{PROTECTED_VIOLATION}{YAML}"]})
-    (repo / ".ai").mkdir(exist_ok=True)
+    (repo / ".aok").mkdir(exist_ok=True)
     (repo / YAML).write_text("anything\n")
     assert b.store.protected_left() == []
     assert YAML not in run(b.health())["protected_dirty"]
@@ -74,19 +74,19 @@ def test_attempt_without_hashes_ignored(make_bridge, repo):
 
 # @pt.id KIT-SEC-TAMPER-004-tracked-once
 # @pt.item A tracked protected file reported by git and by the attempt appears once
-# @pt.condition the agent rewrites the committed .ai/config.json; the task is BLOCKED
-# @pt.expected protected_dirty is exactly [".ai/config.json"]
+# @pt.condition the agent rewrites the committed .aok/settings.yaml; the task is BLOCKED
+# @pt.expected protected_dirty is exactly [".aok/settings.yaml"]
 # @pt.target Bridge.health
 # @pt.method integration
 # @pt.legacy none
 def test_tracked_tamper_listed_once(make_bridge, repo, monkeypatch):
-    (repo / ".ai").mkdir(exist_ok=True)
-    (repo / ".ai" / "config.json").write_text("{}\n")
+    (repo / ".aok").mkdir(exist_ok=True)
+    write_runtime_settings(repo)
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "cfg")
     monkeypatch.setenv("FAKE_CODEX_WRITE",
-                       f"src/app.py=x = 2\n;.ai/config.json={json.dumps({'sandbox': 'read-only'})}")
+                       f"src/app.py=x = 2\n;.aok/settings.yaml={json.dumps({'version': 1, 'runtime': {'sandbox': 'read-only'}})}")
     b = make_bridge()
     t = run(b.create_task(spec()))["task_id"]
     assert run(b.execute_task(t, wait=True))["state"] == State.BLOCKED
-    assert run(b.health())["protected_dirty"] == [".ai/config.json"]
+    assert run(b.health())["protected_dirty"] == [".aok/settings.yaml"]

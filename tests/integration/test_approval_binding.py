@@ -8,7 +8,7 @@ import pytest
 
 from bridge.models import State, TransitionError
 from bridge.review import EvidenceError, current_head
-from tests.conftest import git, run, spec
+from tests.conftest import git, run, spec, write_runtime_settings
 
 
 def verified_task(b, monkeypatch, **extra) -> str:
@@ -248,7 +248,7 @@ def test_later_other_attempt_untracked_allowed(make_bridge, repo, monkeypatch):
 
 # @pt.id KIT-SEC-BIND-013-protected-untracked
 # @pt.item Changed protected policy requires fresh evidence
-# @pt.condition .ai/config.json is created after the verified attempt reaches REVIEW
+# @pt.condition .aok/settings.yaml is created after the verified attempt reaches REVIEW
 # @pt.expected client approval is rejected until reverified
 # @pt.target Bridge._assert_verified_content via review_task
 # @pt.method integration
@@ -256,7 +256,7 @@ def test_later_other_attempt_untracked_allowed(make_bridge, repo, monkeypatch):
 def test_new_protected_untracked_allowed(make_bridge, repo, monkeypatch):
     b = make_bridge()
     t = verified_task(b, monkeypatch)
-    (repo / ".ai").mkdir(exist_ok=True)
-    (repo / ".ai" / "config.json").write_text("{}\n")
+    (repo / ".aok").mkdir(exist_ok=True)
+    write_runtime_settings(repo)
     with pytest.raises(TransitionError, match="since verification"):
         run(b.review_task(t, "approve", "ok"))

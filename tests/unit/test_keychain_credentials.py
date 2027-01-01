@@ -127,10 +127,10 @@ workflow: {stages: [execute, test]}
 # @pt.legacy none
 def test_set_token_prompts_and_deletes(fake_security, fake_claude, tmp_path, monkeypatch):
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     home = tmp_path / "homes" / "cl"
     home.mkdir(parents=True)
-    (root / ".ai" / ("orchestrator" + ".yaml")).write_text(YAML % home)
+    (root / ".aok" / ("orchestrator" + ".yaml")).write_text(YAML % home)
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
     real = subprocess.run
 
@@ -193,8 +193,8 @@ def test_show_and_verify_account(fake_security, repo, tmp_path):
 
     home = tmp_path / "homes" / "kc"
     home.mkdir(parents=True)
-    (repo / ".ai").mkdir(exist_ok=True)
-    (repo / ".ai" / "orchestrator.yaml").write_text(SHOW_YAML % home)
+    (repo / ".aok").mkdir(exist_ok=True)
+    (repo / ".aok" / "orchestrator.yaml").write_text(SHOW_YAML % home)
     b = Bridge(repo, Cfg(claude_bin="/nonexistent/claude"), create=False)
     acc = b._account("kc")
     shown = b.show_account("kc")

@@ -147,7 +147,7 @@ def test_project_account_help_not_stale(capsys):
     for stale in ("add an account and its agent", "(after any default)",
                   "added with project-account-add"):
         assert stale not in texts
-    assert "print the agent line to paste into .ai/orchestrator.yaml" in texts
+    assert "print the agent line to paste into .aok/orchestrator.yaml" in texts
     assert "(writes nothing)" in texts
-    assert "of an account in .ai/accounts.yaml" in texts
+    assert "of an account in .aok/accounts.yaml" in texts
     assert "its Keychain token; its home is kept" in texts

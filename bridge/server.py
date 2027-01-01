@@ -18,7 +18,7 @@ from .service import Bridge
 
 INSTRUCTIONS = (
     "Multi-agent orchestration bridge for THIS project. Roles (planner, executor, reviewer) map "
-    "to agents configured in .ai/orchestrator.yaml; bridge_list_agents shows them. "
+    "to agents configured in .aok/orchestrator.yaml; bridge_list_agents shows them. "
     "Task flow: bridge_create_task -> bridge_execute_task -> bridge_task_status(wait_s) -> "
     "bridge_task_result -> bridge_review_task (when you are the reviewer). Planner-agent flow: "
     "bridge_plan -> bridge_workflow_status(wait_s) -> bridge_run_workflow. Never approve without "
@@ -65,7 +65,7 @@ async def bridge_list_accounts() -> dict[str, Any]:
 async def bridge_account_usage(account: str | None = None) -> dict[str, Any]:
     """Read-only per-account usage: state, configured limit checks (used, threshold,
     remaining, reset time, source), spend by day/week/month and provider quota. Pass `account`
-    to narrow it to one account. Limits are human-owned config in .ai/accounts.yaml (account limits);
+    to narrow it to one account. Limits are human-owned config in .aok/accounts.yaml (account limits);
     this tool cannot change them."""
     async def usage() -> dict[str, Any]:
         b = bridge()

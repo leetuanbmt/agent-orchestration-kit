@@ -169,7 +169,7 @@ BAD_SPECS = {
     "traversal": ({"allowed_paths": ["../outside"]}, "traversal"),
     "absolute": ({"allowed_paths": ["/etc/**"]}, "project-relative"),
     "git-dir": ({"allowed_paths": [".git/**"]}, "protected"),
-    "ai-config": ({"allowed_paths": [".ai/**"]}, "protected"),
+    "ai-config": ({"allowed_paths": [".aok/**"]}, "protected"),
     "not-allowlisted": ({"verification_commands": ["curl http://example.com"]}, "not allowlisted"),
     "objective-too-long": ({"objective": "x" * 4001}, "4000"),
     "timeout-too-low": ({"timeout_s": 5}, "timeout_s"),

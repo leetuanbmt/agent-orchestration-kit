@@ -36,12 +36,13 @@ exposes these tools.
 |---|---|
 | `doctor` | Project-independent platform capability preflight; no provider login or execution is attempted |
 | `integrations list` | Describe AI host export formats, installed binary paths and unverified native-install status |
+| `integrations check [--project PATH]` | Read-only workspace preflight for `.aok/settings.yaml`, selected host formats, stale/duplicate skill or conflicting MCP root; no native IDE or global scan |
 | `integrations export HOST OUTPUT --project PATH [--format FORMAT]` | Stage canonical skills, agent and MCP config in a new directory; see [integrations](integrations.md) |
 | `init [dir] [--force]` | Install the kit into a project (default: current directory) |
-| `uninstall [dir] [--purge]` | Remove what `init` added, keeping files you edited; `--purge` also deletes `.ai/` |
-| `config-init [example]` | Human only: write `.ai/orchestrator.yaml` and `.ai/accounts.yaml` from a shipped example pair (refuses if either exists); without an argument, list the examples and the path of `config.example.json` |
-| `config-check [--json]` | Validate `.ai/orchestrator.yaml` and `.ai/accounts.yaml` (or the legacy config); `deprecated` lists settings in an older location; `warnings` lists budgets that fail closed and accounts that still use `token_env` (`ok` stays true) |
-| `config-migrate [--apply] [--json]` | Human only: preview moving accounts to `.ai/accounts.yaml` and agents/roles to `orchestrator.yaml`; `--apply` backs both files up to `.ai/backup-<stamp>/` and writes them. Refuses if the effective configuration would change |
+| `uninstall [dir] [--purge]` | Remove what `init` added, keeping files you edited; `--purge` also deletes `.aok/` |
+| `config-init [example]` | Human only: write `.aok/orchestrator.yaml` and `.aok/accounts.yaml` from a shipped example pair (refuses if either exists); without an argument, list the examples and the settings template |
+| `config-check [--json]` | Validate `.aok/orchestrator.yaml` and `.aok/accounts.yaml` (or the legacy config); `deprecated` lists settings in an older location; `warnings` lists budgets that fail closed and accounts that still use `token_env` (`ok` stays true) |
+| `config-migrate [--apply] [--json]` | Human only: preview migration of known legacy `.ai/` settings, account and orchestration files to `.aok/`; `--apply` backs up originals, writes canonical YAML and removes the legacy active files; refuses ambiguity or effective configuration changes |
 | `serve` | MCP stdio server (what `.mcp.json` runs) |
 
 ### Monitoring
@@ -64,7 +65,7 @@ output is piped. (`config-migrate`, `config-set`, `config-unset`, `project-accou
 run.)
 
 `project-account-add`, `project-account-limits`, `project-account-remove`, `project-agent-add`
-and `project-agent-remove` refuse to run until `.ai/orchestrator.yaml` exists (`missing: start
+and `project-agent-remove` refuse to run until `.aok/orchestrator.yaml` exists (`missing: start
 one with config-init first`). `init` does not create it; `config-init <example>` does.
 
 ### Tasks and workflows
@@ -77,6 +78,7 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | `execute <id>` | Run a task |
 | `status <id> [--wait S]` | Task state, optionally waiting for a change |
 | `result <id>` | Task result with patch, checks and local member handoff history |
+| `logs <id> [--export]` | List actual attempt log metadata; human-only export of bounded redacted completed logs into ignored `.aok/logs/` (no move of central history) |
 | `branch-review --base REF --head REF [--expect-digest SHA256]` | Read-only committed diff evidence; explicit branch base, exact commit IDs, redacted patch, deterministic Git whitespace findings; no agent, checks of business logic, merge or approval. BLOCKED exits 1. |
 | `assign-member <id> (--member LABEL \| --clear) --reason TEXT` | Human only, type task ID in an interactive terminal; local responsibility label and audit reason, separate from AI route/account. Not authentication or team RBAC. |
 | `review <id> --decision approve\|rework\|block --notes TEXT` | Review a task in `REVIEW` |
@@ -132,18 +134,18 @@ These need an interactive terminal and a typed confirmation (or the TUI). The
 | `account-add <name> --provider openai\|anthropic\|google\|opencode [--home DIR] [--device-auth]` | Create a machine-wide account under `~/.agent-bridge/homes/` (or register `--home`), then log in |
 | `account-set-token <name> [--delete]` | Store a setup-token or API key for an account with `credential: file` or `credential: keychain`. `file`: reads the secret from a no-echo prompt, or one line on stdin when it is a pipe, refuses a value without the account's prefix, and writes `~/.agent-bridge/credentials/<name>` atomically with mode `0600` in a `0700` directory. `keychain` (macOS only): `security` prompts for the secret on the terminal. The secret never passes through argv. `--delete` removes the stored secret. Refuses other accounts. Needs a terminal on stdout |
 | `account-remove <name>` | Forget a machine-wide account; deletes its home only if `account-add` created it |
-| `project-account-add <name> (--provider P \| --login L) [--home DIR] [--credential file\|keychain \| --token-env VAR] [--credential-kind oauth_token\|api_key] [--agent NAME] [--model M] [--executor] [--json]` | Declare an account in `.ai/accounts.yaml` (a new home, or a reference to a registry login); prints the agent line to paste into `orchestrator.yaml`. `--credential file` (any OS, the one for Linux), `--credential keychain` (macOS) and `--token-env` (any OS; `config-check` warns about it) are alternatives; `--credential-kind` says whether that secret is a `claude setup-token` token (default) or a Console API key. Needs `.ai/orchestrator.yaml` |
-| `project-account-limits <name> [--five-hour-pct N] [--weekly-pct N] [--clear]` | Set or clear an account's window limits in `.ai/accounts.yaml` |
-| `project-agent-add <agent> (--account A \| --adapter client) [--model M] [--allow-bash] [--role R] [--default] [--apply] [--json]` | Add an agent to `.ai/orchestrator.yaml` (adapter from the account's provider) and, with `--role`, to that role (`--default` makes it first). Previews unless `--apply`, which backs the file up to `.ai/backup-<stamp>/`; comments are not kept |
+| `project-account-add <name> (--provider P \| --login L) [--home DIR] [--credential file\|keychain \| --token-env VAR] [--credential-kind oauth_token\|api_key] [--agent NAME] [--model M] [--executor] [--json]` | Declare an account in `.aok/accounts.yaml` (a new home, or a reference to a registry login); prints the agent line to paste into `orchestrator.yaml`. `--credential file` (any OS, the one for Linux), `--credential keychain` (macOS) and `--token-env` (any OS; `config-check` warns about it) are alternatives; `--credential-kind` says whether that secret is a `claude setup-token` token (default) or a Console API key. Needs `.aok/orchestrator.yaml` |
+| `project-account-limits <name> [--five-hour-pct N] [--weekly-pct N] [--clear]` | Set or clear an account's window limits in `.aok/accounts.yaml` |
+| `project-agent-add <agent> (--account A \| --adapter client) [--model M] [--allow-bash] [--role R] [--default] [--apply] [--json]` | Add an agent to `.aok/orchestrator.yaml` (adapter from the account's provider) and, with `--role`, to that role (`--default` makes it first). Previews unless `--apply`, which backs the file up to `.aok/backup-<stamp>/`; comments are not kept |
 | `project-agent-remove <agent> [--apply] [--json]` | Remove an agent and its role entries; refuses a role it would empty; lists unfinished tasks pinned to it. Same preview and backup |
 | `project-account-remove <name>` | Remove an account `accounts.yaml` owns and its Keychain token or credential file; keeps the home. Refuses while an agent uses it, naming the agents and `project-agent-remove` |
-| `config-set <key> <value> [--apply] [--json]` | Set one setting in the `.ai` file that owns it, after validating the whole configuration. Previews unless `--apply`, which backs the file up to `.ai/backup-<stamp>/` and writes it atomically |
+| `config-set <key> <value> [--apply] [--json]` | Set one setting in the owner file that owns it, after validating the whole configuration. Previews unless `--apply`, which backs the file up to `.aok/backup-<stamp>/` and writes it atomically |
 | `config-unset <key> [--apply] [--json]` | Remove one setting the same way (it falls back to its default) |
 
 `config-set` and `config-unset` take a dotted key. The first segment picks the file: `accounts` is
-`.ai/accounts.yaml`; `version`, `agents`, `roles`, `routing`, `workflow` and `security` are
-`.ai/orchestrator.yaml`; a bridge setting such as `verify_sandbox` is `.ai/config.json`. Without an
-`orchestrator.yaml` only `config.json` keys are accepted. The value is parsed as YAML, so `5`,
+`.aok/accounts.yaml`; `version`, `agents`, `roles`, `routing`, `workflow` and `security` are
+`.aok/orchestrator.yaml`; a bridge setting such as `verify_sandbox` is `.aok/settings.yaml`. Without an
+`orchestrator.yaml` only `.aok/settings.yaml` keys are accepted. The value is parsed as YAML, so `5`,
 `true`, `null`, `[a, b]`, `{five_hour_pct: 80}` and plain text all work. Examples:
 
 ```bash
@@ -154,18 +156,18 @@ aok config-set accounts.cx.limits.weekly_pct 90 --apply
 aok config-set accounts.cx.max_concurrency 2 --apply
 aok config-set routing.quota_fallback.enabled true --apply
 aok config-set workflow.max_rework 1 --apply
-aok config-set verify_sandbox strict --apply     # .ai/config.json: flagged as a security setting
+aok config-set verify_sandbox strict --apply     # .aok/settings.yaml: flagged as a security setting
 aok config-unset accounts.cx.limits --apply
 ```
 
 Refused, with nothing written: an invalid result (the message names the problem), a change that
 would create an outdated layout (for example `workflow.verify_sandbox`, which belongs in
-`config.json`), an account declared in `orchestrator.yaml` (change it there, or run
+`.aok/settings.yaml`), an account declared in `orchestrator.yaml` (change it there, or run
 `config-migrate`), and any key ending in `token`, `secret` or `password` (`token_env` is allowed;
-no secrets in `.ai` files). A value equal to the current one writes nothing. Comments in a YAML
-file are not kept; the original is in the backup. `config.json` keys marked as security settings
+no secrets in `.aok` files). A value equal to the current one writes nothing. Comments in a YAML
+file are not kept; the original is in the backup. `.aok/settings.yaml` keys marked as security settings
 (`sandbox`, `verify_*`, `protected_paths`, `sensitive_paths`, `env_deny`, `env_allow`,
-`claude_hook_settings`, `ignore_user_config`) print "security setting: .ai/config.json is tracked,
+`claude_hook_settings`, `ignore_user_config`) print "security setting: .aok/settings.yaml is tracked,
 so this applies to every clone".
 
 ### Evidence contracts and review-only tasks

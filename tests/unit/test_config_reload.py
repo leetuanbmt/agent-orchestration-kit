@@ -34,9 +34,9 @@ def no_registry(monkeypatch, fake_codex):
 
 
 def project(repo):
-    """The shared throwaway git repo with .ai files written before any Bridge is built."""
+    """The shared throwaway git repo with .aok files written before any Bridge is built."""
     root = repo
-    ai = root / ".ai"
+    ai = root / ".aok"
     ai.mkdir(parents=True, exist_ok=True)
     (ai / "accounts.yaml").write_text("accounts: {cx: {provider: openai}}\n")
     (ai / "orchestrator.yaml").write_text(ONE)
@@ -64,7 +64,7 @@ def test_reload_orchestrator(repo):
     b._adapters["x"] = object()
     b.gate._reports[("cx", 0.0)] = (0.0, 0, {})
     assert "other" not in b.orch.agents
-    (root / ".ai" / "orchestrator.yaml").write_text(TWO)
+    (root / ".aok" / "orchestrator.yaml").write_text(TWO)
     same = b
     assert b.reload_config() is True
     assert b is same and "other" in b.orch.agents
@@ -88,8 +88,8 @@ def test_no_change(repo):
 
 
 # @pt.id KIT-RELOAD-003
-# @pt.item Reload picks up accounts.yaml and config.json edits
-# @pt.condition accounts.yaml limits and config.json change
+# @pt.item Reload picks up accounts.yaml and settings.yaml edits
+# @pt.condition accounts.yaml limits and settings.yaml change
 # @pt.expected each change reloads and clears caches
 # @pt.target bridge.service.Bridge.reload_config
 # @pt.method unit
@@ -97,12 +97,12 @@ def test_no_change(repo):
 def test_reload_accounts_and_config(repo):
     root = project(repo)
     b = Bridge(root)
-    (root / ".ai" / "accounts.yaml").write_text(
+    (root / ".aok" / "accounts.yaml").write_text(
         "accounts: {cx: {provider: openai, limits: {weekly_pct: 90}}}\n")
     b._adapters["x"] = object()
     assert b.reload_config() is True
     assert b.orch.accounts["cx"].limits.weekly_pct == 90 and b._adapters == {}
-    (root / ".ai" / "config.json").write_text('{"network_retries": 2}')
+    (root / ".aok" / "settings.yaml").write_text("version: 1\nruntime: {network_retries: 2}\n")
     b.gate._reports[("cx", 0.0)] = (0.0, 0, {})
     assert b.reload_config() is True
     assert b.cfg.network_retries == 2 and b.gate._reports == {}
@@ -119,7 +119,7 @@ def test_invalid_edit(repo, monkeypatch):
     root = project(repo)
     b = Bridge(root)
     orch = b.orch
-    path = root / ".ai" / "orchestrator.yaml"
+    path = root / ".aok" / "orchestrator.yaml"
     for bad in ("agents: [unclosed\n  - : :", BAD_ROLE):
         path.write_text(bad)
         assert b.reload_config() is False
@@ -150,7 +150,7 @@ def test_deferred_while_running(repo):
     root = project(repo)
     b = Bridge(root)
     orch = b.orch
-    (root / ".ai" / "orchestrator.yaml").write_text(TWO)
+    (root / ".aok" / "orchestrator.yaml").write_text(TWO)
     live = Live()
     b._runs["T1"] = live
     assert b.reload_config() is False and b.orch is orch
@@ -172,7 +172,7 @@ def test_injected_never_reloads(repo):
     cfg = BridgeConfig()
     orch = orchestrator.load(root, cfg)
     b = Bridge(root, cfg=cfg, orch=orch)
-    (root / ".ai" / "orchestrator.yaml").write_text(TWO)
+    (root / ".aok" / "orchestrator.yaml").write_text(TWO)
     assert b.reload_config() is False
     assert b.orch is orch
 
@@ -209,7 +209,7 @@ def test_revert_clears_error(repo):
     root = project(repo)
     b = Bridge(root)
     orch = b.orch
-    path = root / ".ai" / "orchestrator.yaml"
+    path = root / ".aok" / "orchestrator.yaml"
     path.write_text(BAD_ROLE)
     assert b.reload_config() is False
     report = asyncio.run(b.health())

@@ -35,7 +35,7 @@ packages = ["bridge"]
 ".claude/skills/agent-orchestration" = "bridge/kit/.claude/skills/agent-orchestration"
 "templates/claude-settings.json" = "bridge/kit/templates/claude-settings.json"
 "examples" = "bridge/kit/examples"
-".ai/config.example.json" = "bridge/kit/.ai/config.example.json"
+"templates/aok.example.yaml" = "bridge/kit/templates/aok.example.yaml"
 
 [dependency-groups]
 dev = [

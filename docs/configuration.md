@@ -5,43 +5,34 @@
 New to the settings? Start with the [configuration guide](configuration-guide.md); this page
 lists every key and default.
 
-aok reads three optional files from the project's `.ai/` directory. Each setting has
-one owner:
+AOK has one tracked project settings file, `.aok/settings.yaml` under its dedicated project-local directory. Runtime
+settings and integration intent are separate namespaces in that file; account and routing
+data remain separate local, ignored files (never publish credentials).
 
 | File | Owns | Tracked by git |
 |---|---|---|
-| `.ai/accounts.yaml` | The accounts this project uses: provider, home or a `login:` reference, credentials reference, `max_concurrency`, `limits` | No (it names machine-specific auth homes) |
-| `.ai/orchestrator.yaml` | Agents, roles, routing and workflow stages | No |
-| `.ai/config.json` | Safety and runtime: timeouts, Codex sandbox, verification sandbox, path rules, env rules, verification allowlist | Yes (an agent changing it is a scope violation) |
+| `.aok/settings.yaml` | `version: 1`, `runtime:` safety/timeouts/verification/business pins, `integrations:` host selection | Yes; owner reviews changes as security changes |
+| `.aok/accounts.yaml` | Local account references/provider/home/limits | No |
+| `.aok/orchestrator.yaml` | Local agents, roles, routing and workflow stages | No |
 
-`aok init` writes `.ai/.gitignore`, which ignores everything in `.ai/` except
-`config.json` and `.gitignore` itself.
+New installations create `.aok/settings.yaml` if absent. `.aok/.gitignore` keeps local account/routing declarations, backups and exported logs out of Git; only settings.yaml and .gitignore are shareable. The machine-private database and live logs remain outside the worktree, preserving task evidence and preventing accidental commits. The owner-managed YAML is never a credential store.
 
-Because `.ai/config.json` is shared through git, a commit that loosens it (for example
-`"verify_sandbox": "none"` or a shorter `env_deny`) applies to everyone who pulls it. Review
-every change to that file as a security change.
+**Migration:** existing projects with only `.ai/config.json` can be read for compatibility,
+but migrate explicitly before changing runtime settings. `aok config-migrate` previews;
+`aok config-migrate --apply` backs up the original and writes the new YAML, then removes
+the old JSON. If both active files exist, AOK refuses ambiguous configuration; reconcile the
+files with the owner rather than choosing an override or deleting unreviewed values.
+The known legacy `.ai/accounts.yaml` and `.ai/orchestrator.yaml` are also moved into `.aok/` during explicit migration; unrelated user files are not deleted. Live DB, provider credentials and original logs are not moved. Customized legacy runtime routing (embedded accounts, non-default default_account or auto_switch) requires an owner-reviewed conversion to local account/orchestration files before migration; AOK refuses rather than copying machine-local home references into tracked settings or guessing routes. Older `workflow.verify_*` placements
+still load only when not duplicated in `.aok/settings.yaml.runtime`; move them under runtime by hand.
+Without local orchestrator settings, the existing legacy client/Codex role resolver applies.
 
-**Older layouts still load unchanged.** Accounts in `orchestrator.yaml`, agents or executor
-entries in `accounts.yaml`, `workflow.verify_*` in `orchestrator.yaml`, and registry logins used
-without a project declaration all keep working. `config-check` lists them under `deprecated`,
-and `health` reports a `config_deprecated` warning. `aok config-migrate` (human only)
-previews the move of accounts and agents. `--apply` backs up both files to
-`.ai/backup-<UTC stamp>/` and writes them; the effective configuration must stay identical, or
-nothing is written. Comments in `orchestrator.yaml` are not kept. `config-migrate` does not move
-`workflow.verify_*`; move those to `.ai/config.json` by hand. A name declared in two places is
-an error that names both files, never a silent override.
-
-Without `orchestrator.yaml` the **legacy setup** applies: the MCP client (your Claude Code
-session) plans and reviews, Codex executes, and accounts come from `.ai/config.json`. This is
-the 0.1 behaviour.
-
-## `.ai/orchestrator.yaml` and `.ai/accounts.yaml`
+## `.aok/orchestrator.yaml` and `.aok/accounts.yaml`
 
 Start from a shipped example and validate it:
 
 ```bash
 aok config-init                # list the examples
-aok config-init orchestrator   # write .ai/orchestrator.yaml and .ai/accounts.yaml; refuses if either exists
+aok config-init orchestrator   # write .aok/orchestrator.yaml and .aok/accounts.yaml; refuses if either exists
 aok config-check               # schema and account-home isolation; errors name the field (exit 1)
 aok agents                     # resolved roles, agents and availability
 ```
@@ -49,14 +40,14 @@ aok agents                     # resolved roles, agents and availability
 To change one setting without editing a file, use `aok config-set <key> <value>` and
 `config-unset <key>` (human only). The first segment of the dotted key picks the file, the value is
 parsed as YAML, the whole configuration is validated first, and nothing is written without
-`--apply`; the changed file is backed up to `.ai/backup-<UTC stamp>/`. See the
+`--apply`; the changed file is backed up to `.aok/backup-<UTC stamp>/`. See the
 [CLI reference](cli-reference.md#human-only-commands).
 
 `config-init`, `config-migrate`, `config-set`, `config-unset`, `project-account-add`,
 `project-account-limits` and `project-account-remove` are meant to be run by a human: they refuse to run without a terminal,
 and the `.claude/settings.json` that `aok init` installs also denies `config-init` to Claude Code.
 
-`.ai/accounts.yaml`:
+`.aok/accounts.yaml`:
 
 ```yaml
 accounts:
@@ -65,7 +56,7 @@ accounts:
   shared:      {login: work, limits: {weekly_pct: 90}}   # a machine registry login, see below
 ```
 
-`.ai/orchestrator.yaml`:
+`.aok/orchestrator.yaml`:
 
 ```yaml
 version: 1
@@ -92,7 +83,7 @@ workflow:
 | `roles.<name>` | An agent id, or `{agents: [...], default: <agent>, strategy: ordered \| explicit \| quota, requires: read \| write}`. `default` is tried first; the other agents are fallbacks in list order. `quota` picks the eligible agent whose account has the most remaining quota (unknown quota last, ties in list order). `default` cannot be combined with `strategy: explicit` or `quota`. |
 | `routing.slot_wait_s` | 0–86400, default 1800. How long `bridge_run_workflow` keeps retrying, with backoff from 5 s to 60 s, a task whose account slots (or the worktree's writer slot) are held by another bridge process. `0` ends the workflow `WAITING` at once, as before. |
 | `routing.quota_fallback` | `enabled` (default false), `min_remaining_pct` (default 10), `agents` (candidates in order; default: the executor role's agents), `max_switches` (1–20, default 3), `keep_sessions` (default false). See [Per-account limits](#per-account-limits-opt-in). |
-| `workflow` | `stages`: ordered subset of `plan, execute, test, review`, default `[execute, test, review]`; must include `execute` and at least one of `test` / `review`. `max_rework`: 0–4, default 2. `review_policy`: `always` (existing behavior) or `risk_based` (only owner-approved low-risk deterministic checks can skip LLM review). `verify_sandbox` and `verify_writable` are still read here but are deprecated: set them in `.ai/config.json`, see [Verification sandbox](#verification-sandbox). |
+| `workflow` | `stages`: ordered subset of `plan, execute, test, review`, default `[execute, test, review]`; must include `execute` and at least one of `test` / `review`. `max_rework`: 0–4, default 2. `review_policy`: `always` (existing behavior) or `risk_based` (only owner-approved low-risk deterministic checks can skip LLM review). `verify_sandbox` and `verify_writable` are still read here but are deprecated: set them in `.aok/settings.yaml`, see [Verification sandbox](#verification-sandbox). |
 | `security` | `project_isolation` and `human_approval_for_sensitive_actions`. Both are fixed to `true`; the keys exist only to make the policy explicit. |
 
 Ids use `[a-z0-9_-]`, at most 32 characters. Validation rejects unknown keys, unknown ids, an
@@ -112,12 +103,12 @@ Role rules:
 
 ### Shipped examples
 
-Each example is a pair: `examples/<name>.yaml` becomes `.ai/orchestrator.yaml` and
-`examples/<name>.accounts.yaml` becomes `.ai/accounts.yaml`.
+Each example is a pair: `examples/<name>.yaml` becomes `.aok/orchestrator.yaml` and
+`examples/<name>.accounts.yaml` becomes `.aok/accounts.yaml`.
 
 | Example | Planner | Executor | Reviewer |
 |---|---|---|---|
-| *(no file, legacy)* | Claude Code session | Codex (per `config.json` account) | Claude Code session |
+| *(no file, legacy)* | Claude Code session | Codex (per `.aok/settings.yaml` account) | Claude Code session |
 | [`orchestrator`](../examples/orchestrator.yaml) | Claude headless | Codex on two accounts, fallback order | Claude headless |
 | [`claude-executor`](../examples/claude-executor.yaml) | Codex | Claude headless (`allow_write`) | Codex |
 | [`single-agent`](../examples/single-agent.yaml) | Codex | Codex | Codex |
@@ -166,7 +157,7 @@ what applies here (`verify_sandbox`). The macOS profile allows everything except
 the writable paths, AppleEvents, LaunchServices and running `open`, `launchctl` or `osascript`.
 It is best-effort confinement, not a full sandbox.
 
-Set both keys in `.ai/config.json` (`"verify_sandbox": "auto"`, `"verify_writable": [...]`).
+Set both keys in `.aok/settings.yaml` under `runtime` (`verify_sandbox: auto`, `verify_writable: [...]`).
 `workflow.verify_sandbox` / `workflow.verify_writable` in `orchestrator.yaml` still load as a
 deprecated location. A key set in both files is an error naming both, so moving a key can
 never silently weaken the sandbox.
@@ -185,12 +176,12 @@ a check gets `GOCACHE` and `GOTMPDIR` inside its private `TMPDIR`, so it builds 
 cache that is removed afterwards. Everything a check changes inside the
 worktree is diffed again after verification and judged like the agent's changes.
 
-## `.ai/config.json`
+## Canonical `.aok/settings.yaml`
 
-Optional. Copy only the keys you change; a list you set replaces the default list, and unknown
-keys are rejected. The full file with every default is `config.example.json`;
-`aok config-init` (without an argument) prints its path. In a checkout it is
-[`.ai/config.example.json`](../.ai/config.example.json).
+The versioned YAML has two namespaces: `runtime` and `integrations`. The table below
+lists the keys inside `runtime`; unknown/duplicate keys fail validation. Copy only values
+you change. Protected path defaults are always retained. The full starter is
+[`templates/aok.example.yaml`](../templates/aok.example.yaml). See [host configuration](integrations.md).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -209,7 +200,7 @@ keys are rejected. The full file with every default is `config.example.json`;
 | `verify_sandbox` | not set (`auto`) | Verification sandbox mode: `auto`, `strict` or `none`; see [Verification sandbox](#verification-sandbox). |
 | `verify_writable` | not set (`[]`) | Extra absolute directories (or `~/...`) verification commands may write. |
 | `verify_allowlist` | `pytest`, `uv`, `python`, `python3`, `ruff`, `mypy`, `make`, `npm`, `npx`, `pnpm`, `yarn`, `node`, `go`, `cargo`, `git`, `true`, `false` | Executables a verification command may start. |
-| `protected_paths` | `.env*`, `*.pem`, `*.key`, `.git/**`, `.ai/**`, `.mcp.json`, `.claude/settings*.json` | Never writable by a task and never allowed in `allowed_paths`. A project value adds to these defaults; it cannot remove them. |
+| `protected_paths` | Credentials, Git internals, `.aok/**` and legacy `.ai/**`, root/nested project instructions, host skills/rules/agent/plugin/MCP settings (see actual immutable defaults in `bridge/config.py`) | Never writable by an ordinary managed task. A project value adds to these defaults; it cannot remove them. Owner-authorized direct harness maintenance is a separate reviewed workflow. |
 | `sensitive_paths` | migrations, `auth/`, `deploy/`, `.github/workflows/`, `*secret*`, `*credential*`, `Dockerfile` | A change under these requires human approval before `DONE`. |
 | `env_deny` / `env_allow` | `*_API_KEY`, `*_TOKEN`, `*_SECRET*`, `*PASSWORD*`, `AWS_*` / none | Variables removed from agent and verification environments. A project `env_deny` adds to the defaults; it cannot remove them. `env_allow` re-allows a denied variable for agent processes only, never for verification commands. |
 | `lock_dir` | `$AGENT_BRIDGE_HOME/locks` | Cross-process account slot locks, shared by every project on the machine. |
@@ -218,7 +209,7 @@ keys are rejected. The full file with every default is `config.example.json`;
 ## Accounts
 
 An account is one login with its own auth home. A project declares the accounts it uses in
-`.ai/accounts.yaml`. Machine-wide logins are created with `aok account-add`, and a
+`.aok/accounts.yaml`. Machine-wide logins are created with `aok account-add`, and a
 project uses one only by declaring it with `login:`.
 
 | Provider | Adapter | What `home` sets |
@@ -259,7 +250,7 @@ project uses one only by declaring it with `login:`.
 `aok account-add work --provider openai` (human only) creates
 `~/.agent-bridge/homes/work` (mode 0700), records it in `~/.agent-bridge/accounts.json` and runs
 the provider's own login inside it. `--home DIR` registers an existing home instead. The
-registry is a catalog of logins: a project uses one by declaring it in `.ai/accounts.yaml`
+registry is a catalog of logins: a project uses one by declaring it in `.aok/accounts.yaml`
 (`shared: {login: work}`), with its own `max_concurrency` and `limits`. Registry logins no agent
 references do not appear in the project; machine-wide commands (`account-login`, `-use`,
 `-show`, `-verify`, `-clear`) still find every one. For compatibility, an agent whose
@@ -313,19 +304,19 @@ state or below `min_remaining_pct`, the task moves to the first candidate agent 
 account that is available, logged in, under its concurrency limit and at or above the threshold
 (or `UNKNOWN`). The move drops the session: the task restarts with the full prompt plus any
 review feedback. It is logged as `account_auto_switched` and is never triggered by AUTH.
-Enabling it is the user's authorisation; the legacy `auto_switch` block in `config.json` maps
+Enabling it is the user's authorisation; the legacy `auto_switch` block in `.aok/settings.yaml` maps
 onto it.
 
 ### Per-account limits (opt-in)
 
 An account can carry its own usage limits. An account without a `limits` block behaves exactly
-as before. Limits live with the account in `.ai/accounts.yaml` (still read from an account in
+as before. Limits live with the account in `.aok/accounts.yaml` (still read from an account in
 `orchestrator.yaml` or a directly referenced registry login, both deprecated). They are
 human-owned, and no agent, MCP tool or UI can change them. `config-migrate` copies a registry
 login's limits into the project so no cap is lost.
 
 ```yaml
-# .ai/accounts.yaml
+# .aok/accounts.yaml
 accounts:
   claude-main:
     provider: anthropic
@@ -433,10 +424,11 @@ every account with limits.
 
 | Path | Tracked | Content |
 |---|---|---|
-| `.ai/config.json` | Yes | Bridge settings, including the verification sandbox |
-| `.ai/accounts.yaml` | No | The project's accounts and their limits |
-| `.ai/orchestrator.yaml` | No | Agents, roles, routing, workflow |
-| `.ai/backup-<UTC timestamp>/` | No | Copies of files `init` or `config-migrate --apply` changed |
+| `.aok/settings.yaml` | Yes | Runtime settings and host integrations |
+| `.aok/accounts.yaml` | No | The project's accounts and their limits |
+| `.aok/orchestrator.yaml` | No | Agents, roles, routing, workflow |
+| `.aok/backup-<UTC timestamp>/` | No | Private backup of migrated or edited settings |
+| `.aok/logs/` | No | Explicit human-only redacted completed-attempt snapshots; never authoritative live log |
 | `$AGENT_BRIDGE_HOME/projects/<project>/worktrees/<worktree>/` | Never | `bridge.db`, `logs/`, per-run temp files, `worktree.json`, `migration.json` after migration |
 | `$AGENT_BRIDGE_HOME/accounts.db`, `accounts.json`, `homes/`, `locks/` | Never | Machine-wide account marks, accounts and slot locks |
 | `<git-dir>/agent-bridge/install-manifest.json` | Never | What `init` installed, used by `uninstall` |
@@ -445,7 +437,9 @@ every account with limits.
 worktree. State lives outside the worktree so Codex's `workspace-write` sandbox cannot write
 there (on codex-cli 0.166 an agent's `touch` and Python writes into it failed with "Operation
 not permitted"). History stays readable after the worktree folder is deleted. Bridge databases
-and their WAL/SHM files use 0600 permissions.
+and their WAL/SHM files use 0600 permissions. The historical machine-home identifier is a persistence path, not a second CLI command or project settings namespace.
+
+Use `aok logs T0001` to see actual attempt log locations, and `aok logs T0001 --export` from a human terminal to save a bounded redacted snapshot under `.aok/logs/` on a supported POSIX host. Export requires idle worktree without pending review/approval and ignored destination; it never changes live logs or task state. Redaction is best-effort, so inspect contents locally before sharing.
 
 Projects set up by an older version keep their state in `<git-dir>/agent-bridge/` (legacy)
 until it is migrated. Older databases gain new columns and tables on first start.

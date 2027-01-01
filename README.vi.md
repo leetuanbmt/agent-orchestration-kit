@@ -126,7 +126,7 @@ cậy. Nó là CLI và MCP server cục bộ cho từng repository; task ghi son
 **Cách dùng điển hình**
 
 - Claude Code lập kế hoạch và review, Codex thực thi: mặc định khi chưa có
-  `.ai/orchestrator.yaml`.
+  `.aok/orchestrator.yaml`.
 - Chia việc cho nhiều subscription Codex hoặc Claude, mỗi account có giới hạn và thứ tự failover
   riêng.
 - Pipeline chỉ dùng gate, nơi test và kiểm tra phạm vi quyết định, không cần reviewer LLM.
@@ -158,11 +158,11 @@ flowchart LR
 | Thành phần | Vị trí |
 |---|---|
 | MCP server và CLI (`aok`) | Tool đã cài; `.mcp.json` chạy `aok serve` |
-| Thiết lập của project | `.mcp.json`, `.claude/settings.json`, `.claude/rules/`, `.claude/skills/agent-orchestration/`, một block trong `CLAUDE.md`, `.ai/` |
+| Thiết lập của project | `.mcp.json`, `.claude/settings.json`, `.claude/rules/`, `.claude/skills/agent-orchestration/`, một block trong `CLAUDE.md`, `.aok/` |
 | Trạng thái task, log, audit event | `~/.agent-bridge/projects/<project>/worktrees/<worktree>/bridge.db` (đổi bằng `AGENT_BRIDGE_HOME`), nằm ngoài worktree để agent không ghi được |
 | Account dùng chung toàn máy và lock | `~/.agent-bridge/` (`accounts.json`, `accounts.db`, `homes/`, `locks/`) |
 
-Khi không có `.ai/orchestrator.yaml`, kit dùng **thiết lập legacy**: phiên Claude Code lập kế
+Khi không có `.aok/orchestrator.yaml`, kit dùng **thiết lập legacy**: phiên Claude Code lập kế
 hoạch và review, Codex thực thi.
 
 ## Yêu cầu
@@ -201,9 +201,9 @@ chép luôn khớp với phiên bản đang cài. Hãy giữ nguyên vị trí t
 - **Cập nhật:** `git -C ~/tools/agent-orchestration-kit pull`. Tool dùng code mới ngay. Rule và
   skill đã sao chép vào project vẫn giữ nguyên; muốn làm mới, chạy `aok init --force`
   trong project đó. `--force` ghi đè các chỉnh sửa cục bộ trên những file này, sau khi sao lưu
-  chúng vào `.ai/backup-<UTC timestamp>/`.
+  chúng vào `.aok/backup-<UTC timestamp>/`.
 - **Gỡ khỏi một project:** `aok uninstall` chỉ xoá những gì `init` đã thêm và giữ lại
-  file bạn đã sửa (kèm cảnh báo); `--purge` xoá thêm `.ai/`. Lịch sử task vẫn nằm trong
+  file bạn đã sửa (kèm cảnh báo); `--purge` xoá thêm `.aok/`. Lịch sử task vẫn nằm trong
   `~/.agent-bridge`.
 - **Gỡ tool:** `uv tool uninstall agent-orchestration-kit`, rồi xoá thư mục checkout.
 
@@ -228,7 +228,7 @@ lệnh để sửa.
 
 ```bash
 cd /path/to/project          # một git repository
-aok init            # .mcp.json, .claude/settings.json, rules, skill, block CLAUDE.md, .ai/
+aok init            # .mcp.json, .claude/settings.json, rules, skill, block CLAUDE.md theo host đã chọn, .aok/settings.yaml
 claude                       # một lần: trust thư mục để server aok kết nối được
 claude mcp list              # kỳ vọng: aok ... Connected
 ```
@@ -239,7 +239,7 @@ claude mcp list              # kỳ vọng: aok ... Connected
   máy, nên có thể commit. Claude Code phải tìm thấy `aok` trong `PATH`.
 - `.mcp.json` và `.claude/settings.json` có sẵn được gộp theo từng key; các server và deny rule
   khác được giữ nguyên. `CLAUDE.md` nhận một block có đánh dấu (`<!-- agent-bridge:start/end -->`).
-- Mọi file bị thay đổi đều được sao lưu trước vào `.ai/backup-<UTC timestamp>/`.
+- Mọi file bị thay đổi đều được sao lưu trước vào `.aok/backup-<UTC timestamp>/`.
 - Nếu đích đã có một file khác, hoặc một server `aok` khác, `init` sẽ dừng trừ khi có
   `--force`.
 - Manifest cài đặt nằm ở `<git-dir>/agent-bridge/install-manifest.json`, ngoài tầm với của agent.
@@ -249,15 +249,15 @@ claude mcp list              # kỳ vọng: aok ... Connected
   `mcp__codex-bridge__*` phải đổi tên thủ công.
 
 **2. Chọn thiết lập (tùy chọn).** Bỏ qua bước này để dùng thiết lập legacy (Claude Code lập kế
-hoạch và review, Codex thực thi bằng login global). `init` không tạo `.ai/orchestrator.yaml`, và
+hoạch và review, Codex thực thi bằng login global). `init` không tạo `.aok/orchestrator.yaml`, và
 `project-account-*` cùng `project-agent-*` từ chối chạy cho tới khi file này tồn tại, nên hãy chạy
 `config-init` trước khi thêm account. Chạy các lệnh này trong terminal của bạn:
-`config-init <name>` ghi vào `.ai/`, nơi chỉ người mới được sửa, nên từ chối chạy khi không có
+`config-init <name>` ghi vào `.aok/`, nơi chỉ người mới được sửa, nên từ chối chạy khi không có
 terminal.
 
 ```bash
 aok config-init                # liệt kê các ví dụ đi kèm
-aok config-init orchestrator   # ghi .ai/orchestrator.yaml và .ai/accounts.yaml; không bao giờ ghi đè
+aok config-init orchestrator   # ghi .aok/orchestrator.yaml và .aok/accounts.yaml; không bao giờ ghi đè
 aok config-check               # validate
 aok agents                     # ai plan, execute, review; ai đang sẵn sàng
 ```
@@ -314,13 +314,13 @@ Nhãn thành viên chỉ là metadata cục bộ, không phải danh tính đã 
 
 ## Cấu hình
 
-Ba file tùy chọn trong thư mục `.ai/` của project, mỗi cài đặt chỉ có một file sở hữu:
+Ba file tùy chọn trong thư mục `.aok/` của project, mỗi cài đặt chỉ có một file sở hữu:
 
 | File | Mục đích |
 |---|---|
-| `.ai/accounts.yaml` | Các account project này dùng (home riêng, hoặc `login:` trỏ tới một login toàn máy) và limit của chúng. Bị git-ignore (vì chứa đường dẫn home riêng của máy). |
-| `.ai/orchestrator.yaml` | Agent, role, định tuyến, các stage của workflow. Bị git-ignore. |
-| `.ai/config.json` | Cài đặt bridge: sandbox, sandbox verification, timeout, quy tắc path, allowlist verification. Được commit, nên mọi thay đổi trong file này cần review như thay đổi bảo mật. |
+| `.aok/accounts.yaml` | Các account project này dùng (home riêng, hoặc `login:` trỏ tới một login toàn máy) và limit của chúng. Bị git-ignore (vì chứa đường dẫn home riêng của máy). |
+| `.aok/orchestrator.yaml` | Agent, role, định tuyến, các stage của workflow. Bị git-ignore. |
+| `.aok/settings.yaml` | Cài đặt bridge: sandbox, sandbox verification, timeout, quy tắc path, allowlist verification. Được commit, nên mọi thay đổi trong file này cần review như thay đổi bảo mật. |
 
 Layout cũ (account trong `orchestrator.yaml`) vẫn load được; `config-check` liệt kê những gì cần
 chuyển và `aok config-migrate` (chỉ người chạy) sẽ chuyển chúng. Để đổi một thiết lập mà
@@ -331,14 +331,14 @@ xem trước).
 thường gặp.
 
 ```yaml
-# .ai/accounts.yaml
+# .aok/accounts.yaml
 accounts:
   codex-work:  {provider: openai,    home: ~/.codex-accounts/homes/work}
   claude-main: {provider: anthropic, home: ~/.claude-accounts/main, max_concurrency: 1}
 ```
 
 ```yaml
-# .ai/orchestrator.yaml
+# .aok/orchestrator.yaml
 version: 1
 agents:
   claude:          {adapter: client}                         # the MCP caller
@@ -460,7 +460,7 @@ sandbox hoàn chỉnh cho code không đáng tin cậy.
 
 - **Path.** Kiểm tra khi tạo task (đường dẫn tuyệt đối, `..`, `~`, symlink thoát ra ngoài, path
   protected, glob bao trùm cả project như `**/*`) và sau mỗi lượt chạy (hash snapshot, diff toàn
-  worktree, `HEAD` không được đổi). Path protected (`.env*`, key, `.git/`, `.ai/`, `.mcp.json`,
+  worktree, `HEAD` không được đổi). Path protected (`.env*`, key, `.git/`, `.aok/`, `.mcp.json`,
   `.claude/settings*.json`) không bao giờ được cho phép; lượt chạy nào sửa một path như vậy, git
   hook của repo hoặc `.git/config` sẽ bị BLOCKED chờ con người (`PROTECTED: …`). File bị
   git-ignore được theo dõi qua kích thước và mtime: thay đổi được liệt kê trong `ignored_files`,
@@ -469,7 +469,7 @@ sandbox hoàn chỉnh cho code không đáng tin cậy.
 - **Verification.** Bridge tự chạy lại, chỉ dùng argv (không toán tử shell, không dùng đường dẫn
   làm chương trình), file thực thi phải nằm trong allowlist, có timeout. Dưới Landlock (Linux) hoặc Seatbelt (macOS),
   lệnh kiểm tra chỉ ghi được vào worktree, một `TMPDIR` riêng và `verify_writable`
-  (`verify_sandbox` trong `.ai/config.json`: mặc định `auto`, `strict` chặn thêm TCP, `none` để tắt); sau đó
+  (`verify_sandbox` trong `.aok/settings.yaml`: mặc định `auto`, `strict` chặn thêm TCP, `none` để tắt); sau đó
   worktree được diff lại và những gì lệnh kiểm tra thay đổi được xét như thay đổi của agent. Không
   tiến trình nào do agent hay lệnh kiểm tra khởi động sống lâu hơn nó (process group bị kết thúc).
 - **Bằng chứng.** Lệnh git lỗi sẽ làm task tạm dừng (`EVIDENCE_ERROR`) thay vì cho ra diff rỗng.
@@ -523,7 +523,7 @@ sandbox hoàn chỉnh cho code không đáng tin cậy.
 - **opencode và agy** chỉ đọc. opencode chạy với edit, bash, webfetch và thư mục bên ngoài bị
   chặn qua `OPENCODE_CONFIG_CONTENT`; agy chạy `--mode plan --sandbox` và vẫn giữ các tool trình
   duyệt mà CLI không tắt được. Probe không ghi file nào với cả hai; cả hai đều không có OS sandbox.
-- **Tùy chọn `claude_hook_settings`** trong `.ai/config.json` truyền một file settings chỉ chứa
+- **Tùy chọn `claude_hook_settings`** trong `.aok/settings.yaml` truyền một file settings chỉ chứa
   hook cho mọi lượt chạy Claude. Các hook này là code được tin cậy, chạy không có sandbox; tùy
   chọn này mặc định tắt.
 
@@ -536,7 +536,7 @@ khác của CLI. Token hoặc API key Claude nằm ngoài home được lưu tro
 token trong shell profile: `token_env` vẫn chạy, nhưng `config-check` cảnh báo. Bridge xóa các
 biến `AGENT_BRIDGE_CLAUDE_*_TOKEN` khỏi môi trường của chính nó khi khởi động, redact đúng giá trị
 của mọi secret đã nạp khỏi output được lưu, và trên Linux tự đặt non-dumpable. Agent Claude và
-check trên macOS bị chặn đọc kho này (và mọi `credential_paths` trong `.ai/config.json`), agent
+check trên macOS bị chặn đọc kho này (và mọi `credential_paths` trong `.aok/settings.yaml`), agent
 Codex cũng vậy; check trên Linux vẫn đọc được (Landlock chỉ chặn ghi), và mọi process chạy dưới
 user của bạn cũng vậy. Xem
 [Credentials on Linux](docs/setup-mac-and-vm.md#credentials-on-linux).
@@ -563,7 +563,7 @@ quyền bên trong bridge.
   ignore nằm ngoài `allowed_paths` là vi phạm (trừ cache của công cụ); file ignore chỉ do lệnh
   verification để lại thì được liệt kê cho reviewer thay vì bị từ chối.
 - Codex và Claude vẫn ghi file session của riêng chúng (`~/.codex/sessions`, `~/.claude.json`).
-- Các file trong `.ai/` ngoài `config.json` bị git-ignore và Codex ghi được; hãy coi chúng là bản
+- Các file trong `.aok/` bị git-ignore và được bảo vệ khỏi AOK-managed writes; hãy coi chúng là bản
   sao tiện dụng, không phải đầu vào đáng tin cậy.
 - Mỗi worktree chỉ có một tiến trình ghi; trình điều khiển workflow chạy lần lượt từng task. Muốn
   ghi song song cần các worktree riêng.
@@ -606,7 +606,7 @@ cho dòng đang chọn.
 | `c` / `m` | Huỷ task / chuyển sang agent khác (session mới) |
 | `l` / `u` / `x` / `d` | Trên account: đăng nhập / mở shell bằng account đó (agy: hiện dòng `eval`) / đánh dấu sẵn sàng / xoá |
 | `n` | Thêm account toàn máy (trên dòng home codex-switch: thêm home đó) |
-| `s` | Settings; `e` trong đó mở `.ai/orchestrator.yaml` (hoặc `config.json`) bằng `$EDITOR` |
+| `s` | Settings; `e` trong đó mở `.aok/orchestrator.yaml` (hoặc `.aok/settings.yaml`) bằng `$EDITOR` |
 | `?` / `q` | Danh sách phím / thoát |
 
 ### Các lệnh CLI xem nhanh
@@ -684,7 +684,7 @@ origin; `aok web --read-only` ẩn các thao tác và từ chối chúng. Nó ch
 | `aok: command not found` | Chạy `uv tool update-shell` rồi mở shell mới. |
 | `not a git repository` hoặc `Target must be a git work tree` | Bridge chỉ chạy trong git repository; chạy `git init` hoặc chuyển thư mục. |
 | `claude mcp list` hiện `aok: ⏸ Pending approval` | Mở `claude` trong thư mục một lần và trust nó. |
-| Lỗi `config-check` | Thông báo nêu đúng field; sửa `.ai/orchestrator.yaml`. |
+| Lỗi `config-check` | Thông báo nêu đúng field; sửa `.aok/orchestrator.yaml`. |
 | `health` báo NOT OK | Thiếu adapter CLI hoặc CLI chưa đăng nhập, một file protected khác với `HEAD` hoặc vẫn giữ nội dung một task bị dừng đã ghi vào (`protected_dirty`), hoặc thiếu sandbox verification được yêu cầu (`verify_unconfined`, xem `verify_sandbox`). `health` liệt kê từng nguyên nhân kèm cách sửa trong `problems`, và dấu QUOTA/AUTH của account trong `warnings`; con người đăng nhập hoặc kiểm tra file đó. |
 | `no eligible executor agent (…)` | Mọi executor đều bị tắt, bận hoặc không sẵn sàng; lý do được liệt kê theo từng agent. |
 | Task `PAUSED` với `QUOTA` hoặc `AUTH` | Chờ cửa sổ quota reset hoặc sửa login; sau đó chạy `aok account-clear <name>` nếu dấu vẫn còn, rồi resume. Khi bật quota fallback, resume có thể chuyển task sang account khác. |
@@ -769,7 +769,7 @@ fallback, giới hạn rework, reviewer lỗi, validate config, cô lập accoun
 | Tài liệu | Nội dung |
 |---|---|
 | [docs/setup-mac-and-vm.md](docs/setup-mac-and-vm.md) | Cài đặt từng bước trên Mac và trên VM Linux từ xa, với token subscription hoặc API key của Claude (tiếng Anh) |
-| [docs/configuration.md](docs/configuration.md) | Mọi key của `orchestrator.yaml` và `config.json`, account, quota, quota fallback, nơi lưu trạng thái và migration (tiếng Anh) |
+| [docs/configuration.md](docs/configuration.md) | Mọi key của `orchestrator.yaml` và `.aok/settings.yaml`, account, quota, quota fallback, nơi lưu trạng thái và migration (tiếng Anh) |
 | [docs/cli-reference.md](docs/cli-reference.md) | MCP tool kèm tham số, mọi lệnh CLI và các lệnh chỉ dành cho con người (tiếng Anh) |
 | [docs/REPORT.md](docs/REPORT.md) | Báo cáo build: phiên bản CLI đã kiểm chứng, probe bảo mật, giới hạn đã biết (tiếng Anh) |
 | [docs/audits/executive-summary.md](docs/audits/executive-summary.md) | Audit kiến trúc, bảo mật và độ tin cậy kèm bản tái hiện (tiếng Anh) |

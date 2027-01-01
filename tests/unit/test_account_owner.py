@@ -20,18 +20,18 @@ workflow: {stages: [execute, test]}
 # @pt.id KIT-ACCT-OWNER-001
 # @pt.item account_owner says where to change an account's settings
 # @pt.condition an orchestrator.yaml account, an implicit registry account, an accounts.yaml account and a legacy account
-# @pt.expected each gets its own text: orchestrator.yaml (move it), the registry with a login stanza, accounts.yaml with the limits command, and .ai/config.json
+# @pt.expected each gets its own text: orchestrator.yaml (move it), the registry with a login stanza, accounts.yaml with the limits command, and .aok/settings.yaml
 # @pt.target bridge.orchestrator.account_owner
 # @pt.method unit
-# @pt.legacy every message said .ai/orchestrator.yaml
+# @pt.legacy every message said .aok/orchestrator.yaml
 def test_account_owner_texts():
     orch = parse(YAML, registry={"reg": {"provider": "anthropic", "home": "/tmp/reg-home"}},
                  managed={"accounts": {"man": {"provider": "anthropic", "home": "/tmp/man"}}})
     assert account_owner(orch, "own") == (
-        "accounts.own in .ai/orchestrator.yaml (move it to .ai/accounts.yaml)")
+        "accounts.own in .aok/orchestrator.yaml (move it to .aok/accounts.yaml)")
     assert account_owner(orch, "reg") == (
         "the machine registry; declare it for this project: `reg: {login: reg}` in "
-        ".ai/accounts.yaml (or run `aok config-migrate`)")
+        ".aok/accounts.yaml (or run `aok config-migrate`)")
     assert account_owner(orch, "man") == (
-        "accounts.man in .ai/accounts.yaml (`aok project-account-limits man`)")
-    assert account_owner(legacy(BridgeConfig()), "default") == ".ai/config.json"
+        "accounts.man in .aok/accounts.yaml (`aok project-account-limits man`)")
+    assert account_owner(legacy(BridgeConfig()), "default") == ".aok/settings.yaml"

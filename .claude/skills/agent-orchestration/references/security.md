@@ -36,14 +36,14 @@
   Python API refuse to start under it. Everything still runs as one user: human-only steps rely on
   the agents being confined, not on an OS boundary inside the bridge.
 - Verification commands run under Landlock where available (`verify_sandbox` in the tracked
-  `.ai/config.json`, `auto` by default; `workflow.verify_sandbox` in orchestrator.yaml is the
+  `.aok/settings.yaml`, `auto` by default; `workflow.verify_sandbox` in orchestrator.yaml is the
   deprecated location, and setting both is an error): writes only to the worktree, a private
   TMPDIR and `verify_writable`; the worktree is fingerprinted before and after checks; mutating tested inputs invalidates evidence. Both auto and strict refuse unavailable confinement; strict TCP requires Landlock ABI 4+. Native Windows is observer-only; use verified WSL2 for execution. Never weaken this
-  setting yourself, and treat any `.ai/config.json` change in a diff as a security change.
+  setting yourself, and treat any `.aok/settings.yaml` change in a diff as a security change.
   On macOS (Seatbelt) a check also cannot write the repository's git config, `config.worktree`,
   `hooks/` or `info/`, and cannot read any configured account home, the registry's `homes/` and
   `credentials/`, any `credential_paths` entry, `~/.codex/auth.json`,
-  `~/.claude/.credentials.json`, `.ai/orchestrator.yaml` or `.ai/accounts.yaml`. Claude agents'
+  `~/.claude/.credentials.json`, `.aok/orchestrator.yaml` or `.aok/accounts.yaml`. Claude agents'
   Read tools and Bash sandbox are denied the same credential paths. Landlock (Linux) restricts
   writes only, so a Linux check can read them.
 - Git config is code the bridge would run (`core.fsmonitor`, filters, hooks). After every run the
@@ -74,7 +74,7 @@ Accounts:
   `~/.claude`; two accounts never share a home. `account-add` and `account-remove` are
   human-only; `account-use` only prints shell lines and Claude does not run it for the user.
   claude-switch and codex-switch profiles hold copied tokens: list them, never use them.
-- A project uses an account only by declaring it in `.ai/accounts.yaml`: its own home, or
+- A project uses an account only by declaring it in `.aok/accounts.yaml`: its own home, or
   `login: <name>` for a machine registry login. Its limits live there, so a project need is
   never solved by changing machine-wide settings. When telling a human where to change an
   account, name the file the bridge's error or `config-check` names; `config-migrate` and

@@ -18,6 +18,8 @@ from typing import Any
 
 import pytest
 
+from tests.conftest import write_runtime_settings
+
 KIT = Path(__file__).resolve().parents[2]
 FAKES = KIT / "tests" / "fakes"
 BIN = Path(sys.executable).parent
@@ -80,20 +82,17 @@ class Sandbox:
     def create(self, objective: str = "Set x to 2 in src/app.py", **extra: Any) -> str:
         return self.ok("create", str(self.spec(objective, **extra)))["task_id"]
 
-    # ---- configuration (fixtures of this throwaway project, never the kit's own .ai/) -------
+    # ---- configuration (fixtures of this throwaway project, never the kit's own .aok/) -------
 
     def config(self, **values: Any) -> None:
-        path = self.root / ".ai" / "config.json"
-        path.parent.mkdir(exist_ok=True)
-        current = json.loads(path.read_text()) if path.exists() else {}
-        path.write_text(json.dumps({**current, **values}))
+        write_runtime_settings(self.root, **values)
 
     def orchestrator(self, text: str) -> None:
-        """Write .ai/orchestrator.yaml; `{home}` expands to a directory of logged-in homes."""
+        """Write .aok/orchestrator.yaml; `{home}` expands to a directory of logged-in homes."""
         homes = self.base / "homes"
         text = text.replace("{home}", str(homes))
-        (self.root / ".ai").mkdir(exist_ok=True)
-        (self.root / ".ai" / "orchestrator.yaml").write_text(text)
+        (self.root / ".aok").mkdir(exist_ok=True)
+        (self.root / ".aok" / "orchestrator.yaml").write_text(text)
         for line in text.splitlines():
             if "home:" in line and str(homes) in line:
                 home = Path(line.split("home:", 1)[1].strip().strip(",}").split(",")[0].strip())

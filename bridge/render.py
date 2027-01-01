@@ -179,7 +179,7 @@ def usage_view(report: dict[str, Any]) -> Group:
                           _amount(check.get("threshold"), unit),
                           _amount(check.get("remaining"), unit), _when(check.get("resets_at")),
                           Text(source, style="dim") if source == "unavailable" else source, mark)
-    note = Text("\nLimits are set by a human in .ai/orchestrator.yaml "
+    note = Text("\nLimits are set by a human in .aok/orchestrator.yaml "
                 "(accounts.<name>.limits); --json for the full data.", style="dim")
     return Group(table, note)
 
@@ -250,9 +250,24 @@ def _raw(line: str, style: str = "") -> Text:
 
 def config_view(c: dict[str, Any]) -> Group:
     head = Text()
-    head.append(" OK " if c["ok"] else " NOT OK ",
-                style="bold black on green" if c["ok"] else "bold white on red")
-    head.append(f"  config {c['source']}\n", style="bold")
+    status = c.get("settings_status")
+    migration = status == "MIGRATION_REQUIRED" or any(
+        "migration-only" in warning for warning in c.get("deprecated", []))
+    if migration:
+        head.append(" MIGRATION REQUIRED ", style="bold yellow")
+    elif not c["ok"]:
+        head.append(" NOT OK ", style="bold white on red")
+    elif status == "MISSING":
+        head.append(" PROJECT SETTINGS MISSING · defaults apply ", style="bold yellow")
+    else:
+        head.append(" CONFIG VALID ", style="bold")
+    head.append(f"  routing {c['source']}\n", style="bold")
+    if c.get("runtime_source"):
+        head.append(f"Runtime  {c['runtime_source']}\n", style="dim")
+    if c.get("execution_profile_unconfigured"):
+        head.append("Execution profile not configured; default routing applies.\n", style="yellow")
+    head.append("Configuration validation only; not IDE discovery, provider health or execution readiness.\n",
+                style="dim")
     head.append(f"stages {' → '.join(c['stages'])}", style="dim")
     roles = Table("Role", "Agents", title="Roles", title_justify="left")
     for role, agents in c["roles"].items():
@@ -269,8 +284,8 @@ def config_view(c: dict[str, Any]) -> Group:
         move = Text("\nMove\n", style="bold yellow")
         for d in c["deprecated"]:
             move.append(f"  {d}\n", style="yellow")
-        move.append("Run `aok config-migrate` to move accounts, agents and roles; "
-                    "move workflow.verify_* to .ai/config.json by hand.\n", style="dim")
+        move.append("Run `aok config-migrate` to migrate the legacy namespace and split local accounts/roles; "
+                    "move workflow.verify_* to .aok/settings.yaml under runtime by hand.\n", style="dim")
         parts.append(move)
     if c.get("warnings"):
         warn = Text("\nWarnings\n", style="bold yellow")
@@ -287,18 +302,22 @@ def migrate_view(m: dict[str, Any]) -> Group:
     for i, move in enumerate(m["moves"], 1):
         moves.append(f"  {i}. {move}\n")
     if m["applied"]:
-        done = Text(f"\nWrote .ai/accounts.yaml and .ai/orchestrator.yaml\n"
+        written = ", ".join(m.get("written", [".aok/accounts.yaml", ".aok/orchestrator.yaml"]))
+        removed = ", ".join(m.get("removed", []))
+        done = Text(f"\nWrote {written}\n" + (f"Removed {removed}\n" if removed else "") +
                     f"Backup  {m['backup']}\n", style="green")
         return Group(moves, done, *_steps(["aok config-check"]))
     from rich.syntax import Syntax
     parts: list[RenderableType] = [moves]
-    for name in (".ai/accounts.yaml", ".ai/orchestrator.yaml"):
+    for name in (".aok/settings.yaml", ".aok/accounts.yaml", ".aok/orchestrator.yaml"):
+        if name not in m:
+            continue
         parts.append(Text(f"\n{name}", style="bold underline"))
         parts.append(Syntax(m[name], "yaml", background_color="default", word_wrap=True))
     parts.append(Text("\nNothing written. Comments in orchestrator.yaml are not kept.",
                       style="yellow"))
     parts += _steps(["aok config-migrate --apply  "
-                     "(backs up the originals to .ai/backup-<stamp>/)"])
+                     "(backs up the originals to .aok/backup-<stamp>/)"])
     return Group(*parts)
 
 
@@ -323,7 +342,7 @@ def config_change_view(c: dict[str, Any]) -> Group:
         return Group(*parts, *_steps(["aok config-check"]))
     parts.append(Text("Nothing was written.", style="yellow"))
     return Group(*parts, *_steps(["repeat the command with --apply  "
-                                  "(backs up the file to .ai/backup-<stamp>/)"]))
+                                  "(backs up the file to .aok/backup-<stamp>/)"]))
 
 
 def account_added_view(a: dict[str, Any]) -> Group:
@@ -334,7 +353,7 @@ def account_added_view(a: dict[str, Any]) -> Group:
     head.append(f"written to {a['file']}\n", style="dim")
     paste = a["paste"]
     parts: list[RenderableType] = [
-        head, Text("Add this line under `agents:` in .ai/orchestrator.yaml:\n", style="bold"),
+        head, Text("Add this line under `agents:` in .aok/orchestrator.yaml:\n", style="bold"),
         _raw(paste["agents"])]
     if hint := paste.get("roles.executor"):
         parts.append(Text(f"\nExecutor: {hint}"))
@@ -371,7 +390,7 @@ def agent_change_view(c: dict[str, Any]) -> Group:
         return Group(*parts, *_steps(["aok config-check"]))
     parts.append(Text("Nothing was written.", style="yellow"))
     return Group(*parts, *_steps(["repeat the command with --apply  "
-                                  "(backs up the file to .ai/backup-<stamp>/)"]))
+                                  "(backs up the file to .aok/backup-<stamp>/)"]))
 
 
 def _next_for(task: dict[str, Any]) -> str | None:

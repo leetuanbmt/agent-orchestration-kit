@@ -32,12 +32,12 @@ ORCH_WITH_ACCOUNT = ORCH.replace("agents:\n", "accounts:\n  ox: {provider: opena
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     root = tmp_path / "proj"
-    ai = root / ".ai"
+    ai = root / ".aok"
     ai.mkdir(parents=True)
     home = str(tmp_path / "homes")
     (ai / "orchestrator.yaml").write_text(ORCH)
     (ai / "accounts.yaml").write_text(ACCOUNTS % {"home": home})
-    (ai / "config.json").write_text('{\n  "retry_backoff_s": 0\n}\n')
+    (ai / "settings.yaml").write_text("version: 1\nruntime: {retry_backoff_s: 0}\n")
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
     return root
 
@@ -56,7 +56,7 @@ def change(key, value=None, apply=False, unset=False):
 
 
 def snapshot(root):
-    return {p.name: p.read_bytes() for p in (root / ".ai").iterdir() if p.is_file()}
+    return {p.name: p.read_bytes() for p in (root / ".aok").iterdir() if p.is_file()}
 
 
 def load(root):
@@ -65,17 +65,17 @@ def load(root):
 
 def refused(root, *args, match=None, **kw):
     before = snapshot(root)
-    backups = sorted((root / ".ai").glob("backup-*"))
+    backups = sorted((root / ".aok").glob("backup-*"))
     with pytest.raises(ValueError, match=match):
         change(*args, apply=True, **kw)
     assert snapshot(root) == before
-    assert sorted((root / ".ai").glob("backup-*")) == backups
+    assert sorted((root / ".aok").glob("backup-*")) == backups
 
 
 # @pt.id KIT-CONFIG-SET-001
 # @pt.item config-set roles.executor.default previews, then writes orchestrator.yaml with a backup
 # @pt.condition set the executor default to codex-b without --apply, then with --apply
-# @pt.expected the preview writes nothing; apply changes the file, keeps the old one in .ai/backup-<stamp>/, and orchestrator.load sees the new default first
+# @pt.expected the preview writes nothing; apply changes the file, keeps the old one in .aok/backup-<stamp>/, and orchestrator.load sees the new default first
 # @pt.target bridge.cli._config_change
 # @pt.method unit
 # @pt.legacy executor defaults were edited by hand in the YAML
@@ -83,12 +83,12 @@ def test_set_default_preview_and_apply(project):
     before = snapshot(project)
     out = change("roles.executor.default", "codex-b")
     assert out["applied"] is False and out["old"] == "codex" and out["new"] == "codex-b"
-    assert snapshot(project) == before and not list((project / ".ai").glob("backup-*"))
+    assert snapshot(project) == before and not list((project / ".aok").glob("backup-*"))
     out = change("roles.executor.default", "codex-b", apply=True)
-    assert out["file"] == ".ai/orchestrator.yaml" and out["applied"] is True
-    backup = list((project / ".ai").glob("backup-*"))
+    assert out["file"] == ".aok/orchestrator.yaml" and out["applied"] is True
+    backup = list((project / ".aok").glob("backup-*"))
     assert len(backup) == 1 and (backup[0] / "orchestrator.yaml").read_text() == ORCH
-    assert not list((project / ".ai").glob("*.tmp"))
+    assert not list((project / ".aok").glob("*.tmp"))
     assert load(project).roles["executor"].agents[0] == "codex-b"
 
 
@@ -102,27 +102,27 @@ def test_set_default_preview_and_apply(project):
 def test_account_keys(project, tmp_path):
     change("accounts.cx.limits.weekly_pct", "90", apply=True)
     out = change("accounts.cx.max_concurrency", "2", apply=True)
-    assert out["file"] == ".ai/accounts.yaml"
+    assert out["file"] == ".aok/accounts.yaml"
     acc = load(project).accounts["cx"]
     assert acc.limits.weekly_pct == 90 and acc.max_concurrency == 2
-    ai = project / ".ai"
+    ai = project / ".aok"
     (ai / "orchestrator.yaml").write_text(ORCH_WITH_ACCOUNT % {"home": tmp_path / "homes"})
     refused(project, "accounts.ox.max_concurrency", "2", match="orchestrator.yaml.*config-migrate")
 
 
 # @pt.id KIT-CONFIG-SET-003
-# @pt.item a config.json setting carries the security flag; an invalid value is refused
+# @pt.item a settings.yaml setting carries the security flag; an invalid value is refused
 # @pt.condition set verify_sandbox strict with --apply; then bogus
-# @pt.expected config.json is JSON with indent 2, a trailing newline and key order kept; the output has security and the tracked-file line; bogus is refused with nothing written
+# @pt.expected settings.yaml is JSON with indent 2, a trailing newline and key order kept; the output has security and the tracked-file line; bogus is refused with nothing written
 # @pt.target bridge.cli._config_change
 # @pt.method unit
 # @pt.legacy none
 def test_security_setting_and_invalid_value(project):
     out = change("verify_sandbox", "strict", apply=True)
-    assert out["file"] == ".ai/config.json" and out["security"] is True
+    assert out["file"] == ".aok/settings.yaml" and out["security"] is True
     assert "applies to every clone" in out["security_note"]
-    assert (project / ".ai" / "config.json").read_text() == (
-        '{\n  "retry_backoff_s": 0,\n  "verify_sandbox": "strict"\n}\n')
+    assert yaml.safe_load((project / ".aok" / "settings.yaml").read_text())["runtime"] == {
+        "retry_backoff_s": 0, "verify_sandbox": "strict"}
     assert "security" not in change("default_timeout_s", "60")
     refused(project, "verify_sandbox", "bogus")
 
@@ -149,10 +149,10 @@ def test_deprecated_layout_refused(project):
 def test_unset_and_unchanged(project):
     out = change("roles.executor.default", apply=True, unset=True)
     assert out["removed"] is True and out["old"] == "codex"
-    assert "default" not in yaml.safe_load((project / ".ai/orchestrator.yaml").read_text())[
+    assert "default" not in yaml.safe_load((project / ".aok/orchestrator.yaml").read_text())[
         "roles"]["executor"]
     change("accounts.cx.limits", apply=True, unset=True)
-    assert "limits" not in yaml.safe_load((project / ".ai/accounts.yaml").read_text())["accounts"]["cx"]
+    assert "limits" not in yaml.safe_load((project / ".aok/accounts.yaml").read_text())["accounts"]["cx"]
     load(project)
     before = snapshot(project)
     assert change("workflow.max_rework", "2")["changed"] is True
@@ -186,7 +186,7 @@ def test_refusals(project):
 # @pt.legacy none
 def test_value_forms(project):
     change("roles.reviewer.agents", "[codex-b, codex]", apply=True)
-    assert yaml.safe_load((project / ".ai/orchestrator.yaml").read_text())["roles"][
+    assert yaml.safe_load((project / ".aok/orchestrator.yaml").read_text())["roles"][
         "reviewer"] == {"agents": ["codex-b", "codex"]}
     change("accounts.cx.limits", "{five_hour_pct: 70}", apply=True)
     assert load(project).accounts["cx"].limits.five_hour_pct == 70
@@ -200,9 +200,9 @@ def test_value_forms(project):
 
 
 # @pt.id KIT-CONFIG-SET-008
-# @pt.item both commands need a terminal; legacy mode accepts only config.json keys
+# @pt.item both commands need a terminal; legacy mode accepts only settings.yaml keys
 # @pt.condition run through main() without a tty; then in a project without orchestrator.yaml
-# @pt.expected exit code 2 without a tty; legacy: a config.json key is written, roles.* is refused with the config-init hint
+# @pt.expected exit code 2 without a tty; legacy: a settings.yaml key is written, roles.* is refused with the config-init hint
 # @pt.target bridge.cli.main, bridge.cli._config_change
 # @pt.method unit
 # @pt.legacy none
@@ -215,10 +215,10 @@ def test_human_only_and_legacy(project, monkeypatch):
             cli.main(argv)
         assert e.value.code == 2
     assert snapshot(project) == before
-    (project / ".ai/orchestrator.yaml").unlink()
-    (project / ".ai/accounts.yaml").unlink()
+    (project / ".aok/orchestrator.yaml").unlink()
+    (project / ".aok/accounts.yaml").unlink()
     out = change("default_timeout_s", "120", apply=True)
-    assert json.loads((project / ".ai/config.json").read_text())["default_timeout_s"] == 120
-    assert out["file"] == ".ai/config.json"
+    assert yaml.safe_load((project / ".aok/settings.yaml").read_text())["runtime"]["default_timeout_s"] == 120
+    assert out["file"] == ".aok/settings.yaml"
     refused(project, "roles.executor.default", "codex", match="config-init")
     refused(project, "accounts.cx.max_concurrency", "2", match="config-init")

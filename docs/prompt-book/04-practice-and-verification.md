@@ -109,16 +109,15 @@ Cho analyst đọc source đã duyệt và **input** của bốn case, không ex
 
 Sau khi xác minh, hoàn thiện hai file JSON theo [challenge starter](../../.claude/skills/agent-orchestration/references/engineering-artifacts/business-challenge.json) và [response starter](../../.claude/skills/agent-orchestration/references/engineering-artifacts/business-response.json), với `subject_sha256` là kết quả B2, `challenge_sha256` là SHA256 bytes của challenge hoàn chỉnh. Dùng output schema thực tế, không nội suy từ lời khen của agent.
 
-Owner tính SHA-256 ba file và **merge** các entry dưới đây vào config hiện có; không ghi đè config/sandbox/secrets:
+Owner tính SHA-256 ba file và **merge** các entry dưới đây vào `.aok/settings.yaml.runtime.business_sources`; không ghi đè config/sandbox/secrets. Ví dụ YAML:
 
-```json
-{
-  "business_sources": {
-    "docs/business/decision.md": {"sha256": "DECISION_SHA256", "authority": "OWNER_AUTHORITY"},
-    "docs/business/challenge.json": {"sha256": "CHALLENGE_SHA256", "authority": "OWNER_AUTHORITY"},
-    "docs/business/response.json": {"sha256": "RESPONSE_SHA256", "authority": "OWNER_AUTHORITY"}
-  }
-}
+```yaml
+version: 1
+runtime:
+  business_sources:
+    docs/business/decision.md: {sha256: "DECISION_SHA256", authority: "OWNER_AUTHORITY"}
+    docs/business/challenge.json: {sha256: "CHALLENGE_SHA256", authority: "OWNER_AUTHORITY"}
+    docs/business/response.json: {sha256: "RESPONSE_SHA256", authority: "OWNER_AUTHORITY"}
 ```
 
 Trong final `task.json`, giữ nguyên draft subject và thêm dưới `business`:

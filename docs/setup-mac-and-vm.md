@@ -54,7 +54,7 @@ aok config-init claude-executor
 aok config-check
 ```
 
-`init` installs the MCP server, rules and skill but does **not** create `.ai/orchestrator.yaml`.
+`init` installs the MCP server, rules and skill but does **not** create `.aok/orchestrator.yaml`.
 `project-account-*` and `project-agent-*` stop with `orchestrator.yaml is missing: start one with
 config-init first` until it exists. `config-init` refuses to overwrite either file.
 
@@ -84,13 +84,13 @@ aok project-account-add <name> --provider anthropic --credential keychain --cred
 aok account-set-token <name>    # prompts for the sk-ant-api... key
 ```
 
-`project-account-add` writes the account to `.ai/accounts.yaml` and prints an agent line under
+`project-account-add` writes the account to `.aok/accounts.yaml` and prints an agent line under
 `paste`. Add the agent yourself in the next step.
 
 ### 4. Add an agent for the account
 
 The command previews until you pass `--apply`, which backs `orchestrator.yaml` up to
-`.ai/backup-<stamp>/` first. The agent name is yours; `agent-<name>` follows the convention
+`.aok/backup-<stamp>/` first. The agent name is yours; `agent-<name>` follows the convention
 `project-account-add` prints.
 
 ```bash
@@ -228,7 +228,7 @@ when it starts, so no child inherits one, and redacts the exact value of every s
 from stored output (agent reports, logs, events, check output).
 
 List any other file that holds secrets, such as an old token env file a wrapper still sources, in
-`credential_paths` in `.ai/config.json` (see [Configuration](configuration.md)). Claude agents and
+`credential_paths` in `.aok/settings.yaml` (see [Configuration](configuration.md)). Claude agents and
 checks are then denied it the same way.
 
 ### Move from `token_env` to the file store

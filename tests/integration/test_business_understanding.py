@@ -16,7 +16,7 @@ from bridge.models import State, TaskSpec
 from bridge.orchestrator import parse
 from bridge.service import Bridge
 from tests.business_fixture import authored_business_spec, pin
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 
 
 @pytest.fixture
@@ -197,13 +197,11 @@ def test_actual_provider_tampering_cannot_reach_review(case, make_bridge, repo, 
 
 def test_revoked_disk_approval_cannot_be_hidden_by_stale_bridge(case, repo, fake_codex):
     task, approved, _, _ = case
-    config = repo / ".ai/config.json"
-    config.parent.mkdir()
-    config.write_text(json.dumps({"business_sources": approved, "verify_sandbox": "none"}))
+    write_runtime_settings(repo, business_sources=approved, verify_sandbox="none")
     b = Bridge(repo)
     tid = run(b.create_task(task))["task_id"]
     del approved["response.json"]
-    config.write_text(json.dumps({"business_sources": approved, "verify_sandbox": "none"}))
+    write_runtime_settings(repo, business_sources=approved, verify_sandbox="none")
     # No reload_config() call: gate must check live owner pins itself.
     with pytest.raises(ValueError, match="not owner-approved"):
         run(b.execute_task(tid, wait=True))

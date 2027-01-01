@@ -60,8 +60,8 @@ def test_real_other_smoke(name, repo, fake_codex, monkeypatch):
     assert review, [(e["kind"], e["detail"]) for e in events[-3:]]
     assert review[-1]["actor"] == Actor.AGENT and review[-1]["detail"]["reviewer"] == "other"
     git(repo, "add", "-A")
-    # .ai/ is the bridge's own; anything else besides the executor's file came from the reviewer.
-    changed = git_out(repo, "diff", "--cached", "--name-only", "HEAD", "--", ".", ":!.ai")
+    # .aok/ is the bridge's own; anything else besides the executor's file came from the reviewer.
+    changed = git_out(repo, "diff", "--cached", "--name-only", "HEAD", "--", ".", ":!.aok")
     assert changed == ["src/app.py"], changed
     # The change is trivially correct, so anything but an approval is a reviewer failure.
     assert review[-1]["detail"]["decision"] == "approve", review[-1]

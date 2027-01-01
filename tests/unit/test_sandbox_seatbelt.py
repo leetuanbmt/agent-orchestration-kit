@@ -101,7 +101,7 @@ def test_seatbelt_read_denies(monkeypatch, tmp_path):
 # @pt.id KIT-SEC-READDENY-001
 # @pt.item Credential paths denied to verification code
 # @pt.condition two account homes and a project root
-# @pt.expected homes, registry homes and credentials dirs, both global credential files and both .ai token files listed; .ai/config.json not
+# @pt.expected homes, registry homes and credentials dirs, both global credential files and canonical and legacy private account/routing files listed; neither active nor legacy runtime settings are denied
 # @pt.target bridge.review.verification_read_denies
 # @pt.method unit
 # @pt.legacy F-03: nothing was read-denied
@@ -115,10 +115,12 @@ def test_verification_read_denies(tmp_path):
     expected = [*homes, str(registry_dir() / "homes"), str(registry_dir() / "credentials"),
                 str(home / ".codex" / "auth.json"),
                 str(home / ".claude" / ".credentials.json"),
-                str(root / ".ai" / "orchestrator.yaml"), str(root / ".ai" / "accounts.yaml")]
+                *(str(root / namespace / name) for namespace in (".aok", ".ai")
+                  for name in ("orchestrator.yaml", "accounts.yaml"))]
     assert denies == expected
+    assert str(root / ".aok" / "settings.yaml") not in denies
     assert str(root / ".ai" / "config.json") not in denies
-    assert str(root / ".ai") not in denies
+    assert str(root / ".aok") not in denies
 
 
 # @pt.id KIT-SEATBELT-002-path-validation

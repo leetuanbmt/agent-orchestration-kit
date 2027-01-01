@@ -19,6 +19,8 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+import yaml
+
 from bridge import sandbox
 from bridge.business import business_subject_sha256
 
@@ -97,7 +99,7 @@ def main() -> None:
         call("init", "--force")
         # The archived product config is not authority to run agents in this fixture.
         for name in ("orchestrator.yaml", "accounts.yaml"):
-            (root / ".ai" / name).unlink(missing_ok=True)
+            (root / ".aok" / name).unlink(missing_ok=True)
         decisions = root / "docs/artifacts/local-fde-fixture-source.md"
         decisions.write_text("# Synthetic FDE acceptance decision\n"
                              "Fixture lead approves a named local artifact; fixture member records it.\n"
@@ -110,7 +112,7 @@ def main() -> None:
         config = {"verify_sandbox": "auto" if sandbox.backend() else "none",
                   "retry_backoff_s": 0,
                   "business_sources": {source: {"sha256": sha, "authority": "fixture operator"}}}
-        (root / ".ai/config.json").write_text(json.dumps(config))
+        (root / ".aok/settings.yaml").write_text(yaml.safe_dump({"version": 1, "runtime": config}, sort_keys=False))
         git("add", "-A"); git("commit", "-qm", "AOK fixture baseline")
         initial = git("rev-parse", "HEAD")
         # A real source-level entrypoint regression in this copy, not synthetic task state.
@@ -212,7 +214,7 @@ def main() -> None:
                 }
                 response_pin = pin_evidence(response_path, response)
                 spec["business"]["understanding"] = {"challenge": challenge_pin, "response": response_pin}
-                (root / ".ai/config.json").write_text(json.dumps(config))
+                (root / ".aok/settings.yaml").write_text(yaml.safe_dump({"version": 1, "runtime": config}, sort_keys=False))
                 git("add", challenge_path, response_path)
                 git("commit", "-qm", f"Fixture owner-reviewed {kind} business evidence")
             path_json = base / "spec.json"

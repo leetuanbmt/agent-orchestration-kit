@@ -1,0 +1,135 @@
+# Example: copy to .aok/settings.yaml. Never put secrets here; accounts and routing stay local.
+version: 1
+runtime:
+  sandbox: workspace-write
+  model: null
+  codex_bin: codex
+  claude_bin: claude
+  claude_hook_settings: null
+  credential_paths: []
+  business_sources: {}
+  trusted_verification: []
+  opencode_bin: opencode
+  agy_bin: agy
+  ignore_user_config: true
+  default_timeout_s: 1800
+  max_timeout_s: 7200
+  network_retries: 1
+  retry_backoff_s: 10.0
+  verify_timeout_s: 900
+  verify_sandbox: null
+  verify_writable: null
+  verify_allowlist:
+  - pytest
+  - uv
+  - python
+  - python3
+  - ruff
+  - mypy
+  - make
+  - npm
+  - npx
+  - pnpm
+  - yarn
+  - node
+  - go
+  - cargo
+  - git
+  - 'true'
+  - 'false'
+  protected_paths:
+  - .env
+  - .env.*
+  - '**/.env'
+  - '**/.env.*'
+  - '*.pem'
+  - '*.key'
+  - '**/*.pem'
+  - '**/*.key'
+  - .git/**
+  - .ai/**
+  - .mcp.json
+  - .claude/settings.json
+  - .claude/settings.local.json
+  - .aok/**
+  - '**/.aok/**'
+  - aok.yaml
+  - '**/aok.yaml'
+  - '**/.ai/**'
+  - '**/.git/**'
+  - AGENTS.md
+  - '**/AGENTS.md'
+  - AGENTS.override.md
+  - '**/AGENTS.override.md'
+  - CLAUDE.md
+  - '**/CLAUDE.md'
+  - CLAUDE.local.md
+  - '**/CLAUDE.local.md'
+  - GEMINI.md
+  - '**/GEMINI.md'
+  - .claude/**
+  - '**/.claude/**'
+  - .codex/**
+  - '**/.codex/**'
+  - .agents/**
+  - '**/.agents/**'
+  - .agent/**
+  - '**/.agent/**'
+  - .gemini/**
+  - '**/.gemini/**'
+  - .opencode/**
+  - '**/.opencode/**'
+  - .claude-plugin/**
+  - '**/.claude-plugin/**'
+  - .codex-plugin/**
+  - '**/.codex-plugin/**'
+  - .antigravity-plugin/**
+  - '**/.antigravity-plugin/**'
+  - .gemini-plugin/**
+  - '**/.gemini-plugin/**'
+  - .cursor/**
+  - '**/.cursor/**'
+  - .vscode/**
+  - '**/.vscode/**'
+  - '**/.mcp.json'
+  - mcp.json
+  - '**/mcp.json'
+  - mcp_config.json
+  - '**/mcp_config.json'
+  - opencode.json
+  - '**/opencode.json'
+  - opencode.jsonc
+  - '**/opencode.jsonc'
+  - plugin.json
+  - .envrc
+  - '**/.envrc'
+  sensitive_paths:
+  - '**/migrations/**'
+  - migrations/**
+  - '**/auth/**'
+  - auth/**
+  - deploy/**
+  - .github/workflows/**
+  - '**/*secret*'
+  - '**/*credential*'
+  - Dockerfile
+  - '**/Dockerfile'
+  env_deny:
+  - '*_API_KEY'
+  - '*_TOKEN'
+  - '*_SECRET*'
+  - '*PASSWORD*'
+  - AWS_*
+  env_allow: []
+  lock_dir: null
+integrations:
+  hosts:
+    claude:
+      enabled: true
+      format: workspace
+    codex:
+      enabled: true
+      format: workspace
+    antigravity:
+      enabled: true
+      format: workspace

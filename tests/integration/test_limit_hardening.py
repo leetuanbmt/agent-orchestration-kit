@@ -23,7 +23,7 @@ from bridge.config import BridgeConfig
 from bridge.orchestrator import AccountLimits, TokenPricing, UsdBudget, account_owner, parse
 from bridge.service import Bridge
 from bridge.state import LimitExceeded, Store
-from tests.conftest import run, spec
+from tests.conftest import run, spec, write_runtime_settings
 from tests.integration import test_limit_failover as failover
 from tests.integration.test_account_limits import SINGLE, WRITE, config, day_spend, task
 from tests.integration.test_orchestration import events, log
@@ -317,9 +317,9 @@ def test_limit_refusal_unroutes(make_orch, fake_claude, monkeypatch):
 # @pt.legacy none
 def test_config_check_warnings(tmp_path, monkeypatch):
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
-    target = root / ".ai" / "orchestrator.yaml"
+    target = root / ".aok" / "orchestrator.yaml"
     homes = str(tmp_path / "homes")
 
     def check(cl1: str, cl2: str = "") -> dict:
@@ -339,8 +339,12 @@ def test_config_check_warnings(tmp_path, monkeypatch):
     out = check("{budget_usd: {day: 1.0}, reserve_usd: 0.5}",
                 "{budget_usd: {day: 1.0}, pricing: {input_per_mtok: 1, output_per_mtok: 1}}")
     assert out["warnings"] == [f"accounts.cl1.limits: {estimate}", f"accounts.cl2.limits: {estimate}"]
-    assert set(out) == {"ok", "source", "stages", "accounts", "agents", "roles", "warnings",
-                        "deprecated", "review_policy"}
+    assert set(out) == {"ok", "source", "runtime_source", "settings_status",
+                        "migration_required", "execution_profile_unconfigured", "stages",
+                        "accounts", "agents", "roles", "warnings", "deprecated", "review_policy"}
+    assert out["settings_status"] == "MISSING"
+    assert out["migration_required"] is False
+    assert out["execution_profile_unconfigured"] is False
     assert out["review_policy"] == "always"
     out = check("{enabled: false, budget_usd: {day: 1.0}}", "{five_hour_pct: 80}")
     assert "warnings" not in out
@@ -374,7 +378,7 @@ def registry_bridge(repo, fake_codex):
 # @pt.id KIT-HARDEN-012-limit-owner
 # @pt.item The over-limit message names the file that owns the account
 # @pt.condition a project that only uses the registry login reg1 (no project declaration) is over its limit
-# @pt.expected the LimitExceeded text carries account_owner's registry text and never says .ai/orchestrator.yaml
+# @pt.expected the LimitExceeded text carries account_owner's registry text and never says .aok/orchestrator.yaml
 # @pt.target bridge.runner.TaskRunner, bridge.orchestrator.account_owner
 # @pt.method integration
 # @pt.legacy the message always said .ai/orchestrator.yaml
@@ -389,7 +393,7 @@ def test_limit_message_names_owner(repo, fake_codex, fake_claude, fake_others, m
     with pytest.raises(LimitExceeded) as error:
         run(b.execute_task(t, wait=True))
     assert account_owner(b.orch, "reg1") in str(error.value)
-    assert ".ai/orchestrator.yaml" not in str(error.value)
+    assert ".aok/orchestrator.yaml" not in str(error.value)
 
 
 # @pt.id KIT-HARDEN-013-config-deprecated
@@ -402,11 +406,11 @@ def test_limit_message_names_owner(repo, fake_codex, fake_claude, fake_others, m
 def test_config_check_deprecated(tmp_path, monkeypatch):
     from bridge.accounts import register
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
     register("reg1", "anthropic")
     homes = tmp_path / "homes"
-    ai = root / ".ai"
+    ai = root / ".aok"
     (ai / "orchestrator.yaml").write_text(f"""version: 1
 accounts:
   own: {{provider: anthropic, home: '{homes / "own"}'}}
@@ -418,12 +422,12 @@ workflow: {{stages: [execute, test]}}
 """)
     (ai / "accounts.yaml").write_text(
         "agents: {a-man: {adapter: claude-cli, account: own}}\n")
-    (ai / "config.json").write_text('{"max_attempts": 2}')
+    write_runtime_settings(root, max_attempts=2)
     out = asyncio.run(cli._run(argparse.Namespace(cmd="config-check")))
     assert out["ok"] is True and len(out["deprecated"]) == 4, out
-    assert any("max_attempts in .ai/config.json is ignored" in d for d in out["deprecated"])
+    assert any("max_attempts in .aok/settings.yaml is ignored" in d for d in out["deprecated"])
 
-    (ai / "config.json").unlink()
+    (ai / "settings.yaml").unlink()
     (ai / "accounts.yaml").write_text(
         f"accounts: {{own: {{provider: anthropic, home: '{homes / 'own'}'}}}}\n")
     (ai / "orchestrator.yaml").write_text("""version: 1
@@ -765,9 +769,9 @@ def test_setup_failure_without_run_state(make_orch, fake_claude, monkeypatch):
 def test_config_check_rejects_shared_homes(tmp_path, monkeypatch):
     import os
     root = tmp_path / "proj"
-    (root / ".ai").mkdir(parents=True)
+    (root / ".aok").mkdir(parents=True)
     monkeypatch.setattr(cli, "find_root", lambda *a, **k: root)
-    target = root / ".ai" / "orchestrator.yaml"
+    target = root / ".aok" / "orchestrator.yaml"
     for home in (root / "homes" / "c1", Path(os.environ["HOME"]) / ".claude", "homes/c1"):
         target.write_text("version: 1\naccounts:\n"
                           f"  c1: {{provider: anthropic, home: '{home}'}}\n"

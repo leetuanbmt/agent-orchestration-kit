@@ -126,7 +126,10 @@ POLL_S = 1.0
 MAX_EVENT_BYTES = 16 * 1024 * 1024
 _CLAUDE_READ_TOOLS = ["Read", "Glob", "Grep"]
 # Project files whose reads are denied besides the kit settings' denies (secrets).
-_CLAUDE_SECRET_READS = [".ai/orchestrator.yaml", ".env", ".env.*", "**/.env", "**/.env.*",
+_CLAUDE_SECRET_READS = [".aok/orchestrator.yaml", ".aok/accounts.yaml",
+                        ".ai/orchestrator.yaml", ".ai/accounts.yaml",
+                        ".aok/logs/**", ".aok/backup-*/**", ".ai/backup-*/**",
+                        ".env", ".env.*", "**/.env", "**/.env.*",
                         "*.pem", "*.key", "**/*.pem", "**/*.key"]
 # Path-scoped rules: under dontAsk, Edit/Write outside these patterns are refused (verified by
 # probe on claude 2.1.306; unscoped Write reached files outside the working directory).

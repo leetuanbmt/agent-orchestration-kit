@@ -1,0 +1,18 @@
+# Project-owned settings. Runtime security and business pins are authoritative here.
+version: 1
+runtime:
+  verify_sandbox: auto
+  verify_writable:
+  - ~/.cache/uv
+  verify_timeout_s: 2400
+integrations:
+  hosts:
+    claude:
+      enabled: true
+      format: workspace
+    codex:
+      enabled: true
+      format: workspace
+    antigravity:
+      enabled: true
+      format: workspace

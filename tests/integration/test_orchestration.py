@@ -211,7 +211,7 @@ def test_claude_rules_survive_cd(make_orch, fake_codex, fake_claude, monkeypatch
     root = f"/{repo.resolve()}"
     assert tools(executor)[3:] == [f"Edit({root}/src/**)", f"Write({root}/src/**)"]
     denied = executor["argv"][executor["argv"].index("--disallowedTools") + 1].split(",")
-    assert {f"Write({root}/.env)", f"Read({root}/.env)", f"Read({root}/.ai/orchestrator.yaml)"} <= set(denied)
+    assert {f"Write({root}/.env)", f"Read({root}/.env)", f"Read({root}/.aok/orchestrator.yaml)"} <= set(denied)
     assert not [r for r in tools(executor) + denied if "(./" in r]
     assert json.loads((fake_claude / "denials.jsonl").read_text()) == [
         "docs/src/leak.py", "notes.txt", ".env"]

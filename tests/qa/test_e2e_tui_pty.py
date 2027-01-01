@@ -71,3 +71,61 @@ def test_terminal_user_run_and_read_patch(sandbox: Sandbox):
             except subprocess.TimeoutExpired: proc.kill(); proc.wait()
         os.close(master)
         reader.join(2)
+
+
+def test_terminal_user_reads_project_settings(sandbox: Sandbox):
+    """Actual 80x24 terminal, no provider execution or editor changes."""
+    import fcntl
+    import pty
+    import select
+    import struct
+    import termios
+
+    path = sandbox.root / ".aok/settings.yaml"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("version: 1\nintegrations:\n  hosts:\n    codex: {enabled: true}\n")
+    sandbox.create()  # a queued task makes the restored task-pane focus deterministic
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+    proc = subprocess.Popen([str(BIN / "aok"), "tui"], cwd=sandbox.root,
+                            env={**sandbox.env, "TERM": "xterm-256color", "COLUMNS": "80", "LINES": "24"},
+                            stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
+    os.close(slave)
+
+    def wait_for(*needles: bytes) -> bytes:
+        data = bytearray()
+        deadline = time.monotonic() + 15
+        while proc.poll() is None and time.monotonic() < deadline:
+            if select.select([master], [], [], .1)[0]:
+                data.extend(os.read(master, 65536))
+                if all(needle in data for needle in needles):
+                    return bytes(data)
+        pytest.fail(f"missing {needles}: {bytes(data[-3000:])!r}")
+
+    try:
+        wait_for(b"Tasks")
+        os.write(master, b"s")
+        wait_for(b".aok/settings.yaml", b".aok/orchestrator.yaml", b".aok/accounts.yaml",
+                 b"native discovery unverified", b"Close")
+        os.write(master, b"q")  # modal Close shortcut
+        wait_for(b"Tasks", b"Quit")
+        os.write(master, b"q")  # global Quit shortcut
+        deadline = time.monotonic() + 10
+        # Keep draining the PTY while Textual restores terminal state.
+        while proc.poll() is None and time.monotonic() < deadline:
+            if select.select([master], [], [], .1)[0]:
+                try:
+                    os.read(master, 65536)
+                except OSError:
+                    break
+        assert proc.wait(timeout=2) == 0
+        assert "codex" in path.read_text()
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        os.close(master)

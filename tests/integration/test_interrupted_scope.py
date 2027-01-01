@@ -55,18 +55,18 @@ def test_quota_after_outside_write_blocks(repo, fake_codex, tmp_path, monkeypatc
 
 # @pt.id KIT-SEC-LEFT-002-crash-protected
 # @pt.item A crash after touching a protected file
-# @pt.condition the agent rewrites .ai/config.json and crashes
+# @pt.condition the agent rewrites .aok/settings.yaml and crashes
 # @pt.expected BLOCKED with the protected violation, not FAILED
 # @pt.target TaskRunner._run_inner
 # @pt.method integration
 # @pt.legacy the crash was retried on top of the tampered config
 def test_crash_after_protected_write_blocks(make_bridge, repo, tmp_path, monkeypatch):
-    writes_then(tmp_path, monkeypatch, ".ai/config.json")
+    writes_then(tmp_path, monkeypatch, ".aok/settings.yaml")
     monkeypatch.setenv("FAKE_CODEX_SCENARIO", "crash")
     b = make_bridge()
     t = run(b.create_task(spec()))["task_id"]
     out = run(b.execute_task(t, wait=True))
-    assert out["state"] == State.BLOCKED and "protected file changed: .ai/config.json" in out["failure"]
+    assert out["state"] == State.BLOCKED and "protected file changed: .aok/settings.yaml" in out["failure"]
 
 
 # @pt.id KIT-SEC-LEFT-003-in-scope
