@@ -144,6 +144,8 @@ def detail_text(result: dict[str, Any], tries: int) -> Text:
             ok = check.get("passed") is True
             out.append(("  PASS " if ok else "  FAIL "), style="green" if ok else "red")
             out.append(str(check.get("command", ""))[:200] + "\n")
+        if verification.get("scope_assurance") == "SNAPSHOT_ONLY":
+            out.append("Snapshot only; exclusive task checkout required.\n", style="dim")
         for violation in verification.get("scope_violations", []):
             out.append(f"  scope: {violation}\n", style="red")
         stat = (last.get("changes") or {}).get("stat")
@@ -1051,10 +1053,12 @@ class BridgeApp(App[None]):
             return
         if row:
             answer = await self.push_screen_wait(Ask(
-                f"Resume {row['id']} (optional feedback)", "feedback", required_text=False))
+                f"Resume {row['id']} (optional feedback)", "feedback",
+                ["Continue session", "Fresh provider session"], required_text=False))
             if answer is not None:
                 with self._guard():
-                    await self.bridge.resume_task(row["id"], answer["text"], wait=False)
+                    await self.bridge.resume_task(row["id"], answer["text"], wait=False,
+                                                  fresh_session=answer["choice"] == "Fresh provider session")
                     self._done(f"{row['id']} resumed; closing the TUI pauses its runs")
 
     @work

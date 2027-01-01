@@ -428,6 +428,8 @@ def _next_for(task: dict[str, Any]) -> str | None:
             return f"aok approve {tid}"
         case "REVIEW" if not task["review_pending"]:
             return f"aok result {tid}   then: aok review {tid} --decision …"
+        case "PAUSED" if (task.get("failure") or "").startswith("SESSION_LOST:"):
+            return f"aok resume {tid} --fresh-session   (same task and attempt budget)"
         case "PAUSED":
             return f"aok resume {tid}   (after fixing: {task['failure'] or 'see result'})"
         case "FAILED" | "REWORK":
@@ -632,6 +634,9 @@ def result_view(data: dict[str, Any], width: int = NARROW) -> Group:
             head.append("Scope violations: " + ", ".join(str(v) for v in violations) + "\n", style="red")
         elif verification:
             head.append("Recorded scope violations: none\n", style="dim")
+        if verification.get("scope_assurance") == "SNAPSHOT_ONLY":
+            head.append("Snapshot only; keep the task checkout exclusive. "
+                        "Same-file concurrent edits are not detectable.\n", style="dim")
         if digest := changes.get("verified_manifest_sha256"):
             head.append(f"Verified manifest SHA256: {digest}\n", style="dim")
         blocks.append(head)

@@ -564,8 +564,12 @@ quyền bên trong bridge.
 - Codex và Claude vẫn ghi file session của riêng chúng (`~/.codex/sessions`, `~/.claude.json`).
 - Các file trong `.aok/` bị git-ignore và được bảo vệ khỏi AOK-managed writes; hãy coi chúng là bản
   sao tiện dụng, không phải đầu vào đáng tin cậy.
-- Mỗi worktree chỉ có một tiến trình ghi; trình điều khiển workflow chạy lần lượt từng task. Muốn
-  ghi song song cần các worktree riêng.
+- Lock chỉ điều phối tiến trình AOK, không chặn editor hoặc tiến trình ngoài. Snapshot không phát
+  hiện edit cùng file bị ghi đè trước khi chụp snapshot cuối. Khi cộng tác, đặt
+  `runtime.require_linked_worktree: true` trong cấu hình dự án và dùng linked Git worktree riêng
+  cho từng task ghi; checkout chính từ chối task ghi/verifier. Giữ checkout task độc quyền, review
+  committed range và tích hợp Git có chủ đích; không tự merge. `VERIFIED` là bằng chứng kiểm tra
+  snapshot, không phải chứng minh chống ghi đè nhiều writer trong cùng checkout.
 - Quota của Claude chỉ biết được sau lượt chạy đầu tiên của account qua bridge; quota của Codex là
   snapshot từ session gần nhất, không phải truy vấn trực tiếp.
 - Hành vi sandbox của Codex mới chỉ được kiểm chứng trên macOS.
@@ -704,6 +708,7 @@ origin; `aok web --read-only` ẩn các thao tác và từ chối chúng. Nó ch
 | `no eligible executor agent (…)` | Mọi executor đều bị tắt, bận hoặc không sẵn sàng; lý do được liệt kê theo từng agent. |
 | Task `PAUSED` với `QUOTA` hoặc `AUTH` | Chờ cửa sổ quota reset hoặc sửa login; sau đó chạy `aok account-clear <name>` nếu dấu vẫn còn, rồi resume. Khi bật quota fallback, resume có thể chuyển task sang account khác. |
 | Task `PAUSED` với `INTERRUPTED` | Runner bị dừng bằng tín hiệu hoặc đã chết; `bridge_resume_task` tiếp tục session, `cancel` huỷ nó. |
+| Task `PAUSED` với `SESSION_LOST` | Phiên provider đã mất; dùng `aok resume <id> --fresh-session` hoặc MCP/SDK `fresh_session=true`. Không reset contract, evidence, attempt budget hoặc bypass external-effect latch. |
 | Event `agent_review_failed` | Reviewer agent gặp lỗi; task chờ ở `REVIEW` để gọi `bridge_review_task`. |
 | Workflow `WAITING` | `detail.waiting` và trạng thái task cho biết cần xử lý gì; xử lý xong thì chạy lại `bridge_run_workflow`. |
 | `ConflictError … already writing` | Mỗi worktree chỉ một tiến trình ghi; chờ, hoặc dùng worktree khác. |

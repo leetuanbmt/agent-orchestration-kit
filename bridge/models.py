@@ -93,6 +93,8 @@ def run_failure_state(outcome: str, used: int, max_attempts: int) -> State:
     (the attempt is given back); a timeout or crash spends it, BLOCKED once the budget is gone."""
     if outcome in PAUSE_OUTCOMES:
         return S.PAUSED
+    if outcome == "session_lost" and used < max_attempts:
+        return S.PAUSED  # explicit new session required; this failed attempt still spends budget
     return S.BLOCKED if used >= max_attempts else S.FAILED
 
 
@@ -134,6 +136,12 @@ Text = Annotated[str, Field(min_length=1, max_length=1000)]
 TaskKind = Literal["routine", "greenfield", "brownfield", "feature", "change_request", "bug", "bug_investigation", "refactor", "migration", "review", "security", "ui", "testing", "docs", "incident", "release_readiness"]
 READ_ONLY_INTENTS = frozenset({"review", "incident", "release_readiness", "bug_investigation"})
 BUSINESS_IMPACT_INTENTS = frozenset({"greenfield", "brownfield", "feature", "change_request", "ui", "security", "migration"})
+
+
+def validate_read_only_effect(kind: str | None, external_effect: object | None) -> None:
+    """A read-only assessment must not declare an operation that may commit externally."""
+    if kind in READ_ONLY_INTENTS and external_effect is not None:
+        raise ValueError(f"{kind} is read-only; declare an external effect on a separate implementation task")
 
 
 class BusinessDecision(BaseModel):
@@ -236,6 +244,7 @@ class TaskSpec(BaseModel):
 
     @model_validator(mode="after")
     def validate_business(self) -> "TaskSpec":
+        validate_read_only_effect(self.kind, self.external_effect)
         if self.kind in BUSINESS_IMPACT_INTENTS and self.business is None:
             raise ValueError("business-impact task requires a source-backed business contract")
         if self.business is not None:

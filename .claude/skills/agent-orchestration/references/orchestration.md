@@ -41,13 +41,13 @@ only `cancel` leaves `BLOCKED`, to close a task whose work was finished by hand.
   stops at APPROVED until a human runs `aok approve <id>` in a terminal.
 - Environment failures (PAUSED) do not consume the attempt budget; code failures do.
 - A runner that dies mid-run is detected on the next bridge start: the task becomes PAUSED
-  (`INTERRUPTED`) and keeps its session id, so ordinary `bridge_resume_task` continues it. An external-effect task is different: UNKNOWN or COMMITTED holds execution; only an authoritative human NOT_APPLIED reconciliation permits an explicit resume in a fresh session. What the
+  (`INTERRUPTED`) and keeps its session id, so ordinary `bridge_resume_task` continues it. A recognized lost provider session parks `SESSION_LOST`; explicitly use `fresh_session=true` / `aok resume ID --fresh-session` without resetting the task or attempt budget. Unknown errors remain ordinary failures; do not blindly retry. An external-effect task is different: UNKNOWN or COMMITTED holds execution; only an authoritative human NOT_APPLIED reconciliation permits an explicit resume in a fresh session. What the
   interrupted attempt changed is recorded, and a sensitive file it wrote forces human approval.
   Recovery also kills an orphaned reviewer agent of a REVIEW task (the task stays in REVIEW) and
   an orphaned planner before its PLANNING workflow becomes FAILED.
 - Approval binds to the exact task contract, verified HEAD and complete input manifest (including index, modes and dependencies). New or changed inputs require re-verification. Known ephemeral cache noise is not source. Unbound legacy attempts cannot close.
 - One writer per git worktree; an account runs at most `max_concurrency` agents at once.
-  Parallel writes need separate worktrees, each with its own bridge state. Direct IDE writes are not covered by the Bridge lock; never edit an active AOK worktree directly.
+  Parallel writes need separate worktrees, each with its own bridge state. Set `runtime.require_linked_worktree: true` for collaborative projects; primary checkout refuses write or verifier tasks. Direct IDE writes are not covered by the Bridge lock; transient same-file edits cannot be attributed by snapshots. Never edit an active AOK task worktree directly. Use explicit range review and Git integration; no automatic promotion.
 - Workflows (`bridge_plan`): PLANNING → READY (or FAILED, with nothing created) →
   RUNNING → DONE, INCOMPLETE (some task BLOCKED or CANCELLED) or WAITING (a review, a human
   approval or an account needs attention). Run `bridge_run_workflow` again after resolving.

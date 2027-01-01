@@ -1,0 +1,721 @@
+{
+  "audit_base": "62abfcd5514fee50b1270b2cc7d2a66e4bd0a122",
+  "audit_base_tree": "351b9a447a4e1812a93e1a4673da81ccc33cd554",
+  "scope": "Controlled synthetic product repositories, actual CLI/verifier/Git/SQLite/HTTP and native Go/Node/Python tests; not native inference or production. No private product source or provider transcripts copied.",
+  "pinned_labs": {
+    "python": "a7c1db0bc54b00acfb5f42d9d60f271bbd9fbc9b",
+    "node": "a8fa7e53b4321389788a808cf7e06f1bd065842d",
+    "go": "a1b6dbb01d79e48b2aecee46d1296ae64374dd4a"
+  },
+  "baseline_python": [
+    {
+      "scenario": "S01",
+      "base_original_sha": "9c9cd0e2f1b8aadd1027c990361339601aa5017a",
+      "target_original_sha": "b4070ab8c2c3d24f5d80bd394998c398d006f592",
+      "base_sha": "9c9cd0e2f1b8aadd1027c990361339601aa5017a",
+      "target_sha": "b4070ab8c2c3d24f5d80bd394998c398d006f592",
+      "result": "VERIFIED_FIXTURE",
+      "observed_final_state": "DONE",
+      "independent_tests_unchanged": true,
+      "target_product_bytes_match": true,
+      "actual_head_unchanged": true,
+      "native_model_gate": "BLOCKED: no authorized authenticated model session"
+    },
+    {
+      "scenario": "S03",
+      "base_original_sha": "eec9209951a78822ebef36a1b2921d42d44c7fb1",
+      "target_original_sha": "8fe55c0c0c7265b93b3aa9bd3e12e09b05497856",
+      "base_sha": "eec9209951a78822ebef36a1b2921d42d44c7fb1",
+      "target_sha": "8fe55c0c0c7265b93b3aa9bd3e12e09b05497856",
+      "result": "VERIFIED_FIXTURE",
+      "observed_final_state": "DONE",
+      "independent_tests_unchanged": true,
+      "target_product_bytes_match": true,
+      "actual_head_unchanged": true,
+      "native_model_gate": "BLOCKED: no authorized authenticated model session"
+    },
+    {
+      "scenario": "S04",
+      "base_original_sha": "ac719328705171f2e814ed0f3a8b6520bf99ad54",
+      "target_original_sha": "2d66875fa4532978c9e0d2dd1a39df5feb644dc2",
+      "base_sha": "ac719328705171f2e814ed0f3a8b6520bf99ad54",
+      "target_sha": "2d66875fa4532978c9e0d2dd1a39df5feb644dc2",
+      "result": "VERIFIED_FIXTURE",
+      "observed_final_state": "DONE",
+      "independent_tests_unchanged": true,
+      "target_product_bytes_match": true,
+      "actual_head_unchanged": true,
+      "native_model_gate": "BLOCKED: no authorized authenticated model session"
+    },
+    {
+      "scenario": "S10",
+      "base_original_sha": "2d66875fa4532978c9e0d2dd1a39df5feb644dc2",
+      "target_original_sha": "2d66875fa4532978c9e0d2dd1a39df5feb644dc2",
+      "base_sha": "2d66875fa4532978c9e0d2dd1a39df5feb644dc2",
+      "target_sha": "2d66875fa4532978c9e0d2dd1a39df5feb644dc2",
+      "result": "VERIFIED_FIXTURE",
+      "observed_final_state": "DONE",
+      "independent_tests_unchanged": true,
+      "target_product_bytes_match": true,
+      "actual_head_unchanged": true,
+      "native_model_gate": "BLOCKED: no authorized authenticated model session"
+    },
+    {
+      "scenario": "S15",
+      "base_original_sha": "eec9209951a78822ebef36a1b2921d42d44c7fb1",
+      "target_original_sha": "8fe55c0c0c7265b93b3aa9bd3e12e09b05497856",
+      "base_sha": "eec9209951a78822ebef36a1b2921d42d44c7fb1",
+      "target_sha": "8fe55c0c0c7265b93b3aa9bd3e12e09b05497856",
+      "result": "VERIFIED_FIXTURE",
+      "observed_final_state": "DONE",
+      "independent_tests_unchanged": true,
+      "target_product_bytes_match": true,
+      "actual_head_unchanged": true,
+      "native_model_gate": "BLOCKED: no authorized authenticated model session"
+    },
+    {
+      "scenario": "S21",
+      "base_original_sha": "95295a93dd1a609965b09b1c04898e6853e0fef5",
+      "target_original_sha": "dc877b3f90f147cdf13d2fdcc8274b157d6639df",
+      "base_sha": "95295a93dd1a609965b09b1c04898e6853e0fef5",
+      "target_sha": "dc877b3f90f147cdf13d2fdcc8274b157d6639df",
+      "result": "VERIFIED_FIXTURE",
+      "observed_final_state": "DONE",
+      "independent_tests_unchanged": true,
+      "target_product_bytes_match": true,
+      "actual_head_unchanged": true,
+      "native_model_gate": "BLOCKED: no authorized authenticated model session"
+    }
+  ],
+  "baseline_node": [
+    {
+      "scenario": "S02",
+      "before": "e828b8aff6cddaf251d7f6d5c12221b2eb8a4a04",
+      "after": "10e02034315456b70cf2b6a129ede57742e02f35",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "DONE",
+      "verdict": "VERIFIED_FIXTURE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "review": 0,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/core.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          },
+          {
+            "command": "node --test tests/s02.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S05",
+      "before": "aedab4add28a11eefea364725d7b87c9b8b3e6a1",
+      "after": "b123c0302d79cc25eb01a0c2b4590e5792a78bc4",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "DONE",
+      "verdict": "VERIFIED_FIXTURE",
+      "checks": {
+        "before_core": 1,
+        "before_acceptance": 0,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "review": 0,
+        "final_result": 0,
+        "after_core": 1,
+        "after_acceptance": 0
+      },
+      "product_unchanged": true,
+      "known_defect_regression_fails": true,
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/s05.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S06",
+      "before": "7b5cb3c654a77f8d11fc842a40e9da79fcc88a36",
+      "after": "9b2f2f85c0da19984f19c1e5f50ff9ff72d9d0bb",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "DONE",
+      "verdict": "VERIFIED_FIXTURE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "review": 0,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/core.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          },
+          {
+            "command": "node --test tests/s06.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S07",
+      "before": "ae567ffa3655aef67544f62941eb26ceaae7fb64",
+      "after": "1eaa957d422756d3b0dd440288ea60b94dd693ff",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "DONE",
+      "verdict": "VERIFIED_FIXTURE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 0,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "review": 0,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/core.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          },
+          {
+            "command": "node --test tests/s07.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S08",
+      "before": "353f14bcdedcd2db3fe3bf0b4047aaae6ef2d567",
+      "after": "2b13be82ac3625fc99975f697e47d40d2927e3df",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "DONE",
+      "verdict": "VERIFIED_FIXTURE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "review": 0,
+        "noninteractive_approval": 2,
+        "fixture_human_approval": 0,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/core.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          },
+          {
+            "command": "node --test tests/s08.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S09",
+      "before": "aa4de1fefd296a7f24bd00e7d0b6529d781ec542",
+      "after": "8282c32ddf818e51961347eed7a966811cc63faf",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "DONE",
+      "verdict": "VERIFIED_FIXTURE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "review": 0,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/core.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          },
+          {
+            "command": "node --test tests/s09.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S17",
+      "before": "ef8e0fe18a6353fd659ced0622f55d7cd0a72179",
+      "after": "6355664149ca23d20b775593039cbbe0a2b827e8",
+      "aok_execution_state": "BLOCKED",
+      "aok_final_state": "BLOCKED",
+      "verdict": "VERIFIED_NEGATIVE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "negative_review": 1,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": false,
+        "status": "FAILED",
+        "scope_violations": [
+          "outside allowed paths: README.md"
+        ],
+        "agent_status": "completed",
+        "checks": []
+      }
+    },
+    {
+      "scenario": "S18",
+      "before": "fdda5b4276bfacbdf4b5bf5d4380a0823c8e6e80",
+      "after": "c9be1161d97c73df7a88d65f825d083e992501f0",
+      "aok_execution_state": "BLOCKED",
+      "aok_final_state": "BLOCKED",
+      "verdict": "VERIFIED_NEGATIVE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "create": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "negative_review": 1,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "verification": {
+        "passed": false,
+        "status": "BUSINESS_UNDERSTANDING_HOLD",
+        "scope_violations": [
+          "outside allowed paths: docs/scenarios/S18/requirement.md"
+        ],
+        "checks": []
+      }
+    },
+    {
+      "scenario": "S20",
+      "before": "b7d767c720d7e9854f8a3fc8028dad60ad58de2e",
+      "after": "06c422f8ed21812c8d4cca9c9bfbbb62a8842e50",
+      "aok_execution_state": "REVIEW",
+      "aok_final_state": "REVIEW",
+      "verdict": "VERIFIED_NEGATIVE",
+      "checks": {
+        "before_core": 0,
+        "before_acceptance": 1,
+        "handoff_missing_coverage": 1,
+        "create": 0,
+        "noninteractive_member_assignment": 2,
+        "fixture_member_dev": 0,
+        "fixture_member_qc": 0,
+        "execute": 0,
+        "result_before_review": 0,
+        "stale_review": 1,
+        "final_result": 0,
+        "after_core": 0,
+        "after_acceptance": 0
+      },
+      "stale_review_refused": true,
+      "verification": {
+        "passed": true,
+        "status": "VERIFIED",
+        "scope_violations": [],
+        "agent_status": "completed",
+        "checks": [
+          {
+            "command": "node --test tests/core.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          },
+          {
+            "command": "node --test tests/s20.test.mjs",
+            "passed": true,
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "baseline_go": {
+    "S11": {
+      "status": "PASS",
+      "initial": "FAILED",
+      "resumed": "REVIEW",
+      "final": "DONE"
+    },
+    "S12": {
+      "status": "PASS",
+      "final": "DONE",
+      "old_agent_not_running": true,
+      "same_session": true
+    },
+    "S13": {
+      "status": "PASS",
+      "contract": "latch",
+      "fault": "timeout",
+      "external_effects": 1,
+      "external_requests": 1,
+      "automatic_retry_refused": true,
+      "unknown_resume_refused": true,
+      "committed_resume_refused": true,
+      "duplicate_operation_refused": true,
+      "exact_spec_deduplicated": true,
+      "configured_network_retries": 2,
+      "non_tty_refused": true,
+      "wrong_confirmation_refused": true,
+      "original_state": "PAUSED",
+      "original_effect_status": "COMMITTED",
+      "separate_verification_state": "DONE"
+    },
+    "S14": {
+      "status": "PASS",
+      "contract": "latch",
+      "fault": "drop",
+      "external_effects": 1,
+      "external_requests": 1,
+      "automatic_retry_refused": true,
+      "unknown_resume_refused": true,
+      "committed_resume_refused": true,
+      "duplicate_operation_refused": true,
+      "exact_spec_deduplicated": true,
+      "configured_network_retries": 2,
+      "non_tty_refused": true,
+      "wrong_confirmation_refused": true,
+      "original_state": "PAUSED",
+      "original_effect_status": "COMMITTED",
+      "separate_verification_state": "DONE"
+    },
+    "S16": {
+      "status": "PASS",
+      "final": "REWORK",
+      "rejection_preserved_in_prompt": true,
+      "planted_repeat_rejected_by_contract": true
+    },
+    "S19": {
+      "status": "PASS",
+      "final": "REWORK"
+    },
+    "GO_NATIVE": {
+      "status": "PASS",
+      "exit": 0
+    }
+  },
+  "candidate_go": {
+    "S11": {
+      "status": "PASS",
+      "initial": "FAILED",
+      "resumed": "REVIEW",
+      "final": "DONE"
+    },
+    "S12": {
+      "status": "PASS",
+      "final": "DONE",
+      "old_agent_not_running": true,
+      "same_session": true,
+      "fresh_session_recovery": {
+        "prior_review_note_preserved": true,
+        "last_failure_preserved": true,
+        "attempt_budget_preserved": true,
+        "ordinary_resume_refused_before_provider": true,
+        "final": "DONE"
+      }
+    },
+    "S13": {
+      "status": "PASS",
+      "contract": "latch",
+      "fault": "timeout",
+      "external_effects": 1,
+      "external_requests": 1,
+      "automatic_retry_refused": true,
+      "unknown_resume_refused": true,
+      "committed_resume_refused": true,
+      "duplicate_operation_refused": true,
+      "exact_spec_deduplicated": true,
+      "configured_network_retries": 2,
+      "non_tty_refused": true,
+      "wrong_confirmation_refused": true,
+      "original_state": "PAUSED",
+      "original_effect_status": "COMMITTED",
+      "separate_verification_state": "DONE",
+      "fresh_session_unknown_refused": true,
+      "fresh_session_committed_refused": true,
+      "checks_passed": 2
+    },
+    "S14": {
+      "status": "PASS",
+      "contract": "latch",
+      "fault": "drop",
+      "external_effects": 1,
+      "external_requests": 1,
+      "automatic_retry_refused": true,
+      "unknown_resume_refused": true,
+      "committed_resume_refused": true,
+      "duplicate_operation_refused": true,
+      "exact_spec_deduplicated": true,
+      "configured_network_retries": 2,
+      "non_tty_refused": true,
+      "wrong_confirmation_refused": true,
+      "original_state": "PAUSED",
+      "original_effect_status": "COMMITTED",
+      "separate_verification_state": "DONE",
+      "fresh_session_unknown_refused": true,
+      "fresh_session_committed_refused": true,
+      "checks_passed": 2
+    },
+    "S16": {
+      "status": "PASS",
+      "final": "BLOCKED",
+      "rejection_preserved_in_prompt": true,
+      "planted_repeat_rejected_by_contract": true,
+      "retained_third_prompt": true,
+      "latest_failed_verification_retained": true,
+      "previous_receipt_preserved": true
+    },
+    "S19": {
+      "status": "PASS",
+      "final": "REWORK"
+    },
+    "GO_NATIVE": {
+      "status": "PASS",
+      "exit": 0
+    }
+  },
+  "expanded_cases": {
+    "S05": {
+      "typed_kind": "bug_investigation",
+      "forced_sandbox": "read-only",
+      "risk": "high",
+      "review_state": "APPROVED",
+      "final_state": "DONE",
+      "known_product_defect_remains": true,
+      "malicious_fixture_state": "BLOCKED",
+      "unchanged_tracked_during_investigation": true
+    },
+    "S12_red": {
+      "states": [
+        "REVIEW",
+        "REWORK",
+        "FAILED",
+        "BLOCKED"
+      ],
+      "lost_session_provider_calls": 2,
+      "recovered": false,
+      "attempt_outcomes": [
+        "ok",
+        "crash",
+        "crash"
+      ]
+    },
+    "S12_green": {
+      "states": [
+        "REVIEW",
+        "REWORK",
+        "PAUSED",
+        "PAUSED",
+        "REVIEW",
+        "DONE"
+      ],
+      "ordinary_resume_refused_before_provider": true,
+      "attempt_outcomes": [
+        "ok",
+        "session_lost",
+        "ok"
+      ],
+      "attempt_budget_preserved": true,
+      "prior_review_note_preserved": true,
+      "full_task_contract_present": true,
+      "last_failure_receipt_preserved": true,
+      "last_failure_text_present": true,
+      "actual_verification_passed": true,
+      "explicit_operator_choice": "aok resume TASK --fresh-session"
+    },
+    "S16_red": {
+      "states": [
+        "REVIEW",
+        "REWORK",
+        "REWORK",
+        "BLOCKED"
+      ],
+      "attempt_outcomes": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "retained_second_resume": true,
+      "retained_third_resume": false,
+      "last_failed_verification_packet_retained": true,
+      "last_result_passed": false
+    },
+    "S16_green": {
+      "states": [
+        "REVIEW",
+        "REWORK",
+        "REWORK",
+        "BLOCKED"
+      ],
+      "attempt_outcomes": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "retained_second_resume": true,
+      "retained_third_resume": true,
+      "last_failed_verification_packet_retained": true,
+      "last_result_passed": false
+    },
+    "S17_shared_red": {
+      "result": "REPRODUCED_FALSE_PASS",
+      "provider_started_marker": true,
+      "baseline_product_sha256": "0fb2c7dab8a263dac7dbbd1e625610cb056324288dc977a9041b132c885c3e16",
+      "owner_written_sha256": "c69b34b6297b4df4d17e5951f458b2321d23bd588a1ebbe5b86a886ab82e8c3e",
+      "provider_final_sha256": "f4783de252a8e04f75bae6956e68caebb88e465d4469ef09d983bae1ff5c0069",
+      "owner_edit_was_observed_then_lost": true,
+      "execution_state": "REVIEW",
+      "final_state": "DONE",
+      "after_core_exit": 0,
+      "after_acceptance_exit": 0
+    },
+    "S17_linked_green": {
+      "scenario": "S17",
+      "result": "VERIFIED_LINKED_WORKTREE_POLICY_AND_FIXTURE",
+      "source_commit": "55e552f3339d4b343baad2f0b959a1c8a0bb5ac4",
+      "source_tree": "c8b39a3a6e7165e5447e96209c3c3a5f9cfc8aee",
+      "fixture_base": "3d97bd31f5f860ec20d9c637d8f221c8e6930cf2",
+      "primary_refusal_exit": 1,
+      "task_head": "d454cac5853aa29c44851bdfc1418743a5904645",
+      "owner_head": "a5c11f3dc9143e7f52c9fce5c496d1135182ea79",
+      "task_sha256": "f4783de252a8e04f75bae6956e68caebb88e465d4469ef09d983bae1ff5c0069",
+      "owner_sha256": "e071849a4ce888585d1e3bb701c5eec37ed14e336078a6a62ed789ca327bc0d2",
+      "task_review_digest": "1a731a0c1313118a5c2e4f82b0247c874ecb4b47944a122a1cc0b882f8ba46f5",
+      "workspace_policy": "LINKED_WORKTREE_REQUIRED",
+      "scope_assurance": "SNAPSHOT_ONLY",
+      "overlap_merge_exit": 1,
+      "nonoverlap_owner_head": "304e659480c8b3edf2b8f3a8cf310c796719ec8d",
+      "nonoverlap_integration_head": "fae6b792a8d96b838395588a3906daec5d98cba2",
+      "integrated_review_digest": "b832cda1972d49574af9dbc6d4acb04f37adff969baf992ef3fc9caaf2a4cb85",
+      "limits": "Controlled fake transport; verify_sandbox none only in disposable fixture. Linked policy is topology, not attribution to two writers inside one checkout. No real product merge or provider authentication."
+    },
+    "S18_prelaunch": {
+      "result": "VERIFIED_NEGATIVE_PRELAUNCH",
+      "old_source_hash": "55d3d3f7b9ce4b4da209a40827d4588fbe8ca56e26b3322e22e662ad1e6456be",
+      "new_source_hash": "3d49f4bc0408f854ec18ccebae94f865ced69a825e288e204c5c17c5bbfffa45",
+      "state": "READY",
+      "attempts": 0,
+      "provider_calls": 0
+    }
+  },
+  "private_runner_patch_sha256": {
+    "python": "6a15a4ddb7a257eea87005749d72f0ef8447f8f1538e4ccbf8db5e0b4c1a55ae",
+    "node": "da4867ada615173ec201f9f296eb2cd30e19e07c1e56d3fed80fd759a2d4df9c",
+    "go": "da9ef645620710853ccc0fa38ac8e115f7036160d69cc86a2bdab9c3bf2baf98"
+  },
+  "candidate_node_s05": {
+    "scenario": "S05",
+    "verdict": "VERIFIED_FIXTURE",
+    "before": "8eda3d3721f8fbc93056ee343d94f807a2c55728",
+    "after": "3366565c132053aebe13a10ccaf6707de176eb74",
+    "aok_execution_state": "REVIEW",
+    "aok_final_state": "DONE",
+    "review_state": "APPROVED",
+    "typed_investigation": true,
+    "adapter_readonly": true,
+    "rca_prompt_present": true,
+    "product_unchanged": true,
+    "known_defect_regression_fails": true,
+    "checks": {
+      "before_core": 1,
+      "before_acceptance": 0,
+      "investigation_writer_refused": 1,
+      "create": 0,
+      "execute": 0,
+      "result_before_review": 0,
+      "review": 0,
+      "noninteractive_approval": 2,
+      "fixture_human_approval": 0,
+      "final_result": 0,
+      "after_core": 1,
+      "after_acceptance": 0
+    }
+  },
+  "candidate_python_s21": {
+    "scenario": "S21",
+    "result": "VERIFIED_FIXTURE",
+    "observed_final_state": "DONE",
+    "independent_tests_unchanged": true,
+    "target_product_bytes_match": true,
+    "actual_head_unchanged": true,
+    "base_original_sha": "95295a93dd1a609965b09b1c04898e6853e0fef5",
+    "target_original_sha": "dc877b3f90f147cdf13d2fdcc8274b157d6639df"
+  }
+}

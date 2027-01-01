@@ -104,6 +104,24 @@
       ],
       "driver": "tests/qa/test_e2e_web.py",
       "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_axe"
+    },
+    {
+      "id": "fresh-provider-session",
+      "kind": "recovery",
+      "surface": "Web / Desktop local dashboard",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Task drawer > Start a fresh provider session",
+      "steps": [
+        "Remove only the scripted provider session, explicitly select fresh and resume."
+      ],
+      "expected": "Actual HTTP mutation routes to CLI; new session, same task and remaining budget, prior feedback retained, independent verification returns to REVIEW.",
+      "evidence": [
+        "real Chromium action and actual CLI verification receipt"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_explicit_fresh_session"
     }
   ]
 }

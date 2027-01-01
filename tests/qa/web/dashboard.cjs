@@ -92,6 +92,38 @@ const scenarios = {
     check('confirmed cancellation becomes CANCELLED', after === 'CANCELLED', after);
   },
 
+  async fresh_session(page) {
+    await open(page, '#view=tasks&s=all');
+    await rows(page).filter({hasText: cfg.tasks.fresh}).click();
+    const actions = page.locator('.task-actions');
+    const choice = actions.getByLabel('Start a fresh provider session', {exact: true});
+    await choice.waitFor();
+    check('fresh is explicit and unchecked by default', !await choice.isChecked());
+    check('lost-session next command offers explicit recovery', /--fresh-session/.test(await page.locator('.command').inputValue()));
+    await choice.check();
+    await page.screenshot({path: cfg.shots + '/fresh-session-selected.png'});
+    const response = page.waitForResponse(r => r.url().endsWith('/actions') && r.request().method() === 'POST');
+    await actions.getByRole('button', {name: 'Resume', exact: true}).click();
+    const actual = await response;
+    check('explicit fresh mode dispatched through actual HTTP mutation', actual.status() === 202 &&
+      actual.request().postDataJSON().fresh_session === true);
+    const deadline = Date.now() + 20000;
+    let detail;
+    do {
+      detail = await page.evaluate(async ({pid,tid}) =>
+        (await (await fetch('/api/projects/'+pid+'/tasks/'+tid)).json()),
+        {pid:cfg.pid,tid:cfg.tasks.fresh});
+      if (detail.state === 'REVIEW' && detail.attempts_used === cfg.freshAttempts) break;
+      await page.waitForTimeout(100);
+    } while (Date.now() < deadline);
+    check('fresh recovery returns to REVIEW on the expected attempt', detail.state === 'REVIEW' && detail.attempts_used === cfg.freshAttempts, detail.state);
+    await page.locator('#close').click();
+    await rows(page).filter({hasText: cfg.tasks.held}).click();
+    const hold = page.locator('.task-actions');
+    await hold.getByText('External effect is held.', {exact:false}).waitFor();
+    check('held external effect has no Resume button', await hold.getByRole('button', {name:'Resume',exact:true}).count() === 0);
+  },
+
   async axe(page) {
     const source = fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')), 'axe.min.js'), 'utf8');
     async function audit(view, theme, width) {

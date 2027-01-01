@@ -204,12 +204,14 @@ async def bridge_review_task(
 
 
 @mcp.tool()
-async def bridge_resume_task(task_id: str, feedback: str = "") -> dict[str, Any]:
+async def bridge_resume_task(task_id: str, feedback: str = "", fresh_session: bool = False) -> dict[str, Any]:
     """Re-run a REWORK/FAILED/PAUSED task, continuing the agent session when one exists.
+    Set fresh_session only when the old provider session is lost or unusable; this preserves
+    the existing task, evidence, external-effect reconciliation gate and attempt budget.
     Do not resume a task PAUSED for QUOTA until the user says so, unless quota fallback is
     enabled, in which case the bridge moves it to an eligible fallback agent.
     Do not resume a task PAUSED for AUTH until the user says it is resolved."""
-    return await _safe(bridge().resume_task(task_id, feedback))
+    return await _safe(bridge().resume_task(task_id, feedback, fresh_session=fresh_session))
 
 
 @mcp.tool()

@@ -154,9 +154,13 @@ def test_execute_and_resume(env):
     set_state(env, "REWORK")
     assert act(env, {"action": "resume", "feedback": "try again"}, fakes)[0] == 202
     assert act(env, {"action": "resume"}, fakes)[0] == 202
+    assert act(env, {"action": "resume", "fresh_session": True}, fakes)[0] == 202
+    for invalid in (1, "true", None, []):
+        assert act(env, {"action": "resume", "fresh_session": invalid}, fakes)[0] == 400
     assert all(argv[:4] == [sys.executable, "-P", "-m", "bridge"] for argv, _ in fakes.starts)
     assert [argv[4:] for argv, _ in fakes.starts] == [
-        ["execute", "T0001"], ["resume", "T0001", "--feedback", "try again"], ["resume", "T0001"]]
+        ["execute", "T0001"], ["resume", "T0001", "--feedback", "try again"], ["resume", "T0001"],
+        ["resume", "T0001", "--fresh-session"]]
     for state in ("FAILED", "PAUSED"):
         set_state(env, state)
         assert act(env, {"action": "resume"}, fakes)[0] == 202
@@ -387,3 +391,27 @@ def test_server_environment_does_not_gate_caller(env, monkeypatch):
     fakes = Fakes()
     assert act(env, {"action": "cancel", "reason": "Stop"}, fakes)[0] == 200
     assert len(fakes.runs) == 1
+
+
+def test_web_resume_does_not_acknowledge_held_external_effect_or_lost_session(env):
+    store = Store(env / ".git/agent-bridge/bridge.db")
+    row, _ = store.create(TaskSpec(objective="Synthetic operation", allowed_paths=["src/**"],
+        acceptance_criteria=["Local receipt"], external_effect={"operation_key": "fixture-op",
+        "description": "Local fixture effect"}), "effect")
+    tid = row["id"]
+    for state in ("UNKNOWN", "COMMITTED"):
+        store.update(tid, state="PAUSED", external_effect_status=state)
+        fakes = Fakes()
+        for body in ({"action": "resume"}, {"action": "resume", "fresh_session": True}):
+            code, result = act(env, body, fakes, tid=tid)
+            assert code == 409 and "reconcile" in result["error"], result
+        assert not fakes.starts and not fakes.runs
+        assert progress.task_detail(progress.project_id(str(env)), tid, [str(env)])["external_effect"]["status"] == state
+    store.update(tid, state="PAUSED", external_effect_status="NOT_APPLIED")
+    assert act(env, {"action": "resume", "fresh_session": True}, Fakes(), tid=tid)[0] == 202
+    store.update("T0001", state="PAUSED", failure="SESSION_LOST: thread not found")
+    fakes = Fakes()
+    code, result = act(env, {"action": "resume"}, fakes)
+    assert code == 409 and "fresh-session" in result["error"] and not fakes.starts
+    assert act(env, {"action": "resume", "fresh_session": True}, fakes)[0] == 202
+    store.db.close()

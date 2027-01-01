@@ -48,7 +48,7 @@ exposes these tools.
 | `bridge_task_status` | `task_id`, `wait_s` | Compact state; `wait_s` (≤ 55) blocks until the task leaves `RUNNING` / `VERIFYING` |
 | `bridge_task_result` | `task_id` | Spec, attempts, the agent's final JSON, diff stat and patch, the bridge's checks, reviews |
 | `bridge_review_task` | `task_id`, `decision`, `notes` | `approve`, `rework` or `block` by the client; also overrides a failed reviewer agent |
-| `bridge_resume_task` | `task_id`, `feedback` | Rework or recover; declared external effects require NOT_APPLIED and a fresh session |
+| `bridge_resume_task` | `task_id`, `feedback`, `fresh_session` (optional) | Rework or recover; explicitly set `fresh_session=true` for a lost provider session. Same task, contract, evidence and remaining attempts; declared effects require NOT_APPLIED. |
 | `bridge_cancel_task` | `task_id`, `reason` | Kills the run's process group and cancels the task (any state except DONE and CANCELLED) |
 | `bridge_list_tasks` | `state`, `limit` (50) | Tasks, newest first |
 | `bridge_plan` | `objective`, `context`, optional `external_effect`, `kind`, `source_paths` | Runs the read-only planner and creates a workflow; declared material/read-only kind cannot be downgraded, and one declared external effect must match the caller-supplied key/description exactly; optional source_paths bounds the explicit approved-source catalog |
@@ -115,7 +115,7 @@ one with config-init first`). `init` does not create it; `config-init <example>`
 | `branch-review --base REF --head REF [--expect-digest SHA256]` | Read-only committed diff evidence; explicit branch base, exact commit IDs, redacted patch, deterministic Git whitespace findings; no agent, checks of business logic, merge or approval. BLOCKED exits 1. |
 | `assign-member <id> (--member LABEL \| --clear) --reason TEXT` | Human only, type task ID in an interactive terminal; local responsibility label and audit reason, separate from AI route/account. Not authentication or team RBAC. |
 | `review <id> --decision approve\|rework\|block --notes TEXT` | Review a task in `REVIEW` |
-| `resume <id> [--feedback TEXT]` | Continue a task; declared external effects require NOT_APPLIED and a fresh session |
+| `resume <id> [--feedback TEXT] [--fresh-session]` | Continue a task, or explicitly start a new provider session after `SESSION_LOST`; same contract, evidence and attempt budget. External effects require NOT_APPLIED and a fresh session. |
 | `cancel <id> --reason TEXT` | Cancel a task in any state except DONE and CANCELLED (BLOCKED included) |
 | `plan "<objective>" [--context TEXT] [--kind KIND] [--business-source PATH ...] [--external-effect DECLARATION.json]` | Run the read-only planner; declared material/read-only kind cannot be downgraded, and operation declaration must match exactly one planned task. Repeated business-source selects exact owner-approved paths; out-of-selection references refuse the plan. |
 | `run-workflow <W…>` / `workflow-status <W…> [--brief]` | Drive a workflow / read full or bounded current status (no action authority) |

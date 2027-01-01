@@ -31,7 +31,7 @@ from .executor import ADAPTERS, AGENT_ENV, PLAN_SCHEMA, Adapter, RunRequest, Run
     build_plan_prompt, build_prompt, build_rework_prompt, recovery_evidence, kill_stale
 from .gate import LIMIT_REPORT_TTL_S as LIMIT_REPORT_TTL_S
 from .gate import AccountGate
-from .models import ACTIVE, TERMINAL, BUSINESS_IMPACT_INTENTS, READ_ONLY_INTENTS, Actor, ExternalEffect, ReviewDecision, State, TaskKind, TaskSpec, TransitionError, \
+from .models import ACTIVE, TERMINAL, BUSINESS_IMPACT_INTENTS, READ_ONLY_INTENTS, Actor, ExternalEffect, ReviewDecision, State, TaskKind, TaskSpec, TransitionError, validate_read_only_effect, \
     leftover_failure
 from .orchestrator import ADAPTER_PROVIDERS, MANAGED_FILE, ORCHESTRATOR_FILE, PROVIDERS, \
     AgentConfig, OrchestratorConfig, account_owner, deprecated
@@ -39,7 +39,7 @@ from .orchestrator import load as load_orchestrator
 from .quota import codex_home_for, read_quota, remaining_pct
 from .registry import registry_dir, remember_project, with_worktrees
 from .review import EvidenceError, manifest, manifest_delta, current_head, diff, parse_command, protected_dirty, \
-    escaping_symlinks, protected_after, protected_git_left, protected_hashes, scope_violations, snapshot, touches_sensitive, untracked
+    escaping_symlinks, is_linked_worktree, protected_after, protected_git_left, protected_hashes, scope_violations, snapshot, touches_sensitive, untracked
 from .runner import _write_attempt_log_line as _write_attempt_log_line
 from .sandbox import describe as describe_sandbox
 from .runner import TaskRunner
@@ -760,9 +760,17 @@ class Bridge:
                 raise PathError(f"symlink escapes the project: {links[0]}")
         return normalized
 
+    def _require_write_worktree(self, kind: str | None, verification_commands=()) -> None:
+        # Even a read-only assessment can request verifier subprocesses with write access.
+        if (self.cfg.require_linked_worktree and (kind not in READ_ONLY_INTENTS or verification_commands)
+                and not is_linked_worktree(self.root)):
+            raise ValueError("collaborative write policy requires a separate linked worktree; "
+                             "create a task branch/worktree from the reviewed base and run AOK there")
+
     def _prepare(self, spec: dict[str, Any]) -> tuple[TaskSpec, str | None, str | None]:
         self._assert_current_config()
         s = TaskSpec.model_validate(spec)
+        self._require_write_worktree(s.kind, s.verification_commands)
         if s.kind in READ_ONLY_INTENTS:
             if s.sandbox == "workspace-write":
                 raise ValueError(f"{s.kind} is read-only; create a separate implementation task")
@@ -810,6 +818,8 @@ class Bridge:
         self._assert_current_config()
         self._refuse_tampered_git()
         row = self.store.get(task_id)
+        validate_read_only_effect(row["spec"].get("kind"), row["spec"].get("external_effect"))
+        self._require_write_worktree(row["spec"].get("kind"), row["spec"].get("verification_commands", ()))
         self._validate_business_sources(row["spec"])
         if row["state"] == State.BACKLOG:
             raise TransitionError(f"{task_id} has unfinished dependencies: "
@@ -830,11 +840,13 @@ class Bridge:
             raise
 
     async def resume_task(self, task_id: str, feedback: str = "", wait: bool = False,
-                          actor: Actor = Actor.CLIENT) -> dict[str, Any]:
+                          actor: Actor = Actor.CLIENT, *, fresh_session: bool = False) -> dict[str, Any]:
         platforms.require_execution_host()
         self._assert_current_config()
         self._refuse_tampered_git()
         row = self.store.get(task_id)
+        validate_read_only_effect(row["spec"].get("kind"), row["spec"].get("external_effect"))
+        self._require_write_worktree(row["spec"].get("kind"), row["spec"].get("verification_commands", ()))
         self._validate_business_sources(row["spec"])
         expect = {State.REWORK, State.FAILED, State.PAUSED}
         if row["state"] not in expect:
@@ -844,21 +856,29 @@ class Bridge:
         if row["spec"].get("external_effect") and row.get("external_effect_status") != "NOT_APPLIED":
             raise TransitionError(f"{task_id}: external effect {row.get('external_effect_status') or 'UNKNOWN'}; "
                                   "human reconcile-effect must establish NOT_APPLIED before resume")
+        if (row.get("failure") or "").startswith("SESSION_LOST:") and not fresh_session:
+            raise TransitionError(f"{task_id}: provider session lost; use --fresh-session to recover without replaying it")
         self._quota_fallback(task_id)
         routed = self._route(task_id)
         row = self.store.get(task_id)
         attempts = self.store.attempts(task_id)
         if not feedback:
+            def verified(attempt: dict) -> bool:
+                verification = attempt.get("verification") or {}
+                return (attempt.get("outcome") == "ok" and verification.get("status") == "VERIFIED"
+                        and verification.get("passed") is True)
+
             for attempt in reversed(attempts):
                 review = attempt.get("review")
                 if isinstance(review, dict):
                     feedback = review.get("notes", "")
                     break
-                if attempt.get("outcome") == "ok":
+                # Transport success does not supersede rejected reviewer evidence
+                # when the independent deterministic verification still failed.
+                if verified(attempt):
                     break
             if not any(a.get("review") is not None for a in attempts):
-                clean = next((a for a in reversed(attempts) if a.get("outcome") == "ok"),
-                             None)
+                clean = next((a for a in reversed(attempts) if verified(a)), None)
                 reviews = [e for e in self.store.events(task_id, 200)
                            if e["kind"] == "review" and isinstance(e["detail"], dict)
                            and (clean is None or
@@ -871,7 +891,7 @@ class Bridge:
             prompt = build_prompt(task_id, row["spec"], self.cfg.protected_paths)
             if feedback:
                 prompt += f"\n\n## Reconciliation feedback\n{feedback}"
-        elif row["session_id"]:
+        elif row["session_id"] and not fresh_session:
             prompt = build_rework_prompt(task_id, feedback, last_ver, row.get("failure") or "")
         else:
             prompt = build_prompt(task_id, row["spec"], self.cfg.protected_paths)
@@ -880,8 +900,8 @@ class Bridge:
             prompt += recovery_evidence(last_ver, row.get("failure") or "")
             prompt += "\nDo not repeat a rejected approach without new evidence."
         try:
-            return await self._start(task_id, "resume", prompt, None if row["spec"].get("external_effect") else row["session_id"], expect, wait,
-                                     actor)
+            session = None if fresh_session or row["spec"].get("external_effect") else row["session_id"]
+            return await self._start(task_id, "resume", prompt, session, expect, wait, actor)
         except (ConflictError, LimitExceeded) as e:
             if routed:
                 self._unroute(task_id, e)
@@ -984,6 +1004,7 @@ class Bridge:
         self._assert_current_config()
         self._validate_business_sources(self.store.get(task_id)["spec"])
         row = self.store.get(task_id)
+        self._require_write_worktree(row["spec"].get("kind"), row["spec"].get("verification_commands", ()))
         try:
             self._validate_current_allowed_paths(row["spec"]["allowed_paths"])
         except PathError as exc:
@@ -1178,6 +1199,7 @@ class Bridge:
             if any(path not in self.cfg.business_sources for path in selected):
                 raise ValueError("selected business source is not owner-approved")
         declared = ExternalEffect.model_validate(external_effect) if external_effect is not None else None
+        validate_read_only_effect(kind, declared)
         if declared and (owner := self.store.effect_owner(declared.operation_key)):
             raise TransitionError(f"external operation key already belongs to {owner}; reconcile that task")
         name = self._pick("planner", "read")
@@ -1235,6 +1257,8 @@ class Bridge:
                                  "require approved business understanding and at least one must retain the declared kind")
             if kind in READ_ONLY_INTENTS and any(s.kind not in READ_ONLY_INTENTS for s in specs):
                 raise ValueError("planner cannot introduce editing tasks into declared read-only intent")
+            if kind in READ_ONLY_INTENTS and not any(s.kind == kind for s in specs):
+                raise ValueError("at least one assessment must retain the declared read-only kind")
             effects = [s.external_effect for s in specs if s.external_effect is not None]
             expected = [external_effect] if external_effect is not None else []
             if effects != expected:

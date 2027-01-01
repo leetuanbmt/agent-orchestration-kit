@@ -15,7 +15,7 @@ DECISIONS = {"approve", "rework", "block"}
 FIELDS = {
     "review": {"decision", "notes"},
     "cancel": {"reason"},
-    "resume": {"feedback"},
+    "resume": {"feedback", "fresh_session"},
     "execute": set(),
 }
 NOT_FOUND = (404, {"error": "not found"})
@@ -86,6 +86,11 @@ def run_action(roots, pid, tid, body, runner=None, starter=None):
             return 400, {"error": error}
         if feedback is not None:
             args = ["--feedback", feedback]
+        fresh = body.get("fresh_session", False)
+        if type(fresh) is not bool:
+            return 400, {"error": "fresh_session must be a boolean"}
+        if fresh:
+            args.append("--fresh-session")
     try:
         detail = progress.task_detail(pid, tid, [root])
     except Exception:
@@ -101,6 +106,12 @@ def run_action(roots, pid, tid, body, runner=None, starter=None):
         allowed = state not in CLOSED
     if not allowed:
         return 409, {"error": f"cannot {action} a task in state {state}", "state": state}
+    if action == "resume":
+        effect = detail.get("external_effect")
+        if effect and effect["status"] != "NOT_APPLIED":
+            return 409, {"error": "human reconcile-effect must confirm NOT_APPLIED before resume", "state": state}
+        if (detail.get("failure") or "").startswith("SESSION_LOST:") and not body.get("fresh_session"):
+            return 409, {"error": "provider session lost; use fresh-session recovery", "state": state}
     argv = [sys.executable, "-P", "-m", "bridge", action, tid, *args]
     if action in STARTABLE:
         try:

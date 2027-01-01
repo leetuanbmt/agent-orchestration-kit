@@ -415,7 +415,7 @@ def _load_layout(texts: dict[str, str | None]) -> tuple[Any, BridgeConfig]:
 
 
 _ORCH_KEYS = ("version", "agents", "roles", "routing", "workflow", "security")
-_SECURITY_KEYS = frozenset({"sandbox", "verify_sandbox", "verify_writable", "verify_allowlist",
+_SECURITY_KEYS = frozenset({"sandbox", "require_linked_worktree", "verify_sandbox", "verify_writable", "verify_allowlist",
                             "protected_paths", "sensitive_paths", "env_deny", "env_allow",
                             "claude_hook_settings", "ignore_user_config"})
 _SECURITY_NOTE = "security setting: .aok/settings.yaml is tracked, so this applies to every clone"
@@ -1315,7 +1315,7 @@ async def _run(args: argparse.Namespace) -> Any:
         case "execute":
             return await b.execute_task(args.task_id, wait=True)
         case "resume":
-            return await b.resume_task(args.task_id, args.feedback, wait=True)
+            return await b.resume_task(args.task_id, args.feedback, wait=True, fresh_session=args.fresh_session)
         case "status":
             return await b.task_status(args.task_id, args.wait)
         case "result":
@@ -1583,6 +1583,8 @@ def main(argv: list[str] | None = None) -> None:
                                       "session")
     r.add_argument("task_id")
     r.add_argument("--feedback", default="", help="notes for the agent's next run")
+    r.add_argument("--fresh-session", action="store_true",
+                   help="start a new provider session with the same task, evidence and remaining attempt budget")
     s = sub.add_parser("status", help="compact status of a task; --wait blocks until it leaves "
                                       "RUNNING/VERIFYING")
     s.add_argument("task_id")

@@ -245,7 +245,7 @@ class RunRequest:
 
 @dataclass
 class RunResult:
-    outcome: str  # ok | quota | auth | network | timeout | cancelled | crash | missing_binary
+    outcome: str  # ok | quota | auth | network | timeout | cancelled | crash | missing_binary | session_lost
     exit_code: int | None = None
     session_id: str | None = None
     final: dict[str, Any] | None = None
@@ -981,7 +981,7 @@ def build_rework_prompt(task_id: str, feedback: str, last_verification: Any, fai
 def review_gate_packet(verification: dict[str, Any]) -> dict[str, Any]:
     """Keep every check identity/outcome, limiting only diagnostic output, not criteria."""
     result = {k: verification.get(k) for k in ("status", "passed", "scope_violations", "agent_status", "skipped",
-                                                   "interrupted", "changed_by_verification")}
+                                                   "interrupted", "changed_by_verification", "scope_assurance", "workspace_policy")}
     result["checks"] = [{**{k: check.get(k) for k in ("command", "passed", "exit_code", "error")},
                          "output_tail": str(check.get("output_tail", ""))[-800:]}
                         for check in verification.get("checks", [])]
@@ -1024,7 +1024,7 @@ def build_plan_prompt(objective: str, context: str, protected: list[str], approv
         "Split the objective into the smallest set of reviewable tasks for an executor agent. Do not design or implement unresolved business work.",
         *([f"Caller-declared intent: {kind}. Never downgrade it. For business-impact intent every editing task "
            "must carry independent owner-approved understanding and at least one must retain the declared kind. "
-           "For read-only intent emit only read-only assessments."] if kind is not None else []),
+           "For read-only intent emit only read-only assessments, including at least one of the declared kind."] if kind is not None else []),
         "Each task: one reviewable change with objectively checkable completion (about 400 "
         "changed lines at most), the narrowest allowed_paths (project-relative globs), "
         "observable acceptance_criteria, and verification_commands as plain argv strings (no "
@@ -1032,7 +1032,7 @@ def build_plan_prompt(objective: str, context: str, protected: list[str], approv
         "risk_level high for auth, secrets, money, data migrations, deployment or publishing. Never invent a business decision; hold unresolved inputs.",
         "Never plan changes to protected paths: " + ", ".join(protected),
         "Classify kind honestly. Business-impact work requires the typed business contract, including actors, invariants, transitions, effects, exceptions, source digests and criterion-to-command IDs. Before design or implementation, require separate owner-pinned challenge and reviewed assessment artifacts covering the exact task subject. Do not create or amend those artifacts or infer approval; if missing or invalid, stop planning the dependent changes. Read-only assessment can investigate unresolved business inputs without designing or editing.",
-        "Bug investigation, review, incident and release readiness are read-only assessments; use separate testing/build/fix tasks. Never deploy.",
+        "Bug investigation, review, incident and release readiness are read-only assessments; use separate testing/build/fix or external-effect tasks. Never deploy.",
         "Set external_effect=null for internal tasks. If execution could produce an external effect, "
         "hold the risk unless the caller supplied a stable operation_key and description; never invent approval, "
         "external operations, or keys. This declaration grants no network or execution permission.",

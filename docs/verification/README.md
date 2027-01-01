@@ -65,7 +65,7 @@ existing whole-task source and review guards remain authoritative.
 
 For AOK's own pytest-based map the project-local wrapper
 `scripts/verify_project_checks.py` sets QA_E2E for explicit pytest nodes and
-requires a nonempty, unskipped JUnit receipt. Other projects may use native
+requires a nonempty, unskipped JUnit receipt plus exact collected/selected/executed node identities. It ignores ambient pytest addopts/plugin autoload and project addopts filters; deselection, xfail, skipped, extra or missing selected nodes cannot yield PASS. This is a test-selection guard, not proof against malicious project test code. Other projects may use native
 Playwright, Maestro, pytest, Go, Node or API harnesses instead; never force a
 technology or claim a missing driver is available. Native/model/auth/hosted
 scenarios unsupported in the fixture are explicitly blocked.

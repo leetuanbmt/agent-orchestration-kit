@@ -226,8 +226,9 @@ class BridgeClient:
     async def execute_task(self, task_id: str) -> TaskSummary:
         return cast(TaskSummary, await self._invoke("execute_task", task_id, mutation=True))
 
-    async def resume_task(self, task_id: str, feedback: str = "") -> TaskSummary:
-        return cast(TaskSummary, await self._invoke("resume_task", task_id, feedback, mutation=True))
+    async def resume_task(self, task_id: str, feedback: str = "", *, fresh_session: bool = False) -> TaskSummary:
+        return cast(TaskSummary, await self._invoke("resume_task", task_id, feedback,
+                                                    fresh_session=fresh_session, mutation=True))
 
     async def task_status(self, task_id: str, *, wait_s: float = 0) -> TaskStatus:
         return cast(TaskStatus, await self._invoke("task_status", task_id, wait_s))

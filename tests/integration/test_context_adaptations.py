@@ -298,3 +298,184 @@ def test_scoped_plan_preserves_independent_policy_exception(repo, fake_codex, mo
     monkeypatch.setenv("FAKE_CODEX_PLAN", json.dumps([narrower]))
     p = run(b.plan(task["objective"], kind="feature", source_paths=incomplete, wait=True))
     assert p["state"] == "FAILED" and b.store.count() == count
+
+
+@pytest.mark.parametrize("kind,substitute", [("bug_investigation", "review"),
+                                               ("incident", "review"),
+                                               ("release_readiness", "review"),
+                                               ("review", "bug_investigation")])
+def test_declared_readonly_kind_cannot_disappear(repo, fake_codex, monkeypatch, kind, substitute):
+    b = Bridge(repo, BridgeConfig(lock_dir=str(fake_codex / "locks")), parse(ORCH))
+    monkeypatch.setenv("FAKE_CODEX_PLAN", json.dumps([spec(kind=substitute, verification_commands=[])]))
+    rejected = run(b.plan("Owner requests explicit assessment", kind=kind, wait=True))
+    assert rejected["state"] == "FAILED" and "declared read-only kind" in rejected["detail"]["error"]
+    assert b.store.count() == 0
+    monkeypatch.setenv("FAKE_CODEX_PLAN", json.dumps([
+        spec(kind=substitute, verification_commands=[]), spec(kind=kind, verification_commands=[])]))
+    accepted = run(b.plan("Owner requests explicit assessment", kind=kind, wait=True))
+    assert accepted["state"] == "READY" and len(accepted["tasks"]) == 2
+    assert {b.store.get(t["task_id"])["spec"]["kind"] for t in accepted["tasks"]} == {kind, substitute}
+
+
+@pytest.mark.parametrize("kind", ["bug_investigation", "review", "incident", "release_readiness"])
+def test_readonly_contract_rejects_declared_external_effect(repo, fake_codex, monkeypatch, kind):
+    effect = {"operation_key": "fixture-post", "description": "Commit a synthetic order"}
+    b = Bridge(repo, BridgeConfig(lock_dir=str(fake_codex / "locks")), parse(ORCH))
+    with pytest.raises(ValueError, match="read-only.*external effect"):
+        run(b.create_task(spec(kind=kind, verification_commands=[], external_effect=effect)))
+    assert b.store.count() == 0
+    with pytest.raises(ValueError, match="read-only.*external effect"):
+        run(b.plan("Read-only assessment", kind=kind, external_effect=effect, wait=True))
+    assert b.store.count() == 0
+    assert not (fake_codex / "log.jsonl").exists()
+    # A caller declaring a mutating effect cannot place it in a read-only child.
+    monkeypatch.setenv("FAKE_CODEX_PLAN", json.dumps([spec(kind=kind, verification_commands=[], external_effect=effect)]))
+    blocked = run(b.plan("Declared operation", external_effect=effect, wait=True))
+    assert blocked["state"] == "FAILED" and "read-only" in blocked["detail"]["error"]
+    assert b.store.count() == 0
+
+
+@pytest.mark.parametrize("fresh_session", [False, True])
+def test_failed_verification_does_not_forget_previous_rejected_hypothesis(make_bridge, fake_codex,
+                                                                      monkeypatch, fresh_session):
+    b = make_bridge(verify_sandbox="none")  # controlled local transport; native confinement tested separately
+    note = "REJECTED_HYPOTHESIS: retry without reconciliation; require receipt lookup"
+    monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
+    tid = run(b.create_task(spec()))["task_id"]
+    assert run(b.execute_task(tid, wait=True))["state"] == State.REVIEW
+    assert run(b.review_task(tid, "rework", note))["state"] == State.REWORK
+    monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 1\n")
+    assert run(b.resume_task(tid, wait=True))["state"] == State.REWORK
+    second = b.store.attempts(tid)[-1]
+    assert second["outcome"] == "ok" and second["verification"]["passed"] is False
+    assert second["review"] is None and note in _calls(fake_codex)[-1]["prompt"]
+    if fresh_session:
+        b.store.update(tid, session_id=None)
+    assert run(b.resume_task(tid, wait=True))["state"] == State.BLOCKED
+    assert note in _calls(fake_codex)[-1]["prompt"]
+    assert b.store.attempts(tid)[0]["review"]["notes"] == note
+    assert b.store.attempts(tid)[-1]["verification"]["passed"] is False
+
+
+@pytest.mark.parametrize("surface", ["cli", "mcp", "sdk"])
+def test_explicit_fresh_session_recovers_a_lost_provider_session(repo, tmp_path, fake_codex, monkeypatch, surface):
+    from tests.conftest import write_runtime_settings
+    write_runtime_settings(repo, verify_sandbox="none", lock_dir=str(fake_codex / "locks"))
+    monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
+    task = tmp_path / "spec.json"
+    task.write_text(json.dumps(spec(max_attempts=3)))
+
+    def cli(*args):
+        result = cli_run(repo, *args)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+
+    tid = cli("create", str(task))["task_id"]
+    first = cli("execute", tid)
+    assert first["state"] == "REVIEW" and first["session_id"]
+    old_session = first["session_id"]
+    note = "Reject original hypothesis; require the verified x = 2 contract"
+    assert cli("review", tid, "--decision", "rework", "--notes", note)["state"] == "REWORK"
+    # Delete only the scripted provider's session, not AOK's SQLite history.
+    for session_file in (fake_codex / "sessions").glob("*.txt"):
+        session_file.write_text("")
+    failed = cli("resume", tid)
+    assert failed["state"] == "PAUSED" and failed["session_id"] == old_session
+    assert failed["attempts"] == 2 and failed["failure"].startswith("SESSION_LOST:")
+    refused = cli_run(repo, "resume", tid)
+    assert refused.returncode != 0 and "--fresh-session" in refused.stderr
+    assert cli("status", tid)["attempts"] == 2 and len(_calls(fake_codex)) == 2
+    assert _calls(fake_codex)[-1]["argv"][:2] == ["exec", "resume"]
+    if surface == "cli":
+        recovered = cli("resume", tid, "--fresh-session")
+    elif surface == "sdk":
+        from bridge.sdk import BridgeClient
+        async def recover():
+            async with BridgeClient(repo) as client:
+                await client.resume_task(tid, fresh_session=True)
+                return await client.task_status(tid, wait_s=20)
+        recovered = run(recover())
+    else:
+        import os, sys
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        from tests.unit.test_artifact_layout import KIT
+        async def recover():
+            params = StdioServerParameters(command=sys.executable, args=["-m", "bridge.server"],
+                cwd=str(repo), env={**os.environ, "PYTHONPATH": str(KIT), "BRIDGE_PROJECT_ROOT": str(repo)})
+            async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as client:
+                await client.initialize()
+                started = await client.call_tool("bridge_resume_task", {"task_id": tid, "fresh_session": True})
+                assert not started.is_error, started.content
+                status = await client.call_tool("bridge_task_status", {"task_id": tid, "wait_s": 20})
+                assert not status.is_error, status.content
+                data = status.structured_content
+                return data["result"] if set(data) == {"result"} else data
+        recovered = run(recover())
+    assert recovered["state"] == "REVIEW" and recovered["session_id"] != old_session
+    entry = _calls(fake_codex)[-1]
+    assert entry["argv"][:2] != ["exec", "resume"] and note in entry["prompt"]
+    assert "Set x to 2 in src/app.py" in entry["prompt"] and "Last bridge verification" in entry["prompt"]
+    result = cli("result", tid)
+    assert len(result["attempts"]) == 3 and result["attempts"][-1]["verification"]["passed"] is True
+    assert any(r["notes"] == note for r in result["reviews"])
+    assert cli("review", tid, "--decision", "approve", "--notes", "Independent check passed")["state"] == "DONE"
+
+
+def test_collaborative_write_policy_requires_linked_task_checkout(repo, tmp_path, fake_codex, monkeypatch):
+    """Actual Git worktrees isolate the owner's overlapping edit from the agent task."""
+    import os, subprocess, sys, time
+    from tests.conftest import git, write_runtime_settings
+    from tests.unit.test_artifact_layout import KIT
+    owner_file = repo / "src/app.py"
+    taskfile = tmp_path / "task.json"
+    taskfile.write_text(json.dumps(spec()))
+    settings = {"verify_sandbox": "none", "lock_dir": str(fake_codex / "locks")}
+    write_runtime_settings(repo, **settings)
+    created = cli_run(repo, "create", str(taskfile))
+    assert created.returncode == 0, created.stderr
+    old_task = json.loads(created.stdout)["task_id"]
+    write_runtime_settings(repo, **settings, require_linked_worktree=True)
+    for args in [("create", str(taskfile)), ("execute", old_task)]:
+        refused = cli_run(repo, *args)
+        assert refused.returncode != 0 and "linked worktree" in refused.stderr
+    assert not (fake_codex / "log.jsonl").exists()  # deny before launch
+    assessment = tmp_path / "assessment.json"
+    assessment.write_text(json.dumps(spec(kind="bug_investigation", verification_commands=[])))
+    assert cli_run(repo, "create", str(assessment)).returncode == 0
+    assessment.write_text(json.dumps(spec(kind="bug_investigation")))
+    refused = cli_run(repo, "create", str(assessment))
+    assert refused.returncode != 0 and "linked worktree" in refused.stderr
+
+    linked = tmp_path / "agent-task"
+    git(repo, "worktree", "add", "-b", "agent-task", str(linked), "HEAD")
+    write_runtime_settings(linked, **settings, require_linked_worktree=True)
+    monkeypatch.setenv("FAKE_CODEX_WRITE", "src/app.py=x = 2\n")
+    monkeypatch.setenv("FAKE_CODEX_SCENARIO", "slow")
+    monkeypatch.setenv("FAKE_CODEX_SLOW", "2")
+    created = cli_run(linked, "create", str(taskfile))
+    assert created.returncode == 0, created.stderr
+    tid = json.loads(created.stdout)["task_id"]
+    proc = subprocess.Popen([sys.executable, "-m", "bridge.cli", "execute", tid], cwd=linked,
+        env={**os.environ, "BRIDGE_PROJECT_ROOT": str(linked), "PYTHONPATH": str(KIT)},
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        deadline = time.monotonic() + 15
+        while not (fake_codex / "calls").exists() and proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert (fake_codex / "calls").exists(), "fixture provider did not start"
+        owner_file.write_text("x = 3  # owner edit during agent run\n")
+        git(repo, "add", "src/app.py")
+        git(repo, "commit", "-qm", "owner overlapping edit")
+        out, err = proc.communicate(timeout=30)
+        assert proc.returncode == 0, err
+        assert json.loads(out)["state"] == "REVIEW"
+    finally:
+        if proc.poll() is None:
+            proc.terminate(); proc.wait(timeout=10)
+    assert owner_file.read_text() == "x = 3  # owner edit during agent run\n"
+    assert (linked / "src/app.py").read_text() == "x = 2\n"
+    result = json.loads(cli_run(linked, "result", tid).stdout)
+    assert result["attempts"][-1]["verification"]["passed"] is True
+    assert json.loads(cli_run(linked, "review", tid, "--decision", "approve", "--notes", "Fixture verified").stdout)["state"] == "DONE"
+    assert owner_file.read_text() == "x = 3  # owner edit during agent run\n"

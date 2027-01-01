@@ -234,7 +234,7 @@ GREEN + regression. Không làm yếu test, không cấy lỗi trên repo thật
 
 ### S11 — Recovery after agent failure (giữ `kind` của task gốc)
 
-**Đầu vào:** task ID, attempt/result, lỗi provider/process, worktree, retry budget. **Kỳ vọng:** resume có corrective action, không tạo task trùng; tiếp nối context/evidence hợp lệ.
+**Đầu vào:** task ID, attempt/result, lỗi provider/process, worktree, retry budget. **Kỳ vọng:** resume có corrective action, không tạo task trùng; tiếp nối context/evidence hợp lệ. Khi SESSION_LOST, dùng `--fresh-session` sau khi kiểm tra tác động, không reset attempt budget.
 
 ```text
 GOAL: Recover failed execution [task ID, expected behavior].
@@ -265,7 +265,7 @@ runner/provider sống và AOK phục hồi/park attempt dang dở. Không xoá 
 không mở execution trùng, không thay task để né lock/gate.
 Kiểm tra dirty diff, protected paths, proof revision, scope, retry budget;
 nếu declared effect UNKNOWN/COMMITTED thì giữ hold theo S13/S14.
-Chỉ resume khi hợp lệ, xác minh check độc lập và recorded attempt history.
+Chỉ resume khi hợp lệ, xác minh check độc lập và recorded attempt history. Nếu provider báo chính xác session/thread bị mất, giữ PAUSED SESSION_LOST. Không retry session đã mất; dùng `aok resume ID --fresh-session` / `bridge_resume_task(task_id, fresh_session=true)` giữ original spec, rejection, failure evidence và remaining budget. Không áp dụng để bypass external effect latch.
 Ghi trạng thái trước/sau restart, không báo DONE chỉ vì app mở lại.
 ```
 
@@ -386,11 +386,14 @@ test phân biệt giả thuyết; báo actual result và regression.
 
 ### S17 — Concurrent modification (giữ `kind`; assessment `review`)
 
-**Đầu vào:** task active, branch/HEAD, worktree changes, lock/account, collaborator modification. **Kỳ vọng:** scope/diff/snapshot conflict bị phát hiện, không tự overwrite; fixture quan sát BLOCKED.
+**Đầu vào:** task active, branch/HEAD, worktree changes, lock/account, collaborator modification. **Kỳ vọng:** out-of-scope hoặc stale-snapshot conflict bị phát hiện. Với nhiều writer, task phải ở linked worktree riêng; không tuyên bố same-checkout concurrency VERIFIED.
 
 ```text
 GOAL: Detect concurrent modification [task ID, expected scope, snapshot].
 Ghi base/head, diff/status, scope, process/lock và verification snapshot.
+Bật runtime.require_linked_worktree=true ở cả owner/task checkout;
+chạy mỗi writer ở một Git worktree riêng từ reviewed base. AOK từ chối
+write/verifier task trên primary checkout. Không sửa task checkout đang chạy.
 Trong isolated fixture mô phỏng external write vào protected/out-of-scope
 hoặc tested artifact; với repo thật chỉ quan sát existing changes.
 Không reset, cherry-pick, merge, stash hay overwrite thay đổi người khác.
@@ -399,10 +402,13 @@ refused approval, không báo DONE. Phân loại owner của diff, yêu cầu
 lead phân giải conflict theo workflow Git được duyệt, chọn baseline lại
 và tạo task mới nếu contract cũ không còn hợp lệ. Rerun checks trên
 snapshot mới, chứng minh không mất user changes.
-Bàn giao changed paths, diff fingerprints, actual gate state/evidence.
+Kiểm tra giao nhau bằng branch-review và explicit Git integration ở
+checkout riêng: conflict phải được giữ, không auto-promote, cả hai head
+và bytes giữ nguyên. Với thay đổi không giao nhau, merge có chủ đích
+và rerun independent checks. Bàn giao actual state/evidence.
 ```
 
-**Evidence:** before/after snapshot, protected/out-of-scope violation hoặc stale gate, no overwritten user code. AOK local locks và manifest kiểm tra không phải distributed concurrency control.
+**Evidence:** before/after snapshots, owner/task commits, overlapping conflict hoặc non-overlap merge proof. AOK locks và manifest không phải distributed concurrency control. Shared checkout + cùng một file = BLOCKED/unsupported; transient edit bị ghi đè có thể không xuất hiện trong snapshot, không cho verdict an toàn cộng tác.
 
 ### S18 — Requirement changed mid-execution (tạo task mới đúng `kind`)
 
@@ -485,6 +491,26 @@ customer acceptance; không kết luận Production Ready từ suite xanh.
 ```
 
 **Evidence:** test parity matrix, regression before/after, quantitative metrics khi đo thật, actual scope verdict; fixture negative regression cấy riêng nếu cần.
+
+### ZT22 — Self-tests under another project's config (audit scenario 22)
+
+```text
+GOAL: Verify AOK self-tests are isolated from another project's owner settings.
+Chuẩn bị foreign Git project có .aok/settings.yaml hợp lệ: strict sandbox,
+custom verify allowlist, protected paths, docs paths và integration selection.
+Gọi CLI artifact resolution để chứng minh config đó có hiệu lực. Ghi HEAD,
+tracked/untracked status, settings/content hashes và external state location.
+Từ foreign checkout với BRIDGE_PROJECT_ROOT và AGENT_BRIDGE_HOME chỉ đến
+foreign project, chạy AOK self-tests bằng source/executable đã pin và
+riêng basetemp, fixture HOME, project directories. So result với baseline;
+kiểm tra không đổi foreign HEAD/files, không tạo foreign task DB hay auth.
+Không tắt production confinement. Nếu host không hỗ trợ, ghi BLOCKED cho
+native gate; chỉ dùng cấu hình none riêng disposable transport fixture
+để kiểm chứng phần CLI/MCP/SDK, ghi rõ phạm vi và kết quả thực.
+Bàn giao exact SHAs, test node IDs/counts, negative controls, receipts.
+```
+
+ID ZT22 giữ nguyên các ID S22–S25 bổ sung trước đây.
 
 ## 4. Các kịch bản bổ sung cho FDE/Lead/BA/QC/DevOps
 

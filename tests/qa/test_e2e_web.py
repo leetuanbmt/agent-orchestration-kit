@@ -426,3 +426,31 @@ def test_web_operator_account_scope(sandbox: Sandbox) -> None:
                       project_id(str(sandbox.root)), {"first": first, "second": second})
     result = board.browser("account_scope", secondPid=project_id(str(second_root)))
     assert result["ok"] and not result.get("error"), json.dumps(result, indent=1)[:5000]
+
+
+@needs_browser
+def test_web_explicit_fresh_session(dashboard: Dashboard) -> None:
+    box = dashboard.box
+    task = box.create("Recover lost provider session")
+    first = box.ok("execute", task)
+    assert first["state"] == "REVIEW" and first["session_id"]
+    assert box.ok("review", task, "--decision", "rework", "--notes", "Carry this rejection")["state"] == "REWORK"
+    for path in Path(box.env["FAKE_CODEX_DIR"]).joinpath("sessions").glob("*.txt"):
+        path.write_text("")
+    lost = box.ok("resume", task)
+    assert lost["state"] == "PAUSED" and lost["failure"].startswith("SESSION_LOST:")
+    dashboard.tasks["fresh"] = task
+    held = box.create("Synthetic held external effect", external_effect={"operation_key": "web-fixture-op",
+                      "description": "Controlled local fixture; no actual external dispatch"})
+    held_state = box.ok("execute", held)
+    assert held_state["state"] == "PAUSED" and held_state["external_effect"]["status"] == "UNKNOWN"
+    dashboard.tasks["held"] = held
+    result = dashboard.browser("fresh_session", freshAttempts=3)
+    assert result["ok"] and not result.get("error"), result
+    recovered = box.wait_state(task, {"REVIEW", "BLOCKED", "FAILED"})
+    assert recovered["state"] == "REVIEW" and recovered["session_id"] != first["session_id"]
+    assert recovered["attempts"] == 3
+    call = box.calls()[-1]
+    assert call["argv"][:2] != ["exec", "resume"] and "Carry this rejection" in call["prompt"]
+    held_after = box.ok("status", held)
+    assert held_after["external_effect"]["status"] == "UNKNOWN" and held_after["attempts"] == held_state["attempts"]

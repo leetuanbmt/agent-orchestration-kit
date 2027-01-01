@@ -1,0 +1,783 @@
+{
+  "source": "62abfcd5514fee50b1270b2cc7d2a66e4bd0a122",
+  "all_tests": 1386,
+  "pass": 1194,
+  "fail": 142,
+  "errors": 28,
+  "skip": 22,
+  "elapsed_s": 1242.07,
+  "confinement_refused_receipts": 261,
+  "notes": [
+    "Default auto/strict cannot execute checks on this host. Four explicit browser probes used a missing local Chromium binary; all four pass when rerun using the pinned actual Chrome headless shell. Trusted Git wrapper test passed on both base and candidate after using a fixture directory outside the enclosing Git marker. No test was weakened. Hosted CI required to validate the remaining default configuration."
+  ],
+  "failed_error_skipped_nodes": [
+    {
+      "id": "tests.e2e.test_lifecycle::test_full_lifecycle_over_mcp",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.e2e.test_lifecycle::test_high_risk_needs_human",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.e2e.test_lifecycle::test_review_gates",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.e2e.test_real_claude_smoke::test_real_claude_smoke",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.e2e.test_real_codex_smoke::test_real_codex_smoke",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.e2e.test_real_codex_smoke::test_real_codex_workflow",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.e2e.test_real_other_smoke::test_real_other_smoke[opencode]",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.e2e.test_real_other_smoke::test_real_other_smoke[agy]",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_no_limits_records_cost",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_routes_around_limited_account",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_recovery_after_reset",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_daily_budget",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_unknown_cost_fails_closed[False]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_unknown_cost_fails_closed[True]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_reservation_shared_between_bridges",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_reviewer_over_limit[False]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_account_limits::test_reviewer_over_limit[True]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_client_approve_bound_to_content",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_human_approve_bound_to_content",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_unrelated_edit_requires_reverification",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_old_attempt_without_hashes",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_human_approve_bound_to_head",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_client_approve_bound_to_head",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_old_attempt_without_verified_head",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_head_lookup_failure[False]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_head_lookup_failure[True]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_client_approve_refuses_new_untracked",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_human_approve_refuses_new_untracked",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_preexisting_untracked_allowed",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_later_other_attempt_untracked_allowed",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_approval_binding::test_new_protected_untracked_allowed",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_attempt_evidence::test_earlier_attempt_sensitive_file_forces_human",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_attempt_evidence::test_earlier_attempt_file_is_bound",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_attempt_evidence::test_single_attempt_still_auto_closes",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_execute_reaches_review",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_progress_callback_failure_does_not_change_task",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_quota_pauses_without_retry",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_network_retry_bounded",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_duplicates_and_dependencies",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_recovery_refunds_attempt_and_resumes",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_bridge::test_state_persists",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_evidence_window::test_verification_write_outside_is_violation",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_evidence_window::test_verification_write_protected_is_violation",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_evidence_window::test_agent_leftover_is_killed[ >/dev/null 2>&1]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_evidence_window::test_agent_leftover_is_killed[]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_evidence_window::test_verification_leftover_is_killed",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_evidence_window::test_cache_noise_is_not_violation",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_fde_lead::test_branch_review_ignores_checkout_git_and_scrubs_loader_env",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_foreign_slots::test_route_skips_foreign_busy",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_ignored_files::test_allowed_ignored_write_with_review",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_ignored_files::test_verification_ignored_write_reported_with_review",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_interruptions::test_signal_to_cli_runner_kills_agent_and_parks_task[15]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_interruptions::test_signal_to_cli_runner_kills_agent_and_parks_task[14]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_interruptions::test_cancel_stops_verification_in_another_process",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_interruptions::test_blocked_without_changes_skips_verification[src/app.py=x = 3\\n]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_interruptions::test_ignored_build_output_is_not_a_scope_violation",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_failover::test_execute_moves_off_limited_account",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_failover::test_resume_moves_off_limited_account",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_failover::test_chain_direct",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_failover::test_chain_sequential",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_failover::test_workflow_fails_over",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_hardening::test_network_retries_are_charged",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_limit_hardening::test_ledger_error_keeps_outcome",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_master_contract::test_verification_cannot_change_tested_input",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_master_contract::test_mode_and_stage_drift_refuse_approval",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_master_contract::test_risk_routing_uses_one_cli_only_with_owner_approved_checkpoint",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_config_a",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_config_b",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_claude_ignores_project_settings",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_claude_rules_survive_cd",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_config_c_busy",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_config_c_quota[True]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_role_default",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_config_d",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_config_e",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_bounded_rework",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_reviewer_failure",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orchestration::test_status_waits_for_reviewer",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_orphan_slot::test_completed_run_unlocks_detached_child",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_other_agents::test_config_f",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_other_agents::test_opencode_quota",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_recover_verification::test_recover_kills_orphaned_verification",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_approve_with_secret_shaped_notes_reaches_done",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_approve_with_max_length_notes_reaches_done",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_human_approve_after_long_notes",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_rejected_approve_leaves_no_event",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_rejected_human_approve_leaves_no_event",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_uses_stored_rework_notes",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_legacy_review_events_fallback",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_second_review_decision_is_refused[rework]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_second_review_decision_is_refused[block]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_second_review_decision_is_refused[approve]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_ignores_review_from_older_attempt",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[quota]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[auth]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[network]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[missing_binary]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[timeout]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[crash]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[interrupted]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_keeps_rework_notes_after_paused_attempt[None]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_block_failure_is_redacted",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_block_failure_keeps_prefix_for_long_notes",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_resume_stops_at_clean_attempt_with_corrupt_review",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_legacy_fallback_ignores_review_before_clean_attempt[-1]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_legacy_fallback_ignores_review_before_clean_attempt[0]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_review_record::test_legacy_fallback_ignores_review_before_clean_attempt[1]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_scope_leftover::test_restored_leftover_reaches_review[codex]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_scope_leftover::test_restored_leftover_reaches_review[claude]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_scope_leftover::test_ignored_leftover[True]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_sdk::test_sdk_execute_and_review",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_sdk::test_sdk_requires_human_for_high_risk",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_secret_hygiene::test_bridge_drops_token_env",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_secret_hygiene::test_codex_sandbox_probe",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_slot_wait::test_slot_wait_then_run",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_slot_wait::test_slot_wait_crash_recovery",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_state_location::test_child_lock_isolation[mcp]",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.integration.test_verification_env::test_go_build_under_sandbox",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_verify_sandbox::test_auto_confines_writes",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_verify_sandbox::test_strict_denies_tcp",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_verify_sandbox::test_verify_writable",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_verify_sandbox::test_seatbelt_denies_git_config_write",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_verify_sandbox::test_seatbelt_denies_credential_reads",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.integration.test_verify_sandbox::test_seatbelt_verification_writes",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.qa.test_e2e_accounts::test_route_around_limit",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_accounts::test_quota_failover",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_concurrency::test_same_task_started_twice",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_concurrency::test_concurrency_limit_across_bridges",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_concurrency::test_runner_killed_then_recovered",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_concurrency::test_cancel_during_verification",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_failures::test_quota_pause_and_clear",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_failures::test_network_retry",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_failures::test_crash_then_resume",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_fde::test_lead_member_review_and_web",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_happy_path",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_rework_resumes_same_session",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_block_is_terminal",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_dependencies",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_high_risk_waits_for_human",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_sensitive_path_needs_human",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_failed_check",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_lifecycle::test_list_views",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_mcp::test_mcp_lifecycle",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_mcp::test_mcp_errors_and_human_gate",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_mcp::test_mcp_sees_cli_work",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_security::test_secrets_redacted_in_stored_output",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_security::test_verification_env_scrubbed",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_security::test_verification_cannot_write_outside",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_http_guards",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_port_busy",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_log",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[load]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[drawer]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[no_token]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[xss]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[live]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[language]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[search]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[offline]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[mobile]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[loading]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[theme]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[drawer_layout]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[mobile_cards]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[attention]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[board]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[live_region]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[shell]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[overview]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[sidebar]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[table_fit]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[target_size]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_browser[operator]",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_axe",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_performance",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_capacity",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_many_projects",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_workflow",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_visual",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_actions",
+      "result": "ERROR"
+    },
+    {
+      "id": "tests.qa.test_e2e_web::test_web_operator_account_scope",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_workflows::test_planner_workflow",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_workflows::test_reviewer_agent",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.qa.test_e2e_workflows::test_session_closed_mid_run",
+      "result": "FAIL"
+    },
+    {
+      "id": "tests.unit.test_process_identity::test_windows_native_filetime_lifecycle",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_seatbelt_confines_writes",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_seatbelt_denies_launch_services[auto]",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_seatbelt_denies_launch_services[strict]",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_seatbelt_strict_denies_tcp",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_darwin_process_started",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_seatbelt_denies_keychain[auto]",
+      "result": "SKIP"
+    },
+    {
+      "id": "tests.unit.test_sandbox_seatbelt::test_seatbelt_denies_keychain[strict]",
+      "result": "SKIP"
+    }
+  ]
+}

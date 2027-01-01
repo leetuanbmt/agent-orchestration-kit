@@ -204,3 +204,48 @@ def test_project_owned_skill_is_never_replaced_or_uninstalled(repo):
     r = cli_run(repo, "uninstall", str(repo))
     assert r.returncode == 0, r.stderr
     assert local.read_text() == "Project-owned local verification instructions"
+
+
+@pytest.mark.parametrize("filter_source", ["environment", "project_config", "collection_hook"])
+def test_project_driver_never_accepts_a_deselected_requested_test(repo, monkeypatch, filter_source):
+    import os, subprocess, sys
+    test_dir = repo / "tests"
+    test_dir.mkdir()
+    (test_dir / "test_probe.py").write_text(
+        "def test_passing(): assert True\n"
+        "def test_planted_failure(): assert False, 'PLANTED_FAILURE_MUST_RUN'\n")
+    if filter_source == "environment":
+        monkeypatch.setenv("PYTEST_ADDOPTS", "-k passing")
+    elif filter_source == "project_config":
+        (repo / "pytest.ini").write_text("[pytest]\naddopts = -k passing\n")
+    else:
+        (test_dir / "conftest.py").write_text(
+            "def pytest_collection_modifyitems(config, items):\n"
+            "    removed = [item for item in items if 'planted_failure' in item.nodeid]\n"
+            "    items[:] = [item for item in items if item not in removed]\n"
+            "    config.hook.pytest_deselected(items=removed)\n")
+    wrapper = KIT / "scripts/verify_project_checks.py"
+    process = subprocess.run([sys.executable, str(wrapper), "tests/test_probe.py::test_passing",
+                              "tests/test_probe.py::test_planted_failure"], cwd=repo, env=os.environ.copy(),
+                              capture_output=True, text=True, timeout=30)
+    assert process.returncode != 0, process.stdout + process.stderr
+    if filter_source != "collection_hook":
+        assert "PLANTED_FAILURE_MUST_RUN" in process.stdout
+    else:
+        assert "deselected" in process.stderr
+
+
+def test_project_driver_reports_exact_parameterized_nodes(repo):
+    import subprocess, sys
+    test_dir = repo / "tests"
+    test_dir.mkdir()
+    (test_dir / "test_probe.py").write_text(
+        "import pytest\n@pytest.mark.parametrize('n',[1,2],ids=['a','b'])\ndef test_ok(n): assert n > 0\n")
+    wrapper = KIT / "scripts/verify_project_checks.py"
+    for selector, expected in (("tests/test_probe.py::test_ok", ["a", "b"]),
+                               ("tests/test_probe.py::test_ok[b]", ["b"])):
+        result = subprocess.run([sys.executable, str(wrapper), selector], cwd=repo,
+                                capture_output=True, text=True, timeout=30)
+        assert result.returncode == 0, result.stdout + result.stderr
+        ids = [line.strip() for line in result.stdout.splitlines() if line.strip().startswith("tests/test_probe.py::")]
+        assert set(ids) == {f"tests/test_probe.py::test_ok[{part}]" for part in expected}
