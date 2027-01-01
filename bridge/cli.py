@@ -1102,7 +1102,8 @@ async def _run(args: argparse.Namespace) -> Any:
               "  3. aok integrations list   inspect AI tool adapter exports\n"
               "  4. aok              terminal dashboard\n"
               "     aok web --open   localhost web workspace\n"
-              "     aok desktop      optional native desktop workspace")
+              "     aok desktop      optional native desktop workspace\n"
+              "     aok companion    project-scoped read-only HTTPS pairing")
         if reason := platforms.execution_block_reason():
             print(reason)
         return None
@@ -1373,6 +1374,13 @@ def main(argv: list[str] | None = None) -> None:
                      help="port on 127.0.0.1; 0 picks a free one (default 8765)")
     web.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     web.add_argument("--read-only", action="store_true", help="view only: no actions from the page")
+    companion = sub.add_parser("companion", help="read-only HTTPS Web/mobile pairing on a private network")
+    companion.add_argument("--project", action="append", required=True, help="explicit project worktree (repeatable)")
+    companion.add_argument("--bind", default="127.0.0.1", help="explicit IPv4 loopback or private network address")
+    companion.add_argument("--host", required=True, help="HTTPS hostname or IPv4 address on certificate")
+    companion.add_argument("--port", type=int, default=8766, help="0 selects an ephemeral port")
+    companion.add_argument("--cert", required=True, help="TLS certificate chain PEM")
+    companion.add_argument("--key", required=True, help="TLS private key PEM")
     desktop = sub.add_parser("desktop", help="optional native desktop workspace (local only)")
     desktop.add_argument("--port", type=int, default=0,
                          help="loopback port; 0 picks a free port (default)")
@@ -1597,7 +1605,7 @@ def main(argv: list[str] | None = None) -> None:
     sl.add_argument("old_root")
     sl.add_argument("new_root")
     sl.add_argument("--apply", action="store_true")
-    sm = st.add_parser("migrate", help="A human runs this after closing every Claude session, TUI and aok web")
+    sm = st.add_parser("migrate", help="A human runs this after closing every Claude session, TUI, Web, Desktop and Companion")
     sm.add_argument("--apply", action="store_true")
     sr = st.add_parser("rollback", help="A human runs this to move a migrated central store aside")
     sr.add_argument("root")
@@ -1671,6 +1679,14 @@ def main(argv: list[str] | None = None) -> None:
         from . import webui
 
         webui.serve(args.port, args.open, read_only=args.read_only)
+        return
+    if args.cmd == "companion":
+        from . import companion
+        try:
+            companion.serve(args.project, args.bind, args.host, args.port, args.cert, args.key)
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            raise SystemExit(1) from None
         return
     if args.cmd == "desktop":
         from . import desktop

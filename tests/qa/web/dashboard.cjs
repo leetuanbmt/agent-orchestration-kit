@@ -29,12 +29,145 @@ async function undersizedControls(root) {
       return { tag: node.tagName, id: node.id, text: node.textContent.trim(), width: rect.width, height: rect.height };
     }));
 }
-async function open(page, hash = '') {
+async function open(page, hash = '#view=overview') {
   await page.goto(cfg.url + hash);
   await page.waitForFunction(() => /Live|Trực tiếp/.test(document.getElementById('live').textContent));
 }
 
 const scenarios = {
+  async inbox(page) {
+    await page.setViewportSize({width:1440,height:900});
+    await open(page, '');
+    const queue=page.locator('#inbox-list .inbox-row');
+    const row=(pid,tid)=>page.locator(`#inbox-list [data-key="${pid}:${tid}"] .inbox-row`);
+    const rev1=row(cfg.pid,cfg.tasks.review), rev2=row(cfg.secondPid,cfg.tasks.review2);
+    const pane=key=>page.locator(`.inspector-tabs [data-pane="${key}"]`);
+    const notes=()=>page.locator('.task-actions').getByLabel('Notes (required)',{exact:true});
+    const decision=async()=>{await pane('decision').click();await notes().waitFor();};
+    await queue.first().waitFor();
+    check('first launch shows operational inbox', await page.locator('#inbox-view').isVisible() && new URLSearchParams(new URL(page.url()).hash.slice(1)).get('view')==='inbox');
+    check('only actual attention tasks are listed', await queue.count()===3, await queue.allInnerTexts());
+    check('blocked task precedes review', (await queue.first().innerText()).includes(cfg.tasks.blocked));
+    await rev1.click();
+    await page.locator('#drawer .check-list').waitFor();
+    check('queue remains usable alongside inspector', await page.locator('#drawer').getAttribute('role')==='region' && await queue.first().isEnabled() && await page.locator('#content').evaluate(e=>!e.inert));
+    check('exact task evidence visible', (await page.locator('.drawer-head').innerText()).includes(cfg.tasks.review) && await page.locator('.drawer-checkout').innerText().then(x=>x.includes(cfg.root)));
+    await page.screenshot({path:cfg.shots+'/inbox-review-desktop.png'});
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.waitForTimeout(250); // wait for visual color transitions to settle, not a behavior wait
+    await page.screenshot({path:cfg.shots+'/inbox-review-dark.png'});
+    await pane('activity').click();
+    check('activity is a real separate task view', await page.locator('.inspector-pane[data-pane="activity"]').isVisible() && await page.locator('.technical').isVisible());
+    await page.screenshot({path:cfg.shots+'/inbox-activity-dark.png'});
+    await decision();
+    check('decision navigation reveals actual notes without submitting',await notes().isVisible());
+    const styled=await page.locator('.task-actions .decision-option').evaluateAll(nodes=>nodes.map(n=>({
+      height:n.getBoundingClientRect().height, radius:parseFloat(getComputedStyle(n).borderRadius),
+      radio:n.querySelector('input')?.type,
+    })));
+    check('actual decision choices are accessible filled control targets, not tiny raw radios',
+      styled.length===3 && styled.every(s=>s.height>=44 && s.radius>=8 && s.radio==='radio'),JSON.stringify(styled));
+    check('actual notes keeps its label, filled padding and required validation',
+      await notes().evaluate(n=>n.required && parseFloat(getComputedStyle(n).paddingLeft)>=12 && n.placeholder.length>0));
+    const approve = page.locator('.task-actions').getByLabel('Approve',{exact:true});
+    const rework = page.locator('.task-actions').getByLabel('Rework',{exact:true});
+    await approve.check();
+    await approve.press('ArrowRight');
+    check('segmented decision retains native radio keyboard semantics',await rework.isChecked() && !await approve.isChecked());
+    check('selected rework explicitly changes only CTA wording',await page.getByRole('button',{name:'Request rework',exact:true}).isVisible());
+    await rework.press('ArrowLeft');
+    check('selection remains exclusive',await approve.isChecked() && !await rework.isChecked());
+    check('explicit approve CTA follows selected review',await page.getByRole('button',{name:'Approve review',exact:true}).isVisible());
+    await page.screenshot({path:cfg.shots+'/inbox-decision-dark.png'});
+    await pane('evidence').click();
+    if (cfg.axe) {
+      await page.evaluate(fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')),'axe.min.js'),'utf8'));
+      const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
+      check('docked inspector axe',issues.violations.length===0,JSON.stringify(issues.violations.map(v=>[v.id,v.nodes[0].target])));
+    }
+    await page.keyboard.press(']');
+    await page.waitForFunction(root=>document.querySelector('.drawer-checkout')?.textContent.includes(root),cfg.secondRoot);
+    check('keyboard selects next evidence without closing', await rev2.getAttribute('aria-current')==='true');
+    // Task-specific draft must not bleed into another approval.
+    await decision();
+    check('visual radio selection does not bleed across tasks',!await page.locator('.task-actions').getByLabel('Approve',{exact:true}).isChecked());
+    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Reviewed independent fixture evidence.');
+    await page.locator('.decision-evidence .evidence-link').click();
+    check('explicit evidence affordance opens the same recorded checks',await page.locator('#drawer .check-list').isVisible());
+    await decision();
+    check('decision draft survives evidence navigation',await notes().inputValue()==='Reviewed independent fixture evidence.');
+    await rev1.click();
+    await decision();
+    check('draft not transferred across tasks', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='');
+    await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Attempted review after fixture artifact changed.');
+    await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
+    await page.locator('.task-actions').getByRole('button',{name:'Approve review',exact:true}).click();
+    await page.locator('.task-actions [role="alert"]').filter({hasText:'worktree changed since verification'}).waitFor();
+    check('stale review rejected and exact item remains',await rev1.isVisible());
+    await page.locator('#inbox-filters').getByRole('button',{name:'Intervention 1'}).click();
+    check('filter exposes only interruption', await queue.count()===1 && (await queue.first().innerText()).includes(cfg.tasks.blocked));
+    await queue.first().click();
+    await page.locator('.drawer-head').getByText('Blocked',{exact:false}).waitFor();
+    await page.locator('.blocking-evidence').waitFor();
+    check('blocked scope and no-verification evidence leads agent report',
+      await page.locator('.blocking-evidence').innerText().then(t=>t.includes('.env')&&t.includes('Quality is not verified')) &&
+      await page.locator('.blocking-evidence').evaluate(n=>!!(n.compareDocumentPosition(document.querySelector('[data-section="final"]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+    check('blocked scope has no duplicate lifecycle badge',await page.locator('.inspector-pane[data-pane="evidence"] .state-box').count()===0);
+    check('blocked next step names the scope violation',await page.locator('[data-section="nextStep"]').innerText().then(t=>t.includes('Inspect the recorded scope violation')));
+    await page.locator('.scope-diagnosis summary').click();
+    check('raw blocked diagnosis remains reachable', await page.locator('.scope-diagnosis pre').isVisible() && (await page.locator('.scope-diagnosis pre').innerText()).length>0);
+    await page.locator('.scope-diagnosis summary').click();
+    await page.screenshot({path:cfg.shots+'/inbox-blocked-desktop.png'});
+    await page.locator('#inbox-filters').getByRole('button',{name:'Review 2'}).click();
+    await rev2.click();
+    await decision();
+    check('draft restored only on matching task', await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).inputValue()==='Reviewed independent fixture evidence.');
+    await page.setViewportSize({width:360,height:800});
+    await page.waitForFunction(()=>document.getElementById('drawer').getAttribute('role')==='dialog');
+    check('mobile uses accessible modal and compact checkout', await page.locator('#drawer').getAttribute('aria-modal')==='true' && await page.locator('.compact-checkout summary').isVisible() && await page.locator('.drawer-checkout').isHidden());
+    await page.locator('.compact-checkout summary').focus();
+    await page.keyboard.press('Enter');
+    check('expanded checkout shows exact project root', (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
+    await page.locator('.compact-checkout summary').click();
+    check('360px long task title and inspector never overflow horizontally',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.getElementById('drawer').scrollWidth<=document.getElementById('drawer').clientWidth && document.getElementById('drawer-title').scrollWidth<=document.getElementById('drawer-title').clientWidth));
+    await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
+    await page.screenshot({path:cfg.shots+'/inbox-decision-phone.png'});
+    await pane('evidence').click();
+    check('normal scope evidence precedes agent claim',await page.locator('[data-section="scope_violations"]').evaluate(n=>!!(n.compareDocumentPosition(document.querySelector('[data-section="final"]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+    check('compact lifecycle shows current stage and preserves full steps',await page.locator('.compact-lifecycle summary').innerText().then(t=>t.includes('Review 5/7'))&&await page.locator('.compact-lifecycle .stepper').isHidden());
+    await page.locator('.compact-lifecycle summary').click();
+    check('all workflow stages remain reachable',await page.locator('.compact-lifecycle .step').count()===7&&await page.locator('.compact-lifecycle .stepper').isVisible());
+    await page.locator('.compact-lifecycle summary').click();
+    await page.screenshot({path:cfg.shots+'/inbox-review-phone.png'});
+    if (cfg.axe) {
+      const issues=await page.evaluate(()=>axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
+      check('mobile inbox modal axe',issues.violations.length===0,JSON.stringify(issues.violations.map(v=>[v.id,v.nodes[0].target])));
+    }
+    await page.keyboard.press('Escape');
+    check('phone returns to same filtered queue', await page.locator('#drawer').isHidden() && await queue.count()===2);
+    check('closing modal returns focus to selected task',await rev2.evaluate(n=>document.activeElement===n||n.contains(document.activeElement)));
+    await page.screenshot({path:cfg.shots+'/inbox-phone.png'});
+    await page.setViewportSize({width:1440,height:900});
+    await rev2.click();
+    await decision();
+    await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
+    await page.locator('.task-actions').getByRole('button',{name:'Approve review',exact:true}).click();
+    await rev2.waitFor({state:'detached'});
+    check('approval removes exactly the reviewed item', await queue.count()===1 && await rev1.isVisible());
+    const exact = await page.evaluate(async ({pid,tid})=>(await (await fetch('/api/projects/'+pid+'/tasks/'+tid)).json()).state,{pid:cfg.secondPid,tid:cfg.tasks.review2});
+    check('real runtime records approval as DONE',exact==='DONE',exact);
+    // Same scope controls are reparented only for the flat desktop layout.
+    check('project selection is in the unified workspace explorer',await page.locator('#inbox-projects-slot #project-nav').isVisible());
+    await page.locator(`#project-nav [data-key="p:${cfg.secondPid}"] button`).click();
+    check('existing project scope clears selection and shows the correct empty queue',await queue.count()===0 && await page.locator('#drawer').isHidden());
+    await page.locator('#project-nav [data-key="all"] button').click();
+    check('all-project scope restores the other real review',await rev1.isVisible());
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#menu-button').click();
+    check('same project controls are restored in mobile navigation',await page.locator('#sidebar #project-nav').isVisible());
+    await page.keyboard.press('Escape');
+  },
+
   async fde_member(page) {
     await open(page, '#view=tasks&s=all');
     await rows(page).filter({hasText: cfg.tasks.fde}).click();
@@ -67,7 +200,7 @@ const scenarios = {
       {pid: cfg.pid, tid: cfg.tasks.review});
     check('review without a decision stays REVIEW', undecided === 'REVIEW', undecided);
     await actions.getByLabel('Approve', {exact: true}).check();
-    await actions.getByRole('button', {name: 'Submit review', exact: true}).click();
+    await actions.getByRole('button', {name: 'Approve review', exact: true}).click();
     await page.waitForFunction(() => document.querySelector('#drawer-body').textContent.includes('Request accepted.'));
     const reviewed = await page.evaluate(async ({pid, tid}) =>
       (await (await fetch('/api/projects/' + pid + '/tasks/' + tid)).json()).state,
@@ -142,7 +275,7 @@ const scenarios = {
       for (const theme of ['light', 'dark']) {
         await open(page, '#view=settings');
         await page.selectOption('#theme', theme);
-        for (const view of ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
+        for (const view of ['inbox', 'overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
           await open(page, `#view=${view}&s=all`);
           await audit(view, theme, viewport.width);
         }
@@ -195,10 +328,17 @@ const scenarios = {
       await page.waitForFunction(() => /Live/.test(document.getElementById('live').textContent));
       await page.evaluate(() => document.fonts.ready);
       // Seed durations still vary, even after moving all timestamps to the fixed clock.
-      const actual = await page.screenshot({ animations: 'disabled', caret: 'hide',
-        mask: [page.locator('.attempt-log-section, .cell-updated, .card-meta, .attention-head'),
-          page.locator('#project-cards td:last-child'),
-          page.locator('#drawer-body > dl').filter({ has: page.locator('dt', { hasText: 'Started' }) })] });
+      // Unmasked runtime evidence for visual judgment, separate from the pixel baseline.
+      await page.screenshot({path: path.join(cfg.shots, name + '-review.png'), animations: 'disabled', caret: 'hide'});
+      // The drawer overlays the table. Playwright masks by bounding box even
+      // for covered elements; background masks must never obscure evidence.
+      const drawerOpen = await page.locator('#drawer').isVisible();
+      const mask = drawerOpen
+        ? [page.locator('#drawer .attempt-log-section'),
+          page.locator('#drawer-body > dl').filter({ has: page.locator('dt', { hasText: 'Started' }) })]
+        : [page.locator('.cell-updated, .card-meta, .attention-head'),
+          page.locator('#project-cards td:last-child')];
+      const actual = await page.screenshot({ animations: 'disabled', caret: 'hide', mask });
       const baseline = path.join(baselineDir, name + '.png');
       if (cfg.update) {
         fs.writeFileSync(baseline, actual);
@@ -255,6 +395,14 @@ const scenarios = {
         await page.selectOption('#theme', theme);
         for (const view of ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
           await open(page, `#view=${view}&s=all`);
+          if (view === 'workflows') {
+            const centered = await page.locator('#workflow-empty-command .attention-command').evaluate(node => {
+              const outer = node.closest('#workflow-empty').getBoundingClientRect();
+              const inner = node.getBoundingClientRect();
+              return Math.abs((inner.left + inner.right - outer.left - outer.right) / 2) < 2;
+            });
+            check('empty workflow command follows the centered recovery message', centered);
+          }
           await shot(`${view}-${theme}`);
         }
         await open(page, '#view=tasks&s=all');
@@ -319,6 +467,31 @@ const scenarios = {
       JSON.stringify(ids.sort()) === JSON.stringify([cfg.tasks.first, cfg.tasks.second].sort()), ids);
   },
 
+  async mixed_triage(page) {
+    await open(page);
+    check('blocked work outranks review while the live runner is executing',
+      await page.locator('#triage-title').innerText() === 'Blocked');
+    check('healthy active runner is counted', await page.locator('#summary [data-key="running"] .counter-value').innerText() === '1');
+    await page.screenshot({path: cfg.shots + '/mixed-live.png'});
+    process.kill(cfg.runnerPid, 'SIGKILL'); // disposable test runner only
+    await page.waitForFunction(() => document.getElementById('triage-title').textContent === 'Runner stopped', null, {timeout: 12000});
+    check('stopped runner not falsely labelled review', await page.locator('#triage-title').innerText() === 'Runner stopped');
+    check('dead runner no longer counted as running', await page.locator('#summary [data-key="running"] .counter-value').innerText() === '0');
+    check('blocked and review items remain visible', await page.locator('#attention-list').innerText().then(s => s.includes('Blocked') && s.includes('Waiting for review')));
+    await page.screenshot({path: cfg.shots + '/mixed-stopped.png'});
+    await page.locator('#triage-primary').click();
+    await page.waitForFunction(id => document.getElementById('drawer-body').textContent.includes(id), cfg.tasks.dead);
+    check('next action opens the actual stopped runner', await page.locator('.drawer-head').innerText().then(s => s.includes(cfg.tasks.dead)));
+    check('read-only dashboard does not expose task actions', await page.locator('.task-actions').count() === 0);
+    await page.keyboard.press('Escape');
+    await page.locator('#attention-list .attention-open').filter({hasText: cfg.tasks.review}).click();
+    await page.locator('.final-status').waitFor();
+    check('completed attempt does not imply task approval',
+      await page.locator('.final-status').innerText() === 'Agent-reported status: completed' &&
+      await page.locator('.drawer-head').innerText().then(s => s.includes('Waiting for review')));
+    await page.screenshot({path: cfg.shots + '/mixed-review.png'});
+  },
+
   async operator(page) {
     await open(page);
     check('local action mode visible in header',await page.locator('#authority').innerText()==='Local actions');
@@ -334,7 +507,7 @@ const scenarios = {
     const unavailable=route=>route.abort('failed');
     await page.route('**/api/overview',unavailable);
     await page.waitForFunction(()=>document.querySelector('.task-actions > fieldset')?.disabled,null,{timeout:12000});
-    check('stale data blocks local mutations', await page.getByRole('button',{name:'Submit review',exact:true}).isDisabled());
+    check('stale data blocks local mutations', await page.getByRole('button',{name:'Approve review',exact:true}).isDisabled());
     check('offline reason visible in the drawer', (await page.locator('#drawer-body').innerText()).includes('Data may be stale.'));
     const reviewPath=`/api/projects/${cfg.pid}/tasks/${cfg.tasks.review}`;
     const before=await page.evaluate(async p=>(await (await fetch(p)).json()).state,reviewPath);
@@ -353,11 +526,11 @@ const scenarios = {
         calls++;const sent=await route.fetch();success=sent.status();await route.abort('failed');
       } else await route.continue();
     });
-    await page.getByRole('button',{name:'Submit review',exact:true}).click();
+    await page.getByRole('button',{name:'Approve review',exact:true}).click();
     await page.waitForFunction(async p=>(await (await fetch(p)).json()).state==='DONE',reviewPath,{timeout:20000});
     await page.waitForFunction(()=>!document.querySelector('.task-actions'),null,{timeout:15000});
     check('real review committed once despite lost response',calls===1&&success===200,`${calls}/${success}`);
-    check('no second submit after recorded DONE', await page.getByRole('button',{name:'Submit review',exact:true}).count()===0);
+    check('no second submit after recorded DONE', await page.getByRole('button',{name:'Approve review',exact:true}).count()===0);
     await page.keyboard.press('Escape');
     await page.locator('#nav [data-key="accounts"] button').click();
     check('provider handoffs are real CLI commands, not fake auth buttons', (await page.locator('#provider-commands').innerText()).includes('aok provider health') &&
@@ -408,9 +581,18 @@ const scenarios = {
     }
   },
   async projects(page) {
+    await page.setViewportSize({width: 1440, height: 900});
     await open(page);
     const queue = page.locator('#attention-list > [data-key]');
     check('Home queue starts with six items', await queue.count() === 6);
+    const rail = await page.evaluate(() => ({
+      runs: document.getElementById('inflight-title').getBoundingClientRect().bottom,
+      accounts: document.getElementById('capacity-title').getBoundingClientRect().bottom,
+      height: innerHeight
+    }));
+    check('with a full review queue both execution and account headings remain above the fold',
+      rail.runs < rail.height && rail.accounts < rail.height, JSON.stringify(rail));
+    await page.screenshot({path: cfg.shots + '/multi-project-home.png'});
     await page.locator('#attention-toggle').click();
     check('queue toggle reveals all nine items', await queue.count() === 9);
     const names = await queue.locator('.project-tag').allTextContents();
@@ -440,6 +622,24 @@ const scenarios = {
     check('fallback lists all three projects', projects.length === 3 && new Set(projects).size === 3 && names.every(n => projects.includes(n)));
     check('account cards precede fallback', await page.evaluate(() =>
       !!(document.getElementById('account-cards').compareDocumentPosition(document.getElementById('fallback-panels')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    await open(page, '#view=inbox');
+    await page.locator('#inbox-list .inbox-row').first().waitFor();
+    check('flat explorer retains all nine real attention items',await page.locator('#inbox-list .inbox-row').count()===9);
+    check('project explorer remains reachable with loaded queue',await page.locator('#inbox-projects-slot #project-nav').isVisible());
+    check('all project rows are fully within the visible explorer at nine tasks',await page.locator('#inbox-projects-slot #project-nav button').evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect(), p=document.getElementById('inbox-projects-slot').getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1&&r.bottom<=innerHeight;})));
+    await page.locator('#inbox-list .inbox-row').last().focus();
+    check('keyboard focus scrolls last queue item into view',await page.locator('#inbox-list .inbox-row').last().evaluate(n=>{const r=n.getBoundingClientRect(),p=document.getElementById('inbox-list').getBoundingClientRect();return document.activeElement===n&&r.top>=p.top-1&&r.bottom<=p.bottom+1;}));
+    await page.locator('#inbox-list').evaluate(n=>n.scrollTop=0);
+    await page.locator('#inbox-more-cue').waitFor({state:'visible'});
+    check('overflow cue reflects actual remaining content',await page.locator('#inbox-more-cue').isVisible());
+    await page.locator('#inbox-list').evaluate(n=>n.scrollTop=n.scrollHeight);
+    await page.locator('#inbox-more-cue').waitFor({state:'hidden'});
+    check('bottom of queue contains last real task',await page.locator('#inbox-list .inbox-row').last().isVisible());
+    await page.locator('#inbox-list').evaluate(n=>n.scrollTop=0);
+    await page.locator('#inbox-list .inbox-row').first().click();
+    await page.locator('#drawer .check-list').waitFor();
+    await page.screenshot({path:cfg.shots+'/flat-loaded-workbench.png'});
+    await page.keyboard.press('Escape');
     for (const width of [1440, 390]) {
       await page.setViewportSize({width, height: 900});
       for (const view of ['overview', 'board', 'accounts']) {
@@ -708,15 +908,15 @@ const scenarios = {
     // The fake agent's final text is a JSON object whose summary is "fake ok".
     const final = await page.evaluate(() => {
       const section = [...document.querySelectorAll('#drawer-body .drawer-section')]
-        .find(s => /Final summary/.test(s.querySelector('h3')?.textContent || ''));
+        .find(s => /Agent report/.test(s.querySelector('h3')?.textContent || ''));
       if (!section) return null;
       const summary = [...section.querySelectorAll('p')].find(p => p.textContent.includes('fake ok'));
       const raw = section.querySelector('details pre');
       return { summary: !!summary && !summary.closest('pre'), label: section.querySelector('details summary')?.textContent,
-               raw: raw ? raw.textContent : '', status: /Status: completed/.test(section.textContent) };
+               raw: raw ? raw.textContent : '', status: /Agent-reported status: completed/.test(section.textContent) };
     });
     check('final summary text shown outside a <pre>', final && final.summary, JSON.stringify(final));
-    check('final status shown as a labelled line', final && final.status, JSON.stringify(final));
+    check('agent-reported status distinguished from task decision', final && final.status, JSON.stringify(final));
     check('raw final text kept in a Raw output <details>',
           final && final.label === 'Raw output' && final.raw.includes('"summary"') && final.raw.includes('fake ok'),
           JSON.stringify(final));
@@ -770,7 +970,7 @@ const scenarios = {
     await page.waitForTimeout(300);
     const menu = await page.evaluate(() => ({ button: !!document.getElementById('menu-button').getClientRects().length,
       bar: !!document.getElementById('views'), nav: document.querySelectorAll('#nav button').length }));
-    check('the menu button replaces the bottom bar at 390 px', menu.button && !menu.bar && menu.nav === 6, JSON.stringify(menu));
+    check('the menu button replaces the bottom bar at 390 px', menu.button && !menu.bar && menu.nav === 7, JSON.stringify(menu));
     const wide = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check('no horizontal page scroll at 390 px', wide[0] <= wide[1], JSON.stringify(wide));
     await page.screenshot({ path: cfg.shots + '/mobile_cards.png', fullPage: true });
@@ -889,7 +1089,7 @@ const scenarios = {
           await page.locator('#nav [data-key="board"] button').getAttribute('aria-current').catch(() => '') === 'page');
     const tabs = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
     check('the views are Home, Tasks, Board, Workflows, Accounts and Settings',
-          tabs.length === 6 && tabs.join('|') === 'Home|Tasks|Board|Workflows|Accounts|Settings', JSON.stringify(tabs));
+          tabs.length === 7 && tabs.join('|') === 'Inbox|Home|Tasks|Board|Workflows|Accounts|Settings', JSON.stringify(tabs));
     check('the board does not repeat the queue', !(await page.locator('#attention').isVisible()) &&
           !(await page.locator('#summary').isVisible()));
     const waiting = (await page.locator('#queue-link').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
@@ -969,8 +1169,8 @@ const scenarios = {
       const box = document.getElementById('sidebar').getBoundingClientRect();
       return { width: box.width, left: box.left, position: getComputedStyle(document.getElementById('sidebar')).position };
     });
-    check('the sidebar is a fixed 210 px column on a wide screen',
-          column.width === 210 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
+    check('the sidebar is a fixed 224 px column on a wide screen',
+          column.width === 224 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
     await settingsNav.click();
     check('the Settings view holds the languages and the theme',
           await page.locator('#settings-view #languages').isVisible() && await page.locator('#settings-view #theme').isVisible());
@@ -1049,7 +1249,7 @@ const scenarios = {
   async overview(page) {
     await open(page);
     const hash = decodeURIComponent(new URL(page.url()).hash);
-    check('the default view is the overview', hash.includes('view=overview') && await page.locator('#overview-view').isVisible(), hash);
+    check('the explicit Home route shows the overview', hash.includes('view=overview') && await page.locator('#overview-view').isVisible(), hash);
     check('the Home nav item is current',
           await page.locator('#nav [data-key="overview"] button').getAttribute('aria-current').catch(() => '') === 'page');
     await page.waitForFunction(() => !document.getElementById('attention').hidden, null, { timeout: 8000 })
@@ -1077,13 +1277,14 @@ const scenarios = {
       return {width: innerWidth, height: innerHeight, summary: rect('summary'), queue: rect('attention'),
         running: rect('inflight-section'), capacity: rect('capacity-section'), projects: rect('projects-view')};
     });
-    const sideBySide = layout.width >= 1200
-      ? layout.queue.right <= layout.running.left && Math.abs(layout.queue.top - layout.running.top) <= 1
-      : layout.queue.bottom <= layout.running.top;
-    check('summary precedes the ranked queue, running work follows visually, capacity and projects remain below',
-          layout.summary.bottom <= layout.queue.top && sideBySide &&
-          Math.max(layout.queue.bottom, layout.running.bottom) <= layout.capacity.top &&
-          layout.capacity.bottom <= layout.projects.top, JSON.stringify(layout));
+    const decisionLayout = layout.width >= 1200
+      ? layout.queue.right <= layout.running.left && layout.queue.right <= layout.capacity.left &&
+        Math.abs(layout.queue.top - layout.running.top) <= 1 && layout.running.bottom <= layout.capacity.top &&
+        Math.max(layout.queue.bottom, layout.capacity.bottom) <= layout.projects.top
+      : layout.queue.bottom <= layout.running.top && layout.running.bottom <= layout.capacity.top &&
+        layout.capacity.bottom <= layout.projects.top;
+    check('summary precedes review, execution and capacity; wide screens place provider health beside decisions',
+          layout.summary.bottom <= layout.queue.top && decisionLayout, JSON.stringify(layout));
     await page.setViewportSize({width: 390, height: 844});
     const phoneOrder = await page.evaluate(() => ['summary', 'attention', 'inflight-section', 'capacity-section', 'projects-view']
       .map(id => document.getElementById(id).getBoundingClientRect().top));
@@ -1175,7 +1376,7 @@ const scenarios = {
     const cl1 = await card('cl1').innerText().catch(() => '');
     check('cl1 has a state badge', await card('cl1').locator('.account-head .badge > .glyph[aria-hidden="true"]').count() === 1, cl1);
     check('cl1 is out of quota, or available with the lifted note',
-          /Out of quota/.test(cl1) || (/Available/.test(cl1) && /Quota mark lifted/.test(cl1)), cl1);
+          /Out of quota/.test(cl1) || (/Routing available/.test(cl1) && /Quota mark lifted/.test(cl1)), cl1);
     const meters = await card('cl2').locator('[role="meter"]').evaluateAll(nodes => nodes.map(m => ({
       now: Number(m.getAttribute('aria-valuenow')), min: m.getAttribute('aria-valuemin'), max: m.getAttribute('aria-valuemax'),
       label: m.getAttribute('aria-label'), width: m.querySelector('.meter-fill')?.style.width })));
@@ -1183,6 +1384,7 @@ const scenarios = {
       m.now >= 0 && m.now <= 100 && m.min === '0' && m.max === '100' && /: \d+% used$/.test(m.label || '')), JSON.stringify(meters));
     check('meter fills are sized through the CSSOM', meters.every(m => /%$/.test(m.width || '')), JSON.stringify(meters));
     const cl2 = await card('cl2').innerText().catch(() => '');
+    check('cl2 labels recorded routing state, not native readiness', /Routing available/.test(cl2), cl2);
     check('cl2 says how much is used', /\d+% used/.test(cl2), cl2);
     check('cl2 lists its slots and agent', /\d+ of \d+ slots busy/.test(cl2) && cl2.includes('claude2'), cl2);
     const panel = await page.locator('#fallback-panels').innerText().catch(() => '');
@@ -1251,7 +1453,7 @@ const scenarios = {
     const labels = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
     const current = await page.locator('#nav [aria-current]').count();
     check('the nav lists Home, Tasks, Board, Workflows, Accounts, Settings with one current item',
-          labels.join('|') === 'Home|Tasks|Board|Workflows|Accounts|Settings' && current === 1 &&
+          labels.join('|') === 'Inbox|Home|Tasks|Board|Workflows|Accounts|Settings' && current === 1 &&
           await page.locator('#nav [aria-current="page"]').count() === 1, `${labels} / ${current}`);
 
     // A project in the sidebar scopes the page and the title; All projects clears it.
@@ -1283,7 +1485,7 @@ const scenarios = {
     await page.locator('#languages button', { hasText: 'VI' }).click();
     await page.waitForFunction(() => document.documentElement.lang === 'vi');
     const vi = (await page.locator('#nav .nav-label').allInnerTexts()).map(t => t.trim());
-    check('the nav labels turn Vietnamese', vi.join('|') === 'Tổng quan|Tác vụ|Bảng|Quy trình|Tài khoản|Cài đặt', vi.join('|'));
+    check('the nav labels turn Vietnamese', vi.join('|') === 'Hộp việc|Tổng quan|Tác vụ|Bảng|Quy trình|Tài khoản|Cài đặt', vi.join('|'));
     await page.locator('#languages button', { hasText: 'EN' }).click();
     await page.waitForFunction(() => document.documentElement.lang === 'en');
 

@@ -1,0 +1,35 @@
+{
+  "status": "READY_FOR_REVIEW",
+  "base": "1266b04baa8f6d52b3142095af15c89ec634eecb",
+  "head": "f0953550667cea536f0bb50816c9b1569874a6c1",
+  "digest": "0fcdcfe430b24181f7dc3a08109f605ff87a19044ce59abbb9fb105392d28cb7",
+  "inventory_sha256": "837ff075918d667cf1c2a20ba9f93739d1e9086e8dc186b574a4efb497189cd3",
+  "inspected_patch_sha256": "82815daae324ed69fdaf9e4e3b3b5f24f1ead5c43bcac415bb1e1c65de8f5369",
+  "diff_check_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "diff_check_exit_code": 0,
+  "findings": [],
+  "patch_redacted_or_omitted": false,
+  "note": "Committed diff evidence only; no semantic approval, tests, merge, worktree changes or AI execution.",
+  "file_count": 11,
+  "native_read_only_task_attempt": {
+    "task_id": "T0001",
+    "kind": "review",
+    "state": "PAUSED",
+    "attempts": 0,
+    "failure": "MISSING_BINARY: 'codex' not found on PATH",
+    "session_id": null,
+    "needs_human_approval": true,
+    "cli_exit_code": 0,
+    "worktree_unchanged": true
+  },
+  "scope_controls": [
+    {
+      "state": "BLOCKED",
+      "observed": "Writing a report inside the audited worktree during a read-only assessment caused a scope violation even under ignored dist."
+    },
+    {
+      "state": "BLOCKED",
+      "observed": "A concurrent package build wrote ignored files under dist; immutable review scope detected the external change."
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # 04. Thực hành, dogfood và kiểm chứng
 
+Trước khi thực hành, đọc [QC hiện tại](../qa/current-release-qc.md) và [local E2E runbook](../qa/local-e2e.md). Máy local chỉ dùng làm trạm QC khi owner yêu cầu; checkout, AVD và evidence tách dưới `.workspace/`, không sửa repo active; source và commits do môi trường phát triển quản lý. Không chạy thêm hosted CI khi chưa được duyệt. Các lượt model fixture và hosted CI lịch sử bên dưới không chứng minh bản hiện tại đã go-live.
+
 [Prompt Book](README.md) · [Business Understanding Gate](../harness/business-understanding.md) · [Scenario Playbook](03-scenarios.md)
 
 ## Lab A — chạy cơ chế AOK không cần tài khoản model

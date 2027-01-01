@@ -1,0 +1,10 @@
+ceccbfaff490efef36e699ace63112245a10a0f258dac883f8aefc9f8f790948  mobile/android/src/main/AndroidManifest.xml
+37744303f52a34f7ad7bfb35fa0f3d9ce7ea17ec0f87c8d282a13eae92206d61  mobile/android/src/main/kotlin/dev/aok/companion/CompanionClient.kt
+2133f2e3160bb1de23650ecefea8e5d9f805706ae610e0fa408893bfbd7b970b  mobile/android/src/main/kotlin/dev/aok/companion/MainActivity.kt
+8c20933d43ca76f60286d758577c3b72b3154148f8c97ccb2474164c47659179  mobile/android/src/main/kotlin/dev/aok/companion/ObserverModels.kt
+90fb80d66df7f8a81b15a19503924378c9db2fe5dc55c57863d851434abb5e7d  mobile/android/src/main/kotlin/dev/aok/companion/Origin.kt
+1342d4cdd9f957ba6f6969efbdbbc3d940e3c858fd4bfbb7cdfae3510df48100  mobile/android/src/main/res/drawable/app_icon.xml
+f560bb6c50d1a6725e3abf76c4787cc6702080c631772770fcb63563e0858036  mobile/android/src/main/res/values-night/styles.xml
+a43d922a523d62d66d49c88546d5352892c53a2bc16488d150b9ae8a304e9b1e  mobile/android/src/main/res/values/strings.xml
+1a45dd6e4b7193803f545b5db81b88010a6991ca2b68f762a610037f08e79552  mobile/android/src/main/res/values/styles.xml
+eb5f5c57a88fc656cb97ee142694b996b286064ba973e51e0158bcdff08b34f2  mobile/android/src/main/res/xml/network_security_config.xml

@@ -1,0 +1,14 @@
+{
+  "kind": "bug",
+  "objective": "Restore the real companion pairing heading",
+  "allowed_paths": [
+    "bridge/static/pair.html"
+  ],
+  "acceptance_criteria": [
+    "Pairing heading is restored in real committed app source"
+  ],
+  "verification_commands": [
+    "python -c \"from pathlib import Path; assert 'Connect to your workspace' in Path('bridge/static/pair.html').read_text()\""
+  ],
+  "max_attempts": 2
+}

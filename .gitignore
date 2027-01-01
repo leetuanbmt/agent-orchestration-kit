@@ -12,3 +12,6 @@ temp/
 # Session prompts for agents, not product documentation.
 GOAL.md
 prompts.md
+
+# Disposable local QC checkouts, AVDs and evidence (not product source).
+.workspace/

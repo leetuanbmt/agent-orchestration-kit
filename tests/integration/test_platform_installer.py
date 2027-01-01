@@ -440,3 +440,39 @@ def test_existing_legacy_install_metadata_remains_reversible_after_migration(rep
     assert unrelated.read_text() == "keep"
     assert not (repo / "AGENTS.md").exists()
     assert not (repo / ".mcp.json").exists()
+
+
+# @pt.id KIT-SETUP-CLAUDE-EDIT-UPGRADE
+# @pt.item Retire inert path-scoped Write rules
+# @pt.condition Upgrade installer manifest with AOK-owned legacy entries and owner rule
+# @pt.expected Only AOK-owned entries removed; Edit denies and owner settings retained, idempotent uninstall
+# @pt.target bridge.install
+# @pt.method integration
+# @pt.legacy none
+def test_upgrade_removes_only_aok_owned_inert_claude_write_rules(repo):
+    """The kit retires obsolete path-scoped Write, not owner permissions."""
+    settings = repo / ".claude/settings.json"
+    settings.parent.mkdir(exist_ok=True)
+    original = b'{"permissions":{"deny":["Write(/owner/**)"],"allow":["Read"]}}\n'
+    settings.write_bytes(original)
+    install.install(repo)
+    obj = json.loads(settings.read_bytes())
+    manifest_path = install._manifest_path(repo)
+    manifest = json.loads(manifest_path.read_bytes())
+    owned = manifest["json"][".claude/settings.json"]["permissions.deny"]["added"]
+    legacy_rules = ["Write(/.aok/**)", "Write(/.ai/**)", "Write(~/.agent-bridge/**)"]
+    # Represent the exact three entries a prior AOK installer recorded as owned.
+    obj["permissions"]["deny"].extend(legacy_rules)
+    owned.extend(legacy_rules)
+    settings.write_bytes(install._dump(obj))
+    manifest_path.write_bytes(install._dump(manifest))
+
+    install.install(repo)
+    result = json.loads(settings.read_bytes())["permissions"]
+    assert result["allow"] == ["Read"]
+    assert "Write(/owner/**)" in result["deny"]
+    assert not any(r in result["deny"] for r in legacy_rules)
+    assert all("Edit(" + r[6:] in result["deny"] for r in legacy_rules)
+    assert install.install(repo) == []
+    install.uninstall(repo)
+    assert settings.read_bytes() == original

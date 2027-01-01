@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "id": "companion-observer",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/artifacts/native-dogfood/README.md"
+    },
+    {
+      "id": "browser-driver",
+      "path": "scripts/companion_browser.cjs"
+    },
+    {
+      "id": "wrapper",
+      "path": "scripts/verify_project_checks.py"
+    }
+  ],
+  "preconditions": [
+    "Locked Python, OpenSSL, real disposable project; browser driver also needs Node, Playwright Chromium and certutil. Do not deploy or expose to public networks."
+  ],
+  "cases": [
+    {
+      "id": "tls-scope",
+      "kind": "security",
+      "surface": "HTTPS",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok companion",
+      "steps": [
+        "Pair with trusted cert; request unselected project, action and log routes."
+      ],
+      "expected": "TLS, exact project boundary, no account discovery and mutation denied.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "tests/integration/test_companion.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_companion.py::test_tls_pair_scope_and_mutation_refusal"
+    },
+    {
+      "id": "pair-replay-expiry",
+      "kind": "recovery",
+      "surface": "HTTPS",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok companion",
+      "steps": [
+        "Reject wrong code, exhaust attempts, expire and restart session."
+      ],
+      "expected": "Old code/session denied.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "tests/integration/test_companion.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_companion.py::test_pair_attempt_cap_and_absolute_session"
+    },
+    {
+      "id": "bind-policy",
+      "kind": "negative",
+      "surface": "CLI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok companion",
+      "steps": [
+        "Try wildcard/public bind, improper private key mode, empty project scope and missing TLS."
+      ],
+      "expected": "Fail closed before serving.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "tests/integration/test_companion.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_companion.py::test_explicit_bind_projects_tls_and_readonly"
+    },
+    {
+      "id": "browser-self-dogfood",
+      "kind": "normal",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok companion",
+      "steps": [
+        "Repair a planted UI defect through real AOK fixture; pair from Chromium and inspect actual REVIEW, incorrect code and replay; check local account routing label."
+      ],
+      "expected": "Trusted HTTPS, selected task, mutation denial, screenshots and unchanged source; no native model claim.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "scripts/companion_dogfood.py",
+      "command": "python scripts/companion_dogfood.py --output /tmp/aok-companion-verification"
+    },
+    {
+      "id": "public-remote",
+      "kind": "security",
+      "surface": "Public WAN",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Remote execution",
+      "steps": [
+        "Verify identity, authorization, tenant isolation, credential ownership and deployment."
+      ],
+      "expected": "No public mutation or remote execution without separate threat model.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "Public/tenant runtime not implemented; private single-device observer only."
+    }
+  ]
+}

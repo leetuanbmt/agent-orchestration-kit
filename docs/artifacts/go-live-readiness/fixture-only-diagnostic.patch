@@ -1,0 +1,28 @@
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 2bc21cb..848360f 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -114 +114 @@ def make_bridge(repo: Path, fake_codex: Path):
+-        return Bridge(repo, BridgeConfig(**{"retry_backoff_s": 0, "lock_dir": str(fake_codex / "locks"), **cfg}))  # type: ignore[arg-type]
++        return Bridge(repo, BridgeConfig(**{"retry_backoff_s": 0, "lock_dir": str(fake_codex / "locks"), "verify_sandbox": "none", **cfg}))  # type: ignore[arg-type]
+@@ -124,0 +125,3 @@ def make_orch(repo: Path, fake_codex: Path, fake_claude: Path, fake_others: Path
++        # Diagnostic fixture only: explicitly opt out when no test-selected mode.
++        if "verify_sandbox" not in orch.verify_in_orchestrator and "verify_sandbox" not in cfg:
++            orch.workflow.verify_sandbox = "none"
+@@ -133 +136 @@ def make_orch(repo: Path, fake_codex: Path, fake_claude: Path, fake_others: Path
+-        return Bridge(repo, BridgeConfig(**{"retry_backoff_s": 0,  # type: ignore[arg-type]
++        return Bridge(repo, BridgeConfig(**{"retry_backoff_s": 0, "verify_sandbox": "none", # type: ignore[arg-type]
+diff --git a/tests/e2e/test_lifecycle.py b/tests/e2e/test_lifecycle.py
+index bad993b..bb1c6bc 100644
+--- a/tests/e2e/test_lifecycle.py
++++ b/tests/e2e/test_lifecycle.py
+@@ -25 +25 @@ def _server(repo: Path) -> StdioServerParameters:
+-    write_runtime_settings(repo, retry_backoff_s=0, lock_dir=str(repo.parent / "locks"))
++    write_runtime_settings(repo, retry_backoff_s=0, lock_dir=str(repo.parent / "locks"), verify_sandbox="none")
+diff --git a/tests/qa/conftest.py b/tests/qa/conftest.py
+index 946114d..55cfe93 100644
+--- a/tests/qa/conftest.py
++++ b/tests/qa/conftest.py
+@@ -171 +171 @@ def sandbox(tmp_path: Path) -> Iterator[Sandbox]:
+-    box.config(retry_backoff_s=0, lock_dir=str(tmp_path / "locks"))
++    box.config(retry_backoff_s=0, lock_dir=str(tmp_path / "locks"), verify_sandbox="none")

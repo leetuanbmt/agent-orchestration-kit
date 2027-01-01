@@ -1,0 +1,20 @@
+[
+  {
+    "expected_length": 13,
+    "tap_completed": true,
+    "seconds_since_issued": 159.48,
+    "kind": "masked",
+    "observed_length": 13,
+    "matches": null,
+    "seconds_since_issued_at_submit": 166.74
+  },
+  {
+    "expected_length": 43,
+    "tap_completed": true,
+    "seconds_since_issued": 183.25,
+    "kind": "masked",
+    "observed_length": 43,
+    "matches": null,
+    "seconds_since_issued_at_submit": 190.85
+  }
+]

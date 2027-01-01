@@ -1,0 +1,11 @@
+# Revised Android native local QC – 2027-01-01
+
+Candidate cloud head e4a2e77ff46797859c424699769f90d0ed8c70ea; exact Mac tree 3e5cdcd87c752b8884aed6c524fc7d33b5e7d691, local HEAD da8fd62f3a8d911a8700d49cf7d4235644408985. Library patch SHA256 07a429b8e6aa2021b6cb2b977f3a580ad6a46e6d4cf50c5d545eb6b9c4bec896 (19692 B). No Mac source edits. New isolated checkout, fixture and AVD in parent .workspace. API36 Google Play arm64 system image, macOS Apple Silicon 26.5; hardware acceleration and host GPU. Locked uv sync 42 packages, Kotlin 2.2.21/JBR17, existing SDK platform36/build-tools36.
+
+Product Android source and build inputs unchanged since preceding partial QC. Reused exact 692779-byte debug APK SHA256 8eae92c6ab7effc432f840ec018fb6dd9d3c2ba519d4f9bf8f92bb71c698cc42 (apksigner v2/v3 verified). Fresh disposable fixture CA APK SHA256 cfe6ac6db2081faec50190f3f0a14f953c3573b3189e39458dc20b82ecf444ed.
+
+## Observed run
+
+Fresh dedicated AVD cold boot completed in 75291 ms; actual AOK CLI scripted fixture seed and isolated TLS CA APK build passed. `android-e2e.py` began the actual installed-app journey. Normal APK installation and launch passed `am start -W` status checks (foreground MainActivity confirmed by diagnostics). Native setup locator `AOK Companion` timed out after 13 polls, last hierarchy error `dump: TimeoutExpired`. Sanitized hierarchy shows an Android system error dialog with `android:id/aerr_close` and `android:id/aerr_wait` buttons, not AOK UI. The dedicated crash-log filter for AOK is empty. The ANR dialog owner and cause were not captured; do not claim app ANR versus system ANR or infer a new product defect. No new screenshot was captured; no code entry or keyboard navigation under revised test driver was reached. Result: BLOCKED by observed UI automation/ANR runtime condition, not verification of the revised navigation logic.
+
+The previous candidate with identical APK had actual setup, cleartext denial, untrusted CA denial, hostname mismatch, and invalid code denial verified on the same Mac SDK image; do not promote prior partial checks to exact revised candidate E2E PASS. ADB reverse transport is emulator-only, not physical LAN evidence. No CI, push, deploy, merge, or actual provider auth. Parent repo source unchanged; quarantined nested workspace ignored. Dedicated emulator/ADB cleanup ran.

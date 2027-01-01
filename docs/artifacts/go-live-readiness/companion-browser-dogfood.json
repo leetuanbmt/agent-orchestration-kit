@@ -1,0 +1,26 @@
+{
+  "source_commit": "5aec19c9164706a0a86db7f53465e19f896c6de0",
+  "product": "real AOK cloned source, planted UI defect in disposable repo",
+  "provider": "deterministic protocol fixture; native inference NOT_RUN",
+  "verification_sandbox": "none (disposable fixture only)",
+  "task_id": "T0001",
+  "task_state": "REVIEW (no human approval fabricated)",
+  "red_exit": 1,
+  "independent_scope_check": "only pair.html changed; restored exact source bytes",
+  "browser": {
+    "result": "VERIFIED_REAL_BROWSER",
+    "browser": "153.0.8010.12",
+    "tls": "trusted test CA; no certificate bypass",
+    "desktopViewport": "1280x900",
+    "mobileViewport": "390x844 (not native)",
+    "state": "REVIEW",
+    "remoteMutation": 405,
+    "wrongCode": 403,
+    "replay": 403,
+    "localAccountBadge": "Routing available (recorded, not provider readiness)",
+    "jsErrors": 0,
+    "duration_s": 12.49
+  },
+  "remote_no_worktree_change": true,
+  "native_mobile": "NOT_RUN in this browser probe"
+}

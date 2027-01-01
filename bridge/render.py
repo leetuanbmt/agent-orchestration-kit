@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from rich import box
 from rich.console import Group, RenderableType
 from rich.table import Table
 from rich.text import Text
@@ -82,6 +83,11 @@ def ago(ts: float | None, now: float | None = None) -> str:
     return f"{s}s ago"
 
 
+def _flat_table(*columns: str, **kwargs: Any) -> Table:
+    """Human tables: alignment and a single header rule, not a decorative box."""
+    return Table(*columns, box=box.SIMPLE_HEAD, **kwargs)
+
+
 def _steps(hints: list[str], title: str = "Next:") -> list[RenderableType]:
     if not hints:
         return []
@@ -142,12 +148,12 @@ def accounts_view(listing: dict[str, Any], width: int = NARROW,
     shown = [(k, c) for k, c in rows if show_all or ":" not in k]
     quotas = {a["name"]: a.get("quota") for a in listing["accounts"]}
     if width < NARROW:
-        table = Table("Account", "Provider", "Login", "State", "Quota")
+        table = _flat_table("Account", "Provider", "Login", "State", "Quota")
         for key, c in shown:
             table.add_row(c[0], c[1], c[3], c[4],
                           quota_text(quotas[key], short=True) if key in quotas else "-")
     else:
-        table = Table("Account", "Provider", "Source", "Logged in", "State", "Quota", "Home")
+        table = _flat_table("Account", "Provider", "Source", "Logged in", "State", "Quota", "Home")
         for _, c in shown:
             table.add_row(*c)
     hints = [f"aok account-add {h['name']} --provider openai --home {h['codex_home']}"
@@ -178,7 +184,7 @@ def _when(ts: Any) -> str:
 
 def usage_view(report: dict[str, Any]) -> Group:
     """One row per limit check of each account; accounts without limits show today's spend."""
-    table = Table("Account", "Limit", "Used", "Threshold", "Remaining", "Resets", "Source",
+    table = _flat_table("Account", "Limit", "Used", "Threshold", "Remaining", "Resets", "Source",
                   "Status")
     for acc in report["accounts"]:
         limits = acc.get("limits") or {}
@@ -218,7 +224,7 @@ def health_view(h: dict[str, Any], width: int = NARROW) -> Group:
     head.append(f"config {orch['source']} · stages {' → '.join(orch['stages'])}"
                 f" · sandbox {h['sandbox']}", style="dim")
     compact = width < NARROW
-    adapters = Table("Adapter", *(() if compact else ("Path",)), "Version",
+    adapters = _flat_table("Adapter", *(() if compact else ("Path",)), "Version",
                      title="Adapters", title_justify="left")
     for name, info in h["adapters"].items():
         missing = not info["path"]
@@ -231,7 +237,7 @@ def health_view(h: dict[str, Any], width: int = NARROW) -> Group:
     # Problems first (they make the result NOT OK), then warnings; each fix with its cause.
     hints = [f"{entry['message']}: {entry['fix']}"
              for entry in [*h.get("problems", []), *h.get("warnings", [])]]
-    quota = Table("Account", "Quota", title="Quota", title_justify="left")
+    quota = _flat_table("Account", "Quota", title="Quota", title_justify="left")
     for name, value in h["quota"].items():
         quota.add_row(name, quota_text(value))
     counts = Text("Tasks  ")
@@ -253,7 +259,7 @@ def agents_view(a: dict[str, Any], width: int = NARROW) -> Group:
     fallback = a["quota_fallback"]
     head.append(f"quota fallback {'on' if fallback['enabled'] else 'off'}", style="dim")
     compact = width < NARROW
-    table = Table("Agent", *(() if compact else ("Adapter",)), "Account",
+    table = _flat_table("Agent", *(() if compact else ("Adapter",)), "Account",
                   *(() if compact else ("Model", "Roles", "Can")), "Status")
     for ag in a["agents"]:
         can = "/".join(c for c in ("read", "write") if ag[c]) + (" +bash" if ag["allow_bash"]
@@ -294,7 +300,7 @@ def config_view(c: dict[str, Any]) -> Group:
     head.append("Configuration validation only; not IDE discovery, provider health or execution readiness.\n",
                 style="dim")
     head.append(f"stages {' → '.join(c['stages'])}", style="dim")
-    roles = Table("Role", "Agents", title="Roles", title_justify="left")
+    roles = _flat_table("Role", "Agents", title="Roles", title_justify="left")
     for role, agents in c["roles"].items():
         roles.add_row(role, ", ".join(agents) or "-")
     counts = Text(f"Agents    {', '.join(c['agents']) or '-'}\n"
@@ -454,7 +460,7 @@ def projects_view(data: dict[str, Any], now: float | None = None,
         head.append(f"  {p['root']}", style="dim")
         head.append("\n" + " · ".join(f"{n} {s}" for s, n in sorted(p["counts"].items())),
                     style="dim")
-        table = Table("", "Task", "State", *(() if compact else ("Agent", "Updated")),
+        table = _flat_table("", "Task", "State", *(() if compact else ("Agent", "Updated")),
                       expand=True)
         table.add_column("Objective", ratio=1, no_wrap=True, overflow="ellipsis")
         for t in p["tasks"]:
@@ -487,7 +493,7 @@ def tasks_view(tasks: list[dict[str, Any]], now: float | None = None,
                     "or plan a workflow with aok plan. See aok --help.", style="dim")
         return head
     compact = width < NARROW
-    table = Table("", "Task", "State", *(() if compact else ("Agent", "Tries", "Updated")),
+    table = _flat_table("", "Task", "State", *(() if compact else ("Agent", "Tries", "Updated")),
                   expand=True)
     table.add_column("Objective", ratio=1, no_wrap=True, overflow="ellipsis")
     for t in tasks:
@@ -513,7 +519,7 @@ def _provider_mark(row: dict[str, Any]) -> tuple[str, str]:
 
 def provider_view(rows: list[dict[str, Any]], width: int = NARROW) -> Group:
     compact = width < 65
-    table = Table("Provider", "Status", *(() if compact else ("Source", "Account")),
+    table = _flat_table("Provider", "Status", *(() if compact else ("Source", "Account")),
                   title="AI providers", title_justify="left", expand=True)
     hints = []
     for row in rows:
@@ -532,8 +538,6 @@ def provider_view(rows: list[dict[str, Any]], width: int = NARROW) -> Group:
 
 
 def doctor_view(data: dict[str, Any], width: int = NARROW) -> Group:
-    from rich.panel import Panel
-
     table = Table.grid(expand=True, padding=(0, 2))
     table.add_column(ratio=1)
     table.add_column(justify="right")
@@ -555,7 +559,8 @@ def doctor_view(data: dict[str, Any], width: int = NARROW) -> Group:
     summary.append(f"{authenticated}/{len(data['runtimes'])} providers authenticated (optional)\n", style="dim")
     summary.append("Optional tools are not required; detected ≠ verified.\n"
                    "Next: aok provider list · aok provider auth <provider> · aok health", style="dim")
-    return Group(Panel(table, title="aok doctor", title_align="left", width=min(width, 88)), summary)
+    table.width = min(width, 88)
+    return Group(Text("aok doctor", style="bold"), table, summary)
 
 
 def status_view(data: dict[str, Any], width: int = NARROW) -> Group:
@@ -640,7 +645,7 @@ def result_view(data: dict[str, Any], width: int = NARROW) -> Group:
         if digest := changes.get("verified_manifest_sha256"):
             head.append(f"Verified manifest SHA256: {digest}\n", style="dim")
         blocks.append(head)
-        checks_table = Table("Check", "Result", title="Independent verification", title_justify="left", expand=True)
+        checks_table = _flat_table("Check", "Result", title="Independent verification", title_justify="left", expand=True)
         for check in checks:
             checks_table.add_row(Text(str(check.get("command", "-"))),
                                  Text("PASS" if check.get("passed") is True else "FAIL",
@@ -674,7 +679,7 @@ def branch_review_view(data: dict[str, Any]) -> Group:
     refs = Text(f"\nBase {data['base'][:12]} → Head {data['head'][:12]}\n"
                 f"{len(data['files'])} changed file(s) · {len(data['findings'])} finding(s)\n"
                 f"Evidence digest: {data['digest']}", style="dim")
-    table = Table("Severity", "File / line", "Finding", title="Independent evidence",
+    table = _flat_table("Severity", "File / line", "Finding", title="Independent evidence",
                   title_justify="left")
     for row in data["findings"]:
         location = row.get("path") or "-"

@@ -10,9 +10,9 @@ dependency. This keeps the core CLI/TUI/Web/MCP distribution unchanged.
 
 | Host | Desktop renderer | Task actions | Verification |
 | --- | --- | --- | --- |
-| Linux | QtWebEngine (default), GTK/WebKitGTK (explicit) | Existing local Web policy | Real QtWebEngine offscreen shell exercised on the Linux test host; physical display/desktop installation not verified |
-| macOS | Cocoa WKWebView | Existing local Web policy | Native execution not verified in the Linux environment |
-| Windows | WinForms + Edge WebView2 | Observer only; native execution and mutation blocked | Native execution not verified in the Linux environment |
+| Linux | QtWebEngine (default), GTK/WebKitGTK (explicit) | Existing local Web policy | Exact portable QC extraction/relocation PASS, real QtWebEngine offscreen shell; physical display not verified |
+| macOS | Cocoa WKWebView | Existing local Web policy | Hosted installed QC macOS arm64/x64 PASS; physical GUI and signing separate |
+| Windows | WinForms + Edge WebView2 | Observer only; native execution and mutation blocked | Hosted installed QC Windows x64 PASS; physical GUI/signing separate; native execution remains blocked |
 | WSL2 | Qt/GTK through a graphical WSL session, where available | Existing Linux execution policy, contingent on host capability | Not verified |
 | Headless/remote browser | No native window | Use `aok tui` or local Web; no remote execution authority granted | Headless refusal verified |
 
@@ -51,6 +51,8 @@ installation or RSS result is claimed. Keep Desktop renderer installation
 opt-in for that reason. The AOK core wheel/lock remains unchanged by Desktop.
 
 ## Installation and use
+
+An opt-in [native Desktop QC distribution](../../distribution/USER-GUIDE.md) bundles the actual relocatable Python interpreter, exact dependencies and the same CLI/desktop renderer. macOS uses an ad-hoc-signed DMG and Windows uses a per-user unsigned EXE; these are not notarized/signed stable releases. Linux has a portable QC package, not a DEB/RPM/AppImage. The workflow builds on the native target and tests the installed package outside the source tree; renderer imports/packaging are distinct from physical GUI use. Do not bypass OS security prompts. The normal source-based optional renderer remains supported.
 
 From an AOK checkout or source release, install the optional renderer in the
 same Python environment as AOK. Examples from an audited checkout:
@@ -131,7 +133,7 @@ cross-origin denial, observer mode, lack of approval authority, fixed-port
 conflict, missing dependency/display, renderer rejection and listener cleanup.
 A separate optional renderer probe exercises actual native QtWebEngine
 without weakening production launch checks; see the operator UI artifacts
-for the exact result and remaining platform blockers. No screenshot is
+for the [current exact receipts and remaining platform blockers](../artifacts/go-live-readiness/README.md). No screenshot is
 represented as a verified physical/native display if produced offscreen.
 
 Primary references:

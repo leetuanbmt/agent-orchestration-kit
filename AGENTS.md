@@ -8,3 +8,5 @@ Understand the task, edit the smallest coherent scope, verify, stop. For explici
 - For kit changes: new branch from the agreed integration base (develop for local QC; stack from the preceding unmerged branch when required), tests and user-facing docs together, no AI attribution. Separate verified outcomes from native/environment blockers. Full macOS and Linux E2E readiness needs actual host evidence.
 
 - For host setup or integration changes, use the project-owned `.aok/settings.yaml` for runtime and host intent, and read `docs/platforms.md` and `docs/integrations.md`; do not treat adapter export or CLI discovery as native execution evidence.
+
+- On an owner-designated QC-only local machine, run E2E against an exact disposable candidate under the project's ignored `.workspace/`; keep source fixes/commits in the authorized development environment. Do not touch the active checkout or personal device. See `docs/qa/local-e2e.md`.

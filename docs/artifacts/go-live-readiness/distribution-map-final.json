@@ -1,0 +1,111 @@
+{
+  "status": "PLAN_ONLY",
+  "feature": {
+    "id": "native-distribution",
+    "title": "Desktop native package install and recovery"
+  },
+  "source_sha256": {
+    "docs/verification/native-distribution.json": "26106eaf0f3237998f56b465e67bec8967b7d394da5623aca02e6d3c33e92d7e",
+    "distribution/USER-GUIDE.md": "82d0235ec76ce0492cfab80edc7dd18ccbfb7d54d7274891b47f8466fdf13059",
+    "docs/artifacts/go-live-readiness/stateful-upgrade/README.md": "d8644093ac3870f9ba06597cb85bfffd9b5efac0d48391e339cd377c6f4889e6",
+    "distribution/build.py": "13bcb8a28167feb5038f9b4c6523186a79fe1cea7110f8ef63d38deb331d8c95",
+    "distribution/smoke.py": "369d7edb698bafb8eadae7e154e5a65627bf02f875fe74c49d3f367268e82a53",
+    "scripts/stateful_upgrade_smoke.py": "ef2205acd40950a0b1d39b5e37020bb6eac1c0e330a03ff7e770d6cf89a24e00"
+  },
+  "cases": [
+    {
+      "id": "build",
+      "kind": "normal",
+      "surface": "Native packaging",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Native build script",
+      "steps": [
+        "Build from a committed exact source tree with actual bundled interpreter."
+      ],
+      "expected": "Artifact, checksums, source tree and platform receipt exist.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "distribution/build.py",
+      "command": "python distribution/build.py --out /tmp/aok-desktop-map-build --work /tmp/aok-desktop-map-work",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "installed-smoke",
+      "kind": "recovery",
+      "surface": "Native installer",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Install package",
+      "steps": [
+        "Mount/copy or install, run CLI/MCP/SDK/Web, verify relocation and uninstall."
+      ],
+      "expected": "Installed executable works outside source and cleanup verified.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "distribution/smoke.py",
+      "command": "python distribution/smoke.py --artifacts /tmp/aok-desktop-map-build --work /tmp/aok-desktop-map-smoke --evidence /tmp/aok-desktop-map-evidence.json",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "stateful-wheel-recovery",
+      "kind": "recovery",
+      "surface": "Local POSIX two-wheel state compatibility",
+      "requirements": [
+        "AC-1",
+        "stateful-release-QC"
+      ],
+      "entry": "Installed predecessor/candidate wheels with shared synthetic state",
+      "steps": [
+        "Quiesce isolated writers; save coherent state, evidence and settings; seed DONE/human hold/unresolved external effect; candidate appends one controlled event; fallback in clone; forward recovery without replay."
+      ],
+      "expected": "Exact state/evidence retained, unsafe replay and tampered approval refused, original snapshot untouched; wheel compatibility for pinned pair only.",
+      "evidence": [
+        "Actual separate wheel receipts, independent SQLite integrity and event counts, durable effect ledger. No signed/native installer rollback claim."
+      ],
+      "driver": "scripts/stateful_upgrade_smoke.py",
+      "command": "python scripts/stateful_upgrade_smoke.py --repo . --previous-ref abdf62ee9ae896428cd1335c4b23f1c15b6bc990 --candidate-ref HEAD --work /tmp/aok-stateful-map-work --evidence /tmp/aok-stateful-map-receipt.json --offline",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "signed-release-update",
+      "kind": "security",
+      "surface": "Production release",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Stable installer/update",
+      "steps": [
+        "Verify trusted signing/notarization, update across two real released versions and rollback."
+      ],
+      "expected": "Signed stable release with verified update and recovery.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "No product signing identities or released predecessor; QC-only installers, side-by-side manual update.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "physical-gui",
+      "kind": "alternative",
+      "surface": "Native Desktop",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "AOK app",
+      "steps": [
+        "Open installed app on actual OS graphical session, navigate and close/reopen."
+      ],
+      "expected": "Physical native window and accessibility verified.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "Graphical host availability is separate from packaging and offscreen evidence; physical native sessions not verified.",
+      "status": "BLOCKED"
+    }
+  ]
+}

@@ -28,7 +28,6 @@
       "Bash(*storage *--apply*)",
       "Bash(*storage rollback*)",
       "Edit(~/.agent-bridge/**)",
-      "Write(~/.agent-bridge/**)",
       "Read(~/.codex/auth.json)",
       "Read(~/.codex-accounts/**)",
       "Read(~/.agent-bridge/homes/**)",
@@ -42,9 +41,7 @@
       "Bash(*-m bridge config-unset*)",
       "Bash(*-m bridge reconcile-effect*)",
       "Edit(/.aok/**)",
-      "Write(/.aok/**)",
-      "Edit(/.ai/**)",
-      "Write(/.ai/**)"
+      "Edit(/.ai/**)"
     ]
   }
 }

@@ -299,13 +299,17 @@ def test_web_capacity(sandbox: Sandbox) -> None:
 @needs_browser
 def test_web_many_projects(sandbox: Sandbox) -> None:
     from tests.qa.conftest import make_project
+    from bridge import sandbox as confinement
 
+    fallback = {"verify_sandbox": "none"} if not confinement.backend() else {}
+    if fallback:
+        sandbox.config(**fallback)  # disposable fixture only
     roots = [sandbox.root]
     for name in ("project-two", "project-three"):
         root = make_project(sandbox.base / name)
         assert sandbox.cli("init", cwd=root).code == 0
         from tests.conftest import write_runtime_settings
-        write_runtime_settings(root, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"))
+        write_runtime_settings(root, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"), **fallback)
         roots.append(root)
     paths = ["src/app.py", *[f"src/file{i}.py" for i in range(8)], ".cache/result.txt"]
     for root in roots:
@@ -454,3 +458,112 @@ def test_web_explicit_fresh_session(dashboard: Dashboard) -> None:
     assert call["argv"][:2] != ["exec", "resume"] and "Carry this rejection" in call["prompt"]
     held_after = box.ok("status", held)
     assert held_after["external_effect"]["status"] == "UNKNOWN" and held_after["attempts"] == held_state["attempts"]
+
+
+@needs_browser
+def test_web_mixed_triage(sandbox: Sandbox) -> None:
+    """A real disposable runner stops after the owner has review and blocked work."""
+    import threading
+    from bridge import sandbox as confinement
+
+    if not confinement.backend():
+        sandbox.config(verify_sandbox="none")  # disposable fixture only
+    review = sandbox.create("Review inventory acceptance")
+    out = sandbox.ok("execute", review, env={"FAKE_CODEX_WRITE": "src/app.py=x = 2\n"})
+    assert out["state"] == "REVIEW"
+    blocked = sandbox.create("Inspect blocked protected-path change")
+    out = sandbox.ok("execute", blocked, env={"FAKE_CODEX_WRITE": ".env=fixture-only"})
+    assert out["state"] == "BLOCKED", out
+    dead = sandbox.create("Investigate interrupted delivery runner")
+    runner = sandbox.spawn("execute", dead, env={"FAKE_CODEX_SCENARIO": "hang"})
+    try:
+        assert sandbox.wait_state(dead, {"RUNNING"})["state"] == "RUNNING"
+        fake_pid = Path(sandbox.env["FAKE_CODEX_DIR"]) / "self.pid"
+        deadline = time.monotonic() + 15
+        while not fake_pid.exists() and time.monotonic() < deadline:
+            time.sleep(.1)
+        assert fake_pid.exists()
+        proc, url = start_web(sandbox, read_only=True)
+        base, _, launch_code = url.partition("/?code=")
+        board = Dashboard(sandbox, proc, url, base, int(base.rsplit(":", 1)[1]), launch_code,
+                          project_id(str(sandbox.root)), {"review": review, "blocked": blocked, "dead": dead})
+        # Reap the owned process after the browser driver deliberately kills it;
+        # a zombie process still has a PID/start identity on Linux.
+        reaper = threading.Thread(target=runner.wait, daemon=True)
+        reaper.start()
+        result = board.browser("mixed_triage", runnerPid=runner.pid)
+        failed = [c for c in result["checks"] if not c["ok"]]
+        assert result["ok"] and not result.get("error"), json.dumps({"error": result.get("error"), "failed": failed})
+        assert sandbox.ok("status", dead)["state"] == "RUNNING"  # observer is read-only
+        assert sandbox.ok("status", review)["state"] == "REVIEW"
+    finally:
+        if runner.poll() is None:
+            runner.kill()
+        runner.wait(10)
+        # A real CLI recovery cleans the orphaned fake provider in the disposable fixture.
+        sandbox.create("Recovery cleanup")
+
+
+@needs_browser
+def test_web_inbox_workbench(sandbox: Sandbox) -> None:
+    """Actual CLI tasks, human review actions and mobile/desktop navigation."""
+    from bridge import sandbox as confinement
+
+    if not confinement.backend():
+        sandbox.config(verify_sandbox="none")
+    from tests.qa.conftest import git, make_project
+    from tests.conftest import write_runtime_settings
+
+    # Real product behavior and real independent acceptance commands, in disposable Git repos.
+    # The provider is scripted, not live inference. Its summary is not used as verification.
+    (sandbox.root / "src/app.py").write_text("def reserve(stock, qty):\n    return stock - qty\n")
+    git(sandbox.root, "add", "src/app.py")
+    git(sandbox.root, "commit", "-qm", "fixture: inventory baseline")
+    review = sandbox.create(
+        "Inventory · prevent over-reservation",
+        acceptance_criteria=["Valid reservation decrements stock", "Reject overdraw and zero quantity"],
+        verification_commands=[
+            'python3 -c "from src.app import reserve; assert reserve(8,3) == 5"',
+            'python3 -c "from src.app import reserve; assert reserve(1,2) is None and reserve(4,0) is None"',
+        ],
+    )
+    result = sandbox.ok("execute", review, env={
+        "FAKE_CODEX_WRITE": "src/app.py=def reserve(stock, qty):\n    if qty <= 0 or qty > stock:\n        return None\n    return stock - qty\n",
+        "FAKE_CODEX_SUMMARY": "Scripted fixture: reject overdraw and non-positive reservations.",
+    })
+    assert result["state"] == "REVIEW", result
+
+    second = make_project(sandbox.base / "delivery-service")
+    assert sandbox.cli("init", cwd=second).code == 0
+    write_runtime_settings(second, retry_backoff_s=0, lock_dir=str(sandbox.base / "locks"),
+                           **({"verify_sandbox": "none"} if not confinement.backend() else {}))
+    (second / "src/app.py").write_text("def cancellation_refund(status, amount):\n    return amount\n")
+    git(second, "add", "src/app.py")
+    git(second, "commit", "-qm", "fixture: delivery baseline")
+    review2 = sandbox.ok("create", str(sandbox.spec(
+        "Delivery · prevent duplicate refunds after repeated cancellation requests",
+        acceptance_criteria=["Pending delivery refunds original amount", "Cancelled delivery cannot refund twice"],
+        verification_commands=[
+            'python3 -c "from src.app import cancellation_refund; assert cancellation_refund(\'pending\',50) == 50"',
+            'python3 -c "from src.app import cancellation_refund; assert cancellation_refund(\'cancelled\',50) == 0"',
+        ],
+    )), cwd=second)["task_id"]
+    result = sandbox.ok("execute", review2, cwd=second, env={
+        "FAKE_CODEX_WRITE": "src/app.py=def cancellation_refund(status, amount):\n    return 0 if status == 'cancelled' else amount\n",
+        "FAKE_CODEX_SUMMARY": "Scripted fixture: already-cancelled deliveries cannot generate a second refund.",
+    })
+    assert result["state"] == "REVIEW", result
+    blocked = sandbox.create("Security · inspect protected configuration change",
+                             acceptance_criteria=["Protected configuration must not change"],
+                             verification_commands=['python3 -c "from src.app import reserve; assert reserve(8,3) == 5"'])
+    assert sandbox.ok("execute", blocked, env={"FAKE_CODEX_WRITE":".env=fixture-only"})["state"] == "BLOCKED"
+    sandbox.create("Queued implementation")
+    proc, url = start_web(sandbox)
+    base, _, launch_code = url.partition("/?code=")
+    board = Dashboard(sandbox, proc, url, base, int(base.rsplit(":",1)[1]), launch_code,
+                      project_id(str(sandbox.root)), {"review":review,"review2":review2,"blocked":blocked})
+    result = board.browser("inbox", secondPid=project_id(str(second)), secondRoot=str(second), axe=_axe_core())
+    assert result["ok"] and not result.get("error"), json.dumps(result)
+    assert sandbox.ok("status", review2, cwd=second)["state"] == "DONE"
+    assert sandbox.ok("status", review)["state"] == "REVIEW"
+    assert sandbox.ok("status", blocked)["state"] == "BLOCKED"

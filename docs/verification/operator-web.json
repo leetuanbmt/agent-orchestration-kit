@@ -16,6 +16,24 @@
   ],
   "cases": [
     {
+      "id": "product-review-inbox",
+      "kind": "normal",
+      "surface": "Web",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web",
+      "steps": [
+        "Open default Inbox, inspect duplicate task IDs across two real Git fixture projects, switch Evidence/Activity/Decision, filter and navigate, reject stale approval, resize to phone, approve clean review. Verify the existing project scope controls work in the unified desktop explorer and mobile navigation. Verify actual filled form targets, required notes, keyboard radio selection and exclusive per-task choice."
+      ],
+      "expected": "Correct checkout and actual business checks, isolated drafts, stale review refused, clean review removes exactly one item, evidence and decision remain separate; no false authority or horizontal overflow. Scope controls reparent only for visual layout and keep the same state effects. Accessible decision inputs have adequate touch targets and preserve native validation and dispatch; visual taste is not an automatic verdict.",
+      "evidence": [
+        "real browser assertions, actual code verification commands, light and dark runtime screenshots, authoritative CLI state"
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_inbox_workbench"
+    },
+    {
       "id": "shell",
       "kind": "normal",
       "surface": "Web",
@@ -122,6 +140,60 @@
       ],
       "driver": "tests/qa/test_e2e_web.py",
       "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_explicit_fresh_session"
+    },
+    {
+      "id": "visual-hierarchy",
+      "kind": "normal",
+      "surface": "Web / shared renderer",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web > Home",
+      "steps": [
+        "Inspect one project and three projects with nine review tasks at 1280/1440; verify compact order."
+      ],
+      "expected": "Ranked decisions remain primary; execution and account headings visible above the fold at wide width; compact order unchanged; no unscoped or high-risk action expansion.",
+      "evidence": [
+        "Real browser screenshot, user-journey assertions and manual visual review, not pixel PASS alone."
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_many_projects"
+    },
+    {
+      "id": "visual-snapshots",
+      "kind": "normal",
+      "surface": "Web / shared renderer",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web > populated and empty states",
+      "steps": [
+        "Render both color themes, task inspector and phone Home with pinned actual renderer."
+      ],
+      "expected": "Current approved visual baseline matches; empty workflow recovery command centered. Visual approval still requires manual review.",
+      "evidence": [
+        "Unmasked screenshots, exact candidate, 15 pixel regression checks and recorded design review."
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_visual"
+    },
+    {
+      "id": "mixed-triage",
+      "kind": "recovery",
+      "surface": "Web read-only dashboard",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok web --read-only",
+      "steps": [
+        "Run a disposable real scripted agent, with existing blocked and review tasks; stop the owned runner and refresh."
+      ],
+      "expected": "Blocked precedes review while running; stopped runner becomes next action and is not counted running; review status remains distinct from agent-reported completion; no task action controls in read-only.",
+      "evidence": [
+        "Actual AOK CLI task state, API-backed browser screenshots, exact rank and running count, independent operator state unchanged."
+      ],
+      "driver": "tests/qa/test_e2e_web.py",
+      "command": "python scripts/verify_project_checks.py tests/qa/test_e2e_web.py::test_web_mixed_triage"
     }
   ]
 }

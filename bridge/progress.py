@@ -176,7 +176,7 @@ def _latest_attempt(root, tid):
         db.close()
 
 
-def _rank(kind, reason=None):
+def attention_rank(kind, reason=None):
     return (_ORDER.index(kind) if kind in _ORDER else len(_ORDER),
             {"AUTH": 0, "QUOTA": 1}.get(reason, 2) if kind == "paused" else 0)
 
@@ -251,7 +251,7 @@ def _requests(data, tasks, pid):
                   {"BACKLOG", "READY", "RUNNING", "VERIFYING", "REVIEW", "APPROVED"}
                   and t["stage"] not in {None, "done"}]
         exceptions = sorted((t for t in members if t["exception"]),
-                            key=lambda t: _rank(t["exception"], pause_reason(t["failure"])))
+                            key=lambda t: attention_rank(t["exception"], pause_reason(t["failure"])))
         counts = _counts(members)
         result.append({"pid": pid, "id": rid, "name": name,
                        "stage": min(active, key=["queue", "build", "check", "review"].index)
@@ -472,7 +472,7 @@ def _switches(data, pid, now):
     return result
 
 
-def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
+def snapshot(roots: list[str] | None = None, now: float | None = None, *, include_accounts: bool = True) -> dict:
     now = time.time() if now is None else now
     result = {"generated_at": now, "projects": [], "attention": [], "running": [],
               "activity": {"done_24h": 0, "per_hour": [0] * 24, "latest": None}, "requests": [], "tasks": [],
@@ -500,8 +500,9 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
         tasks = _tasks(data)
         loaded = _config(root)
         project["fallback"] = _fallback(loaded[1])
-        _merge_accounts(merged_accounts, pid, data, tasks, loaded[1], now, path)
-        result["switches"].extend(_switches(data, pid, now))
+        if include_accounts:
+            _merge_accounts(merged_accounts, pid, data, tasks, loaded[1], now, path)
+            result["switches"].extend(_switches(data, pid, now))
         result["tasks"].extend({"pid": pid, "orphaned": project["root_missing"],
                                 "reason": pause_reason(t["failure"]) if t["state"] == "PAUSED" else None,
                                 **{k: t[k] for k in (
@@ -538,14 +539,14 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
             if project["root_missing"]:
                 continue
             rid = task["workflow_id"] or task["task_id"]
-            rank = _rank(task["exception"], pause_reason(task["failure"]))
+            rank = attention_rank(task["exception"], pause_reason(task["failure"]))
             request_ranks[pid, rid] = min(request_ranks.get((pid, rid), rank), rank)
             if task["exception"]:
                 attention.append({"pid": pid, "task_id": task["task_id"], "kind": task["exception"],
                                   "objective": task["objective"], "since": task["updated_at"],
                                   "reason": pause_reason(task["failure"]) if task["exception"] == "paused" else None,
                                   "command": task["command"]})
-            if task["state"] in {"RUNNING", "VERIFYING"}:
+            if task["state"] in {"RUNNING", "VERIFYING"} and task["exception"] != "runner_dead":
                 attempts = [a for a in data["attempts"] if a.get("task_id") == task["task_id"]]
                 latest = max(attempts, key=lambda a: a.get("n", 0), default={})
                 quotas = [q for q in data["account_quota"] if q.get("name") == task["account"]]
@@ -554,7 +555,7 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
                                           "agent": task["agent"], "started_at": latest.get("started_at"),
                                           "timeout_s": _timeout_in(loaded, task["agent"]),
                                           "quota_left": quota.remaining_pct(_json(q.get("rate_limits")), now)})
-        attention.sort(key=lambda a: (*_rank(a["kind"], a["reason"]), a["since"]))
+        attention.sort(key=lambda a: (*attention_rank(a["kind"], a["reason"]), a["since"]))
         result["attention"].extend(attention)
         if attention:
             first = attention[0]
@@ -579,8 +580,8 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
                                       stage_of(event.get("to_state"), event.get("from_state")),
                                       "ts": ts, "reason": pause_reason(task.get("failure"))
                                       if event.get("to_state") == "PAUSED" else None}
-    result["attention"].sort(key=lambda a: (*_rank(a["kind"], a["reason"]), a["since"]))
-    result["requests"].sort(key=lambda r: (*request_ranks.get((r["pid"], r["id"]), _rank(None)),
+    result["attention"].sort(key=lambda a: (*attention_rank(a["kind"], a["reason"]), a["since"]))
+    result["requests"].sort(key=lambda r: (*request_ranks.get((r["pid"], r["id"]), attention_rank(None)),
                                           -r["updated_at"]))
     result["requests"] = result["requests"][:50]
     result["tasks"].sort(key=lambda t: t["updated_at"], reverse=True)

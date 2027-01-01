@@ -62,6 +62,10 @@ def test_fresh_install(repo):
     assert server['env'] == {'BRIDGE_PROJECT_ROOT': '${CLAUDE_PROJECT_DIR:-.}'}
     settings = json.loads((repo / '.claude/settings.json').read_text())
     assert settings == json.loads((KIT / 'templates/claude-settings.json').read_text())
+    for rules in (settings['permissions']['deny'],
+                  json.loads((KIT / '.claude/settings.json').read_text())['permissions']['deny']):
+        assert {'Edit(/.aok/**)', 'Edit(/.ai/**)', 'Edit(~/.agent-bridge/**)'}.issubset(rules)
+        assert not any(rule.startswith('Write(') for rule in rules)
     for name in ['orchestration', 'delegation', 'security']:
         assert (repo / f'.claude/rules/{name}.md').read_bytes() == (KIT / f'.claude/rules/{name}.md').read_bytes()
     assert (repo / '.claude/skills/agent-orchestration/SKILL.md').read_bytes() == (KIT / '.claude/skills/agent-orchestration/SKILL.md').read_bytes()

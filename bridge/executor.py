@@ -136,8 +136,8 @@ _CLAUDE_SECRET_READS = [".aok/orchestrator.yaml", ".aok/accounts.yaml",
 # Probed on 2.1.322: ./ rules resolve against the Bash cwd, which a `cd` moves (the in-scope write
 # is refused, a same-named subtree under the new cwd becomes writable and ./ Read denies stop
 # matching); //<absolute root>/ rules match the same files before and after the cd. The Write tool
-# obeys only Edit(...) rules there, allow and deny alike; Write(...) rules are emitted but inert.
-_CLAUDE_WRITE_TOOLS = ("Edit", "Write")
+# obeys Edit(...) rules there, allow and deny alike. Path-scoped Write(...) rules are
+# inert and warn in current Claude Code; emit only the canonical Edit rules.
 
 
 @functools.cache
@@ -628,8 +628,8 @@ class ClaudeAdapter(Adapter):
         if req.sandbox == "workspace-write":
             if bad := rule_unsafe([*req.write_paths, *req.deny_paths]):
                 raise PathError(f"not expressible as Claude permission rules: {bad}")
-            tools += [f"{t}({root}/{p})" for p in req.write_paths for t in _CLAUDE_WRITE_TOOLS]
-            denied += [f"{t}({root}/{p})" for p in req.deny_paths for t in _CLAUDE_WRITE_TOOLS]
+            tools += [f"Edit({root}/{p})" for p in req.write_paths]
+            denied += [f"Edit({root}/{p})" for p in req.deny_paths]
         settings_path = req.hook_settings
         if req.allow_bash:
             from .review import verification_read_denies

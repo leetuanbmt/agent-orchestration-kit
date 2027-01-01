@@ -1,0 +1,1072 @@
+{
+  "mode": "real installed wheels, synthetic adapter, real loopback durable effect",
+  "offline": true,
+  "native_provider": "NOT_RUN",
+  "checks": {
+    "separate_exact_wheels": "PASS",
+    "old_done_review_hold_external_unknown": "PASS",
+    "coherent_pre_upgrade_backup": "PASS",
+    "new_reads_exact_old_history": "PASS",
+    "new_adds_one_event_without_history_loss": "PASS",
+    "isolated_fallback_clone_original_retained": "PASS",
+    "predecessor_fallback_preserves_history_and_rejects_replay_tamper": "PASS",
+    "forward_recovery_keeps_hold_and_original": "PASS"
+  },
+  "versions": {
+    "old": {
+      "version": "0.1.0",
+      "python": "3.12.16",
+      "commit": "abdf62ee9ae896428cd1335c4b23f1c15b6bc990",
+      "tree": "8ad9b4ba42785835eafe2b50aab6bf2ff3ed2a1e",
+      "wheel_sha256": "d0bacca0458addc2c58f974d7daca37fe7712942b2f6d5498265ec1702368606",
+      "distinct_environment": "old-venv"
+    },
+    "new": {
+      "version": "0.1.0",
+      "python": "3.12.16",
+      "commit": "5aec19c9164706a0a86db7f53465e19f896c6de0",
+      "tree": "2bd5ed5b4225293cae4bdaed75d8e4f778aa09eb",
+      "wheel_sha256": "3e3d0de5dc31d9230b78b278dc2c124a46dd1cf0e8df2e9b502c7b040dcc61f1",
+      "distinct_environment": "new-venv"
+    }
+  },
+  "commands": [
+    {
+      "wheel": "old",
+      "args": [
+        "init"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "fabeb70bda3d213f8a733b5e6856d237266ef70b19f4bc8a19dd8d2270e9b389"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "config-check"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "18960c48b1a384e37d1e07da3c34ec5183f8f437977c9a24203f756e4be120ff"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "create",
+        "$LAB/specs/done.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "ac2f3c810d3e88b8b6eaeb72282fdd5208786f9522c39c380c84d2ba3e3cb8fb",
+      "task_id": "T0001",
+      "state": "READY",
+      "duplicate": false
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "execute",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "7411edadf4591dabe4d41f906e73d325c0cd90b0fd9ca9c11265a654f3f2b4dd",
+      "task_id": "T0001",
+      "state": "REVIEW"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "review",
+        "T0001",
+        "--decision",
+        "approve",
+        "--notes",
+        "Independent fixture verification passed"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "90c2e816e91c3da011f18d420180ee87d4a24973ad12464d3f621f23cb5c44f6",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "create",
+        "$LAB/specs/hold.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "e6723983b2fc9f96324f0f0ae049eeef31d24e09fcab6595ed062befd84a7684",
+      "task_id": "T0002",
+      "state": "READY",
+      "duplicate": false
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "execute",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "8ffaf41c89ff5dc2f28090aeb02807da323aeda2469459114cdc727a376c2713",
+      "task_id": "T0002",
+      "state": "REVIEW"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "review",
+        "T0002",
+        "--decision",
+        "approve",
+        "--notes",
+        "Verified fixture; human decision held"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "fc37d5dec4e747b042d558c16f6e5b2f50bbba6fbd4282bbb19c2213f50adb4c",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "create",
+        "$LAB/specs/external-effect.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "79a70fa91a3a43230fc28e5a915509679eba23d0bcc52f25b7d67cf044aa0087",
+      "task_id": "T0003",
+      "state": "READY",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "NOT_STARTED"
+      },
+      "duplicate": false
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "execute",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "f51bc4f3b88b8816151570c0a10386515a91b4f2f3cd8cfaf8c99df4fac40e64",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "558c8f7ebb89ed062aa5713ed611890b4a3349fd27451588fda90476596a3f18",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a582774b9a58c8ec8a26ce10fc4447c2d73fadce11c58e2043b27f1c4ce1308f",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "89ce9febcb666e39de94297eb4be8944b59c1aa82542b5b67422756f20823cfb",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1233842756a2555ca21d83a06be1522af3b2d03fd8e487b962489922164501f",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "558c8f7ebb89ed062aa5713ed611890b4a3349fd27451588fda90476596a3f18",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a582774b9a58c8ec8a26ce10fc4447c2d73fadce11c58e2043b27f1c4ce1308f",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "89ce9febcb666e39de94297eb4be8944b59c1aa82542b5b67422756f20823cfb",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1233842756a2555ca21d83a06be1522af3b2d03fd8e487b962489922164501f",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "create",
+        "$LAB/specs/new-controlled-event.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1cf470b75e2d7af6cd742bc0325a8141c881697ffb75312a361237d82ce5946",
+      "task_id": "T0004",
+      "state": "READY",
+      "duplicate": false
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0004"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2d1e16241934e0bbcd14cce942b93516099f216984d55b761861d479176c1168",
+      "task_id": "T0004",
+      "state": "READY"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "558c8f7ebb89ed062aa5713ed611890b4a3349fd27451588fda90476596a3f18",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a582774b9a58c8ec8a26ce10fc4447c2d73fadce11c58e2043b27f1c4ce1308f",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "89ce9febcb666e39de94297eb4be8944b59c1aa82542b5b67422756f20823cfb",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1233842756a2555ca21d83a06be1522af3b2d03fd8e487b962489922164501f",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "558c8f7ebb89ed062aa5713ed611890b4a3349fd27451588fda90476596a3f18",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a582774b9a58c8ec8a26ce10fc4447c2d73fadce11c58e2043b27f1c4ce1308f",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "89ce9febcb666e39de94297eb4be8944b59c1aa82542b5b67422756f20823cfb",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1233842756a2555ca21d83a06be1522af3b2d03fd8e487b962489922164501f",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0004"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2d1e16241934e0bbcd14cce942b93516099f216984d55b761861d479176c1168",
+      "task_id": "T0004",
+      "state": "READY"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "resume",
+        "T0003"
+      ],
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "error: T0003: external effect UNKNOWN; human reconcile-effect must establish NOT_APPLIED before resume"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "resume",
+        "T0003",
+        "--fresh-session"
+      ],
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "error: T0003: external effect UNKNOWN; human reconcile-effect must establish NOT_APPLIED before resume"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "create",
+        "$LAB/specs/external-effect.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "7ee1ebffdab04f94f36f78c16c3fa10661c057246f7cd1c860108f0a511a6907",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      },
+      "duplicate": true
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "create",
+        "$LAB/specs/same-key-altered.json"
+      ],
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "error: external operation key already belongs to T0003; reconcile that task, do not create a replacement operation"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "approve",
+        "T0002"
+      ],
+      "exit_code": 2,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "refused: human action needs an interactive terminal (human approval only)"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "approve",
+        "T0002"
+      ],
+      "exit_code": 1,
+      "synthetic_pty": true,
+      "transcript_sha256": "6a30e9cbf50711bcb8dc694d89ef28fce1f4ab0de34d3e42841844a8ac27cf90",
+      "transcript_tail": "Type the task id to confirm T0002: T0002\r\nerror: T0002: worktree changed since verification: src/hold.py; restore the verified content, or cancel the task and create a new one\r\n"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "status",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "558c8f7ebb89ed062aa5713ed611890b4a3349fd27451588fda90476596a3f18",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a582774b9a58c8ec8a26ce10fc4447c2d73fadce11c58e2043b27f1c4ce1308f",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "89ce9febcb666e39de94297eb4be8944b59c1aa82542b5b67422756f20823cfb",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "old",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1233842756a2555ca21d83a06be1522af3b2d03fd8e487b962489922164501f",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "558c8f7ebb89ed062aa5713ed611890b4a3349fd27451588fda90476596a3f18",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a582774b9a58c8ec8a26ce10fc4447c2d73fadce11c58e2043b27f1c4ce1308f",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "89ce9febcb666e39de94297eb4be8944b59c1aa82542b5b67422756f20823cfb",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c1233842756a2555ca21d83a06be1522af3b2d03fd8e487b962489922164501f",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0004"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2d1e16241934e0bbcd14cce942b93516099f216984d55b761861d479176c1168",
+      "task_id": "T0004",
+      "state": "READY"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "resume",
+        "T0003"
+      ],
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "error: T0003: external effect UNKNOWN; human reconcile-effect must establish NOT_APPLIED before resume"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "reconcile-effect",
+        "T0003",
+        "--outcome",
+        "committed",
+        "--evidence",
+        "Authoritative local fixture GET: requests=1, applied=1"
+      ],
+      "exit_code": 0,
+      "synthetic_pty": true,
+      "transcript_sha256": "97af0e642b017f5eaa2f7e96a4034208e0920bad892cbc7947f37695f9030be5",
+      "transcript_tail": "Reconcile T0003: committed. This is a human evidence assertion, not task approval.\r\nType the task id to confirm T0003: T0003\r\n{\r\n  \"task_id\": \"T0003\",\r\n  \"agent\": \"default\",\r\n  \"account\": \"default\",\r\n  \"workflow_id\": null,\r\n  \"member\": null,\r\n  \"kind\": \"routine\",\r\n  \"state\": \"PAUSED\",\r\n  \"runner_alive\": null,\r\n  \"objective\": \"Synthetic local durable operation with lost response\",\r\n  \"attempts\": 1,\r\n  \"max_attempts\": 3,\r\n  \"session_id\": null,\r\n  \"failure\": \"EXTERNAL_EFFECT: outcome uncertain; human reconciliation required\",\r\n  \"needs_human_approval\": true,\r\n  \"review_pending\": false,\r\n  \"updated_at\": 1798808783.4962685,\r\n  \"external_effect\": {\r\n    \"operation_key\": \"wheel-upgrade-operation-1\",\r\n    \"status\": \"COMMITTED\"\r\n  }\r\n}\r\n"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "result",
+        "T0003"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a958a2821474eb493852e3f4620813e3a5f340af1ecbbf4ea96e9272dbdf18c9",
+      "task_id": "T0003",
+      "state": "PAUSED",
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "status": "COMMITTED"
+      }
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "resume",
+        "T0003"
+      ],
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "error: T0003: external effect COMMITTED; human reconcile-effect must establish NOT_APPLIED before resume"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0001"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "9066bc978c81f189997d9ede939cb4fbed5bfd927dafcf73e4800afd8fae6243",
+      "task_id": "T0001",
+      "state": "DONE"
+    },
+    {
+      "wheel": "new",
+      "args": [
+        "status",
+        "T0002"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6fac4d26b6c8e29e680b4285fa9391680c3e6eeea154f81070b058505ef92296",
+      "task_id": "T0002",
+      "state": "APPROVED"
+    }
+  ],
+  "specs": {
+    "done": {
+      "objective": "Set synthetic done.py to x = 2",
+      "allowed_paths": [
+        "src/done.py"
+      ],
+      "acceptance_criteria": [
+        "done.py contains x = 2"
+      ],
+      "verification_commands": [
+        "python3 -c \"from pathlib import Path;assert Path('src/done.py').read_text()=='x = 2\\n'\""
+      ],
+      "risk_level": "low",
+      "max_attempts": 1
+    },
+    "hold": {
+      "objective": "Set synthetic hold.py to x = 2",
+      "allowed_paths": [
+        "src/hold.py"
+      ],
+      "acceptance_criteria": [
+        "hold.py contains x = 2"
+      ],
+      "verification_commands": [
+        "python3 -c \"from pathlib import Path;assert Path('src/hold.py').read_text()=='x = 2\\n'\""
+      ],
+      "risk_level": "high",
+      "max_attempts": 1
+    },
+    "external-effect": {
+      "objective": "Synthetic local durable operation with lost response",
+      "allowed_paths": [
+        "src/effect.py"
+      ],
+      "acceptance_criteria": [
+        "Independent durable service receipt",
+        "No duplicate effect"
+      ],
+      "verification_commands": [
+        "python3 -c \"raise RuntimeError('must not dispatch under effect hold')\""
+      ],
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "description": "Synthetic idempotent operation"
+      },
+      "max_attempts": 3
+    },
+    "new-controlled-event": {
+      "objective": "Read synthetic future work item",
+      "allowed_paths": [
+        "src/later.py"
+      ],
+      "acceptance_criteria": [
+        "Future scope kept separate"
+      ],
+      "verification_commands": [],
+      "max_attempts": 1
+    },
+    "same-key-altered": {
+      "objective": "Changed request for same synthetic operation key",
+      "allowed_paths": [
+        "src/effect.py"
+      ],
+      "acceptance_criteria": [
+        "Independent durable service receipt",
+        "No duplicate effect"
+      ],
+      "verification_commands": [
+        "python3 -c \"raise RuntimeError('must not dispatch under effect hold')\""
+      ],
+      "external_effect": {
+        "operation_key": "wheel-upgrade-operation-1",
+        "description": "Synthetic idempotent operation"
+      },
+      "max_attempts": 3
+    }
+  },
+  "fixture_only_verification_policy": "verify_sandbox=none; trusted disposable deterministic checks; not production",
+  "seed": {
+    "states": {
+      "T0001": "DONE",
+      "T0002": "APPROVED",
+      "T0003": "PAUSED"
+    },
+    "effect": {
+      "requests": 1,
+      "applied": 1
+    },
+    "result_evidence_sha256": "c3f3fb832aa17e48cfa30524813f9fab9dbc0a4800b192d77f1339b41a122779"
+  },
+  "pre_upgrade_backup": {
+    "fingerprint": {
+      "databases": {
+        "accounts.db": {
+          "schema_sha256": "4a6d0b2b2b7df8d5d42b6d5daa9914bc574cb61ef146fb4440f2288cd43e28b5",
+          "tables": {
+            "account_quota": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "account_usage": {
+              "count": 3,
+              "sha256": "5ead2fc9ce6956cb946e0028e05426c61849ab28193e3c4973898826e1d5d1a9"
+            },
+            "accounts": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "sqlite_sequence": {
+              "count": 1,
+              "sha256": "b69a0728c94210db772cc2a099c3a82f1a8c90f1f1cc1e8b50e17aa50d6e0145"
+            }
+          },
+          "logical_sha256": "2dba8c391db7119a454f820813a71abb7380e04948dce05cadf21de7fd909022"
+        },
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/bridge.db": {
+          "schema_sha256": "f6531a3da6a4ee56c991c508ece095709ea2ba82972f5c15b4541fbb7a984b92",
+          "tables": {
+            "account_quota": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "accounts": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "attempts": {
+              "count": 3,
+              "sha256": "3124beb71610d192afba497280990d51ee0293e5bb02ba78bdbe11735bc85a92"
+            },
+            "events": {
+              "count": 26,
+              "sha256": "20e22f57ee38dee38ef92b00155f0bee66236883cefa9e43f1a995eac7fe9184"
+            },
+            "sqlite_sequence": {
+              "count": 1,
+              "sha256": "83ef9bb478074549230ae58a742875a59ad83a123a3665f372584211a0cb0981"
+            },
+            "tasks": {
+              "count": 3,
+              "sha256": "4e3adcaf0e7921010ac7dc4825185fa01b78c7b1787bb4e7f8e459b7e5c2b144"
+            },
+            "workflows": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          },
+          "logical_sha256": "d1cc279f39aa33254ecd63df5b4bc621b0906ef00152a2df6416e62a6f6a5293"
+        }
+      },
+      "evidence_files": {
+        "locks/agent-bridge-acct-37a8eec1ce19687d.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "projects/fixture-8699811b5ab8/project.json": "2b9acaa73c74708082d17e7aa1107e2b80a531e37a9bd55abf02b21f6e010926",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/03/b04d41954c11198533a194130ae037e8f71180": "b042b02dfb763f24900a7911ff62633349c81500d91fb6b96b36640367dcd8e7",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/40/7de3068e7b5950585d5abed9776d104235a85d": "a7f93e24dd3aea9124f6164942a099de9e13a266f86b093d2917179f5a6b3ede",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/48/f4a129496f17344769435895b6ff657d05898f": "5b5c8f378946660884293341608de9157842844bfb0c5d8c7f98a0d4a4ac178e",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/4b/adf06e5e4794bce7d529f8521ee4f74ac7ae70": "cd69bd5d71a1f1303c2b8944045a9458e90c2739bf005fa4e5244f122da6e97f",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/e4/ae532e6a82f6e0ce6a9d4ed8ed649c0f48b8cf": "986340ca4963f4d92efb3bca733ff9c6246a196f77e2f81b93f774fb8a200180",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/e9/82ddea6a7eb8bed654fd94fd3ca6308bc2c7b5": "41cf3352ec051597327fd8cee3408840d2fdd3c7611e5bd07cb0dbfb923574dc",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/logs/T0001-1.jsonl": "89ed912f4ef9b01e8d5ae9f720cd8718c18bdc18de74dce4baca1777db15310c",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/logs/T0002-1.jsonl": "53fb7a1f2e5b7ae058676ee54f1058e1274669c8295fa90e5d2a65b6588693be",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/logs/T0003-1.jsonl": "b3efb584495f47883db308b2e29b7d8bccc2900b696a7533cd405d42b3f3eb56",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/worktree.json": "4c0509047437ccb1cf7b5d81855057a65e9ba9db8eb892a2b012e66ae2ab12da",
+        "projects.json": "6ba5e20c30f7af8684051400e0d4fc85ca7118eee37e8bb17d6ac3e4c57d1792",
+        "projects.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "database_sha256": {
+      "accounts.db": "6374cb01705075768d002c0a9d1312f23eb65e2661a3406bc54f06bcdea62748",
+      "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/bridge.db": "5bb29e9809297504ebba227683871a50dc36a554e1642d5cced5ef283b493e91"
+    }
+  },
+  "pre_upgrade_settings_sha256": "80a50542db5e67faf4d29b1c82010f0a716c134a90b767951a3761306b89e6f4",
+  "controlled_upgrade_event": {
+    "task_id": "T0004",
+    "events_before": 26,
+    "events_after": 27
+  },
+  "post_upgrade_backup": {
+    "fingerprint": {
+      "databases": {
+        "accounts.db": {
+          "schema_sha256": "4a6d0b2b2b7df8d5d42b6d5daa9914bc574cb61ef146fb4440f2288cd43e28b5",
+          "tables": {
+            "account_quota": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "account_usage": {
+              "count": 3,
+              "sha256": "5ead2fc9ce6956cb946e0028e05426c61849ab28193e3c4973898826e1d5d1a9"
+            },
+            "accounts": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "sqlite_sequence": {
+              "count": 1,
+              "sha256": "b69a0728c94210db772cc2a099c3a82f1a8c90f1f1cc1e8b50e17aa50d6e0145"
+            }
+          },
+          "logical_sha256": "2dba8c391db7119a454f820813a71abb7380e04948dce05cadf21de7fd909022"
+        },
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/bridge.db": {
+          "schema_sha256": "f6531a3da6a4ee56c991c508ece095709ea2ba82972f5c15b4541fbb7a984b92",
+          "tables": {
+            "account_quota": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "accounts": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            },
+            "attempts": {
+              "count": 3,
+              "sha256": "3124beb71610d192afba497280990d51ee0293e5bb02ba78bdbe11735bc85a92"
+            },
+            "events": {
+              "count": 27,
+              "sha256": "ca4937c6ca46fad3380e24c9ad3803a4ab53ac0e95ee13919e7d5c418e2cd92f"
+            },
+            "sqlite_sequence": {
+              "count": 1,
+              "sha256": "f401c2c7fcf419fa3752a9a278d596366d22572239270d9f5119e86b6fc61ab1"
+            },
+            "tasks": {
+              "count": 4,
+              "sha256": "abb296604be6bfb9db6004991fa1cdfd6e1f1f9d9e1073867421d027979be2fc"
+            },
+            "workflows": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          },
+          "logical_sha256": "377792f9b28693dcb777262fdc02d33edf30e6d162fad49831ff11abb5b5c735"
+        }
+      },
+      "evidence_files": {
+        "locks/agent-bridge-acct-37a8eec1ce19687d.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "projects/fixture-8699811b5ab8/project.json": "2b9acaa73c74708082d17e7aa1107e2b80a531e37a9bd55abf02b21f6e010926",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/03/b04d41954c11198533a194130ae037e8f71180": "b042b02dfb763f24900a7911ff62633349c81500d91fb6b96b36640367dcd8e7",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/40/7de3068e7b5950585d5abed9776d104235a85d": "a7f93e24dd3aea9124f6164942a099de9e13a266f86b093d2917179f5a6b3ede",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/48/f4a129496f17344769435895b6ff657d05898f": "5b5c8f378946660884293341608de9157842844bfb0c5d8c7f98a0d4a4ac178e",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/4b/adf06e5e4794bce7d529f8521ee4f74ac7ae70": "cd69bd5d71a1f1303c2b8944045a9458e90c2739bf005fa4e5244f122da6e97f",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/e4/ae532e6a82f6e0ce6a9d4ed8ed649c0f48b8cf": "986340ca4963f4d92efb3bca733ff9c6246a196f77e2f81b93f774fb8a200180",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/evidence-objects/e9/82ddea6a7eb8bed654fd94fd3ca6308bc2c7b5": "41cf3352ec051597327fd8cee3408840d2fdd3c7611e5bd07cb0dbfb923574dc",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/logs/T0001-1.jsonl": "89ed912f4ef9b01e8d5ae9f720cd8718c18bdc18de74dce4baca1777db15310c",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/logs/T0002-1.jsonl": "53fb7a1f2e5b7ae058676ee54f1058e1274669c8295fa90e5d2a65b6588693be",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/logs/T0003-1.jsonl": "b3efb584495f47883db308b2e29b7d8bccc2900b696a7533cd405d42b3f3eb56",
+        "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/worktree.json": "4c0509047437ccb1cf7b5d81855057a65e9ba9db8eb892a2b012e66ae2ab12da",
+        "projects.json": "6ba5e20c30f7af8684051400e0d4fc85ca7118eee37e8bb17d6ac3e4c57d1792",
+        "projects.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "database_sha256": {
+      "accounts.db": "6374cb01705075768d002c0a9d1312f23eb65e2661a3406bc54f06bcdea62748",
+      "projects/fixture-8699811b5ab8/worktrees/fixture-dc52720c/bridge.db": "b61f4546e58ab52f75d28532af3862e871836a0d2950ec0ff96446c00d5b2f84"
+    }
+  },
+  "forward_recovery": {
+    "effect": {
+      "operation_key": "wheel-upgrade-operation-1",
+      "status": "COMMITTED"
+    },
+    "ledger": {
+      "requests": 1,
+      "applied": 1
+    },
+    "original_state_fingerprint_unchanged": true,
+    "project_settings_sha256": "80a50542db5e67faf4d29b1c82010f0a716c134a90b767951a3761306b89e6f4"
+  },
+  "status": "PASS",
+  "final_effect_status": {
+    "effects": [
+      [
+        "wheel-upgrade-operation-1"
+      ]
+    ],
+    "requests": [
+      [
+        "wheel-upgrade-operation-1"
+      ]
+    ]
+  }
+}

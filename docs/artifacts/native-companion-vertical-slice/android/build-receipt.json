@@ -1,0 +1,35 @@
+{
+  "result": "VERIFIED_BUILD",
+  "kotlin": "2.2.21",
+  "jdk": "Temurin 21.0.13.1+2",
+  "min_sdk": 26,
+  "target_sdk": 36,
+  "build_tools": "36.0.0",
+  "package": "dev.aok.companion",
+  "debug_apksigner_v2_v3": "PASS",
+  "both_zipaligned": "PASS",
+  "release_unsigned": true,
+  "release_no_debuggable": true,
+  "release_cleartext": false,
+  "release_trust_anchors": "system only",
+  "test_ca_release_refused": true,
+  "compiled_descriptors": [
+    "MainActivity",
+    "CompanionClient",
+    "WorkflowDetail"
+  ],
+  "webview_descriptors_present": false,
+  "source_hash_before_after_equal": true,
+  "artifacts": {
+    "aok-companion-debug.apk": {
+      "bytes": 692779,
+      "sha256": "edc3c086c9b48a723c028cf2f7f773717d9005cc5ae0e03586a94134858382ee"
+    },
+    "aok-companion-release-unsigned.apk": {
+      "bytes": 685725,
+      "sha256": "1dd3ea59f8d238573c05fb762ac5d587a0a33c4fe40ae448fbad5981200bcb39"
+    }
+  },
+  "emulator_install_e2e": "BLOCKED_NOT_RUN",
+  "reason": "No /dev/kvm on attached cloud Linux host"
+}

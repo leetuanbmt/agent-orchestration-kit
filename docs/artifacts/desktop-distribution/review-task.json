@@ -1,0 +1,19 @@
+{
+  "kind": "review",
+  "objective": "Review the actual AOK native desktop distribution change against the committed develop baseline. Read only: assess relocation, installer and renderer authority, package lifecycle, provider authentication preservation and evidence gaps. Never claim semantic approval or launch live provider work without configured authorization.",
+  "context": "Base 1266b04baa8f6d52b3142095af15c89ec634eecb; reviewed head f0953550667cea536f0bb50816c9b1569874a6c1. Compare real source plus independently executed package test. Prior read-only execution correctly refused a concurrently written report inside dist; all subsequent command output goes outside repository. No agent may be inferred as authenticated.",
+  "scope": "distribution files and dedicated Desktop QC workflow. No code edits, no network writes, no credentials, no release.",
+  "allowed_paths": [
+    "distribution/**",
+    ".github/workflows/desktop-distribution.yml"
+  ],
+  "acceptance_criteria": [
+    "Check the launcher uses a normal bundled interpreter after relocation and preserves subprocess semantics.",
+    "Classify clean installation, uninstall, native GUI, provider and signing evidence separately; report unverified gates without PASS.",
+    "Identify authority or lifecycle defects with file references; do not modify worktree."
+  ],
+  "verification_commands": [],
+  "sandbox": "read-only",
+  "risk_level": "high",
+  "max_attempts": 1
+}

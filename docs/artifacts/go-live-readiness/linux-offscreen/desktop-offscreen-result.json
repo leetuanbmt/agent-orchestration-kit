@@ -1,0 +1,40 @@
+{
+  "mode": "real QtWebEngine offscreen renderer; graphical display not verified",
+  "port": 34971,
+  "native_class": "BrowserView",
+  "renderer": "qtwebengine",
+  "overview": {
+    "title": "Home \u00b7 Agent Orchestration Kit",
+    "page": "Home",
+    "status": "Live \u00b7 every 3 s",
+    "footer": "View only",
+    "url": "/"
+  },
+  "api": {
+    "status": 200,
+    "actions": false,
+    "taskCount": 1,
+    "project": "project",
+    "approvalStatus": 405
+  },
+  "screenshots": {
+    "overview": {
+      "saved": true,
+      "width": 1280,
+      "height": 820
+    },
+    "task-detail": {
+      "saved": true,
+      "width": 1280,
+      "height": 820
+    }
+  },
+  "task_detail": {
+    "visible": true,
+    "fixture_objective_present": true
+  },
+  "status": "PASS",
+  "gui_loop_returned": true,
+  "listener_closed": true,
+  "port_reusable": true
+}

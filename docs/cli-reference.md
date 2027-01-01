@@ -84,6 +84,7 @@ exposes these tools.
 |---|---|
 | *(none)* / `tui` | Interactive dashboard for the current project; needs a terminal (prints help otherwise) |
 | `web [--port N] [--open] [--read-only]` | Localhost dashboard; observer hosts and explicit read-only mode prohibit actions. For for every known project and worktree, on `127.0.0.1` (default port 8765; `0` picks a free port) |
+| `companion --project PATH --host HOST --cert PEM --key PEM [--bind IPv4] [--port N]` | Private-network, read-only HTTPS dashboard for a paired browser/mobile viewer. Explicit worktree required (repeatable); bind defaults to `127.0.0.1`, port 8766 (`0` picks a free port). Certificate must match `HOST`; one-time pairing; no execution or approval. [Setup and trust boundary](platforms.md#private-https-companion-web-and-native-mobile-client) |
 | `health [--json]` | OK / NOT OK, adapters, quota, task counts and what to fix; exits 1 when not OK |
 | `agents [--json]` | Roles mapped to agents, then agents with capabilities and availability |
 | `usage [account] [--json]` | Per-account limits: used, threshold, remaining, reset time, source (`actual` / `estimated` / `unavailable`) and status; accounts without limits show today's spend. See [Per-account limits](configuration.md#per-account-limits-opt-in) |

@@ -48,6 +48,19 @@ def feature(repo):
     return directory, data
 
 
+def test_repository_feature_map_resolves_current_sources_and_drivers():
+    # Every published project-local feature must read the current tracked
+    # sources and actual driver paths, even after a platform/source migration.
+    # Planning is deliberately read-only; no driver is executed or marked PASS.
+    listed = list_features(KIT)
+    assert listed["status"] == "INDEX_ONLY"
+    for feature in listed["features"]:
+        plan = plan_feature(KIT, feature["id"])
+        assert plan["status"] == "PLAN_ONLY"
+        assert plan["cases"] and plan["source_sha256"]
+        assert all(case["status"] in {"NOT_RUN", "BLOCKED"} for case in plan["cases"])
+
+
 def test_scoped_index_and_actual_cli_mcp_sdk_are_read_only(repo, feature):
     before = snapshot(repo)
     listed = list_features(repo)

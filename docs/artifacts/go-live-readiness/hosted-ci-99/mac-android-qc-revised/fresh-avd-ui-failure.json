@@ -1,0 +1,106 @@
+{
+  "selector": "AOK Companion",
+  "polls": 13,
+  "last_hierarchy_error": "dump: TimeoutExpired",
+  "visible_nodes": [
+    {
+      "package": "android",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "",
+      "bounds": "[28,975][1052,1489]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "",
+      "bounds": "[70,1017][1010,1447]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "android:id/content",
+      "bounds": "[70,1017][1010,1447]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "android:id/parentPanel",
+      "bounds": "[70,1017][1010,1447]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "android:id/topPanel",
+      "bounds": "[70,1017][1010,1135]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "android:id/title_template",
+      "bounds": "[70,1017][1010,1135]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.TextView",
+      "resource-id": "android:id/alertTitle",
+      "bounds": "[133,1064][947,1135]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "android:id/customPanel",
+      "bounds": "[70,1135][1010,1447]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.FrameLayout",
+      "resource-id": "android:id/custom",
+      "bounds": "[70,1135][1010,1447]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.LinearLayout",
+      "resource-id": "",
+      "bounds": "[70,1135][1010,1447]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.Button",
+      "resource-id": "android:id/aerr_close",
+      "bounds": "[70,1174][1010,1300]",
+      "enabled": "true",
+      "password": "false"
+    },
+    {
+      "package": "android",
+      "class": "android.widget.Button",
+      "resource-id": "android:id/aerr_wait",
+      "bounds": "[70,1300][1010,1426]",
+      "enabled": "true",
+      "password": "false"
+    }
+  ],
+  "resumed_activity": [
+    "dev.aok.companion/.MainActivity"
+  ]
+}

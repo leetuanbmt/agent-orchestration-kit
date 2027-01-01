@@ -1,5 +1,7 @@
 # E2E test cases
 
+> **Historical snapshot only (2026-11-05).** Do not use these counts or verdicts as current release evidence. See [current release QC and scenario traceability](current-release-qc.md) and the [verification feature map](../verification/README.md).
+
 Generated from the `@pt.*` metadata in `tests/qa/` and the JUnit results of the
 final run on 2026-11-05 (`scripts/check.sh --e2e`, after the fixes). The first QA run, before the
 fixes, had six known failures (QA-BUG-001..006); see [the QA report](e2e-qa-report.md).

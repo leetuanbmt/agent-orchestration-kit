@@ -7,7 +7,7 @@ the dashboard against this page, and change this page when a rule changes.
 
 ## Operator workspace update
 
-The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical.
+The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical. See the [Senior design review](../artifacts/senior-design-review/README.md) for the earlier rejected proposal. The current implementation and actual fresh screenshots are indexed by [documentation backfill](../artifacts/documentation-backfill/README.md); [go-live QC](../artifacts/go-live-readiness/README.md) records scope and current status.
 
 ## Dashboard access
 
@@ -35,6 +35,32 @@ Routine decisions happen on the page: review, run, resume and cancel (see Task a
 approval of high-risk tasks, reassignment, logins and account changes stay commands to copy into a
 terminal, because they are human-only by design.
 
+## Product review workbench
+
+The default route is Inbox, not a metric dashboard. The operator's first job is to distinguish
+intervention from review, identify the actual project and checkout (task IDs are not globally
+unique), inspect checks and scope, and make an authorized decision. The queue preserves the
+server's priority order and offers All / Intervention / Review filters. At 1200 px and above,
+the inspector is a nonmodal region: select another row or use [ / ] without closing it.
+On smaller screens the same task detail is a modal with focus containment and back/close.
+Evidence, Activity and Decision are separate work areas of the same task inspector.
+The Decision view presents the recorded check count and scope before the actual form;
+switching tabs never submits or bypasses checks. A wide first launch selects the highest
+priority waiting task once, without mutation or subsequent automatic switching.
+A selected task that leaves the queue remains visible until explicitly closed or replaced,
+so the author can read the recorded outcome. A workspace switch clears the selection.
+Read-only/observer/offline rules are unchanged. Home remains available for active work,
+capacity and overview; Tasks and Board remain available for broader navigation.
+See [product design and local evidence](../artifacts/product-review-workbench/README.md) and the
+[engineering-first visual candidate](../artifacts/engineering-workbench-visual/README.md).
+The owner selected a combination of Zed/Orca workbench structure and Linear triage, prioritizing
+the engineering workflow. After direct Orca renderer research, the owner required design thinking only, preserving AOK
+functionality and workflows. The neutral graphite/light palette is consistent across views.
+Wide Inbox uses a 54 px icon rail, a single task/project explorer, 48 px toolbar,
+existing scope controls, and an unframed detail surface. Scope controls return to their
+mobile sidebar locations when resizing. See [Orca-informed flat UI](../artifacts/orca-informed-flat-ui/README.md).
+Visual approval remains pending. All 15 Linux baseline comparisons were verified on the reviewed UI candidate. The task drawer labels agent reports explicitly and shares the flat command component; overlay masks are scoped so verification evidence remains visible. macOS baselines are historical and not refreshed from Linux. The [Sonora-informed form components](../artifacts/sonora-informed-form-components/README.md) retain native radio semantics, required labels and actual AOK actions while replacing default widget styling with filled segmented controls, bounded input fields and a single clear primary CTA.
+
 ## Command center refresh
 
 The desktop overview now puts the ranked attention queue beside active work at 1200 px and
@@ -56,7 +82,11 @@ captured from the running dashboard rather than rendered mockups.
 
 **Before:** ![Before command-center refresh](../images/web-command-center-before.png)
 
-**Current flat workbench (later refinement):** ![Current overview](../images/web-overview-light.png)
+**Current default Inbox:** ![Current Inbox](../artifacts/documentation-backfill/screens/web-inbox-review.png)
+
+**Current Home:** ![Current overview](../artifacts/documentation-backfill/screens/web-overview-light.png)
+
+**Current populated workflow:** ![Current workflow](../artifacts/documentation-backfill/screens/web-workflows-light.png)
 
 ## Historical audit (before the previous redesign)
 
@@ -100,7 +130,8 @@ added later, after the threat model below.
 
 | View | Answers | Contents |
 |---|---|---|
-| Home (default) | Questions 1 to 3 | Single metric strip, "Waiting on you" queue with copyable commands (first six, then a toggle), In-progress rows with time used, account summary with the quota-fallback line, projects (first eight, then a toggle) |
+| Inbox (default) | Question 1 | Ranked intervention/review queue, scoped list, persistent evidence inspector on wide screens; compact modal on phone |
+| Home | Questions 1 to 3 | Single metric strip, "Waiting on you" queue with copyable commands (first six, then a toggle), In-progress rows with time used, account summary with the quota-fallback line, projects (first eight, then a toggle) |
 | Tasks | Question 4 | Search, status tabs, the task table (phone: compact rows) |
 | Board | Question 4 by stage | Lanes: Needs action, In review, Running, Queued, plus Finished |
 | Accounts | Question 3 in detail | Fallback policy per project, one row per account (state, quota windows, slots, agents), recent automatic switches |
@@ -108,7 +139,7 @@ added later, after the threat model below.
 
 The sidebar holds the product name, these views and the project list: All projects, then each
 project with the number of tasks that need a person, a filter box once there are more than eight,
-and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 210 px wide. Below 1024 px the sidebar
+and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 224 px wide. At 1200 px and above, the ranked review queue is the principal region; active work and account health share the adjacent rail, so a long queue does not hide either. Compact screens preserve the order summary, attention, active work, accounts and projects. Below 1024 px the sidebar
 is off-canvas, opened from the menu button.
 
 The task drawer opens from every view (`t=` in the URL) and holds status, the next step, the
@@ -129,29 +160,29 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #F5F5F5 | #171717 | rail and quiet surfaces |
-| `--surface` | #FFFFFF | #1F1F1F | continuous work area, header, drawer |
-| `--surface-2` | #EFEFF0 | #292929 | quiet controls and code |
-| `--surface-3` | #E3E4E6 | #353535 | hover |
-| `--border` | #DADCE0 | #383838 | structural separators |
-| `--border-strong` | #7D8491 | #6B7280 | inputs, pressed controls (3:1) |
-| `--text` | #16181D | #E8EAEE | content |
-| `--text-muted` | #596170 | #A0A7B4 | metadata, labels |
-| `--accent` | #2454B7 | #7AA2FF | focus, selection, progress |
-| `--accent-soft` | #E7EEFD | #202D49 | selected navigation surface |
+| `--bg` | #F5F5F5 | #202020 | rail and quiet surfaces |
+| `--surface` | #FFFFFF | #191919 | continuous work area, header, drawer |
+| `--surface-2` | #F8F8F8 | #242424 | quiet controls and code |
+| `--surface-3` | #E9E9EA | #303030 | hover |
+| `--border` | #E2E3E5 | #353535 | structural separators |
+| `--border-strong` | #777B82 | #83858A | inputs, pressed controls (3:1) |
+| `--text` | #1C1D20 | #F1F1F2 | content |
+| `--text-muted` | #5E626A | #A9A9AD | metadata, labels |
+| `--accent` | #3C56A7 | #B5C2FF | focus, selection, progress |
+| `--accent-soft` | #EDEDF2 | #303033 | selected navigation surface |
 | `--st-needs` | #C2410C | #FB923C | needs action |
-| `--st-review` | #9A5B00 | #FBBF24 | awaiting review, quota above 80 % |
-| `--st-running` | #2454D0 | #7AA2FF | running |
-| `--st-done` | #157A3B | #4ADE80 | done, account available |
+| `--st-review` | #935700 | #F0BD70 | awaiting review, quota above 80 % |
+| `--st-running` | #2359A0 | #90B7F8 | running |
+| `--st-done` | #116C44 | #83DFAB | done, account available |
 | `--st-blocked` | #B91C1C | #F87171 | blocked, failed, login needed, quota at 100 % |
 | `--st-paused`, `--st-queue` | #596170 | #A0A7B4 | paused, queued, cancelled |
 
 Every text color reaches 4.5:1 on `--bg`, `--surface` and `--surface-2` of its theme; the browser
 audit measures it again on the rendered page.
 
-Type: system UI font; 12 / 13 / 14 (body) / 15 (section titles) / 19 (page title) / 22 px (stat values); weight 500
-for controls, 650 for headings and selected items; tabular figures for counts and times. Spacing:
-4, 8, 12, 16, 24, 32 px. Radius: 3 px for controls, square panels and rows. Shadows only on the
+Type: system UI font; 12 / 13 / 14 (body) / 17 (section titles) / 24 (page title) / 26 px (stat values); weight 500
+for controls, 650–700 for headings and selected items; tabular figures for counts and times. Spacing:
+4, 8, 12, 16, 24, 32 px. Radius: restrained controls (5 px compact workspace chrome, 9–11 px filled form components); square panels and rows. No decorative form border; focus and state cues remain visible. Shadows only on the
 drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
 `prefers-reduced-motion`.
 

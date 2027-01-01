@@ -15,11 +15,20 @@ Both references are static source comparison, not upstream runtime benchmarking.
 
 | Surface | Design choice |
 |---|---|
-| Navigation and scope | 210px neutral rail, compact rows and slim active indicator; 56px top bar, narrow scope/filter row; mobile retains one-row header and accessible menu. |
-| Home | Real next action in a small row, single KPI strip, queue/active work as rows, contiguous capacity/project sections and consistently aligned worktree columns. |
+| Navigation and scope | 224px neutral rail with graphite and light-neutral themes; compact 48px Inbox toolbar, 72px elsewhere on wide screens; 56px compact header elsewhere, explicit scope toolbar, accessible menu and touch targets. |
+| Home | One next-action strip with clear primary control; summary strip; ranked queue on the left and active work/provider health on the right at ≥1200px; stack on smaller screens. Worktree table below. |
 | Tasks and Board | Quiet table, restrained row hover, compact columns, board lanes separated structurally rather than decorative card panels. |
 | Accounts | Provider handoffs remain actual copied commands. Rows group identity/status/error, usage and runtime capacity without changing account/permission data. |
 | Workflows and Settings | Real workflow steps in flat rows; settings sections with command handoffs, no ornamental panels. |
-| Task inspector | Evidence before action; compact checkout/state, line-separated verification, changed files, review form; no browser permission expansion. |
+| Task inspector | Evidence before action; clear task title and checkout/state, neutral read-only notice, flat command surface, attributed agent report and distinct native review controls. No permission expansion; overlay regression masks must not obscure verification. |
 
 No endpoint, dependency, action authority, security check, or provider lifecycle was changed. Existing EN/VI and permission/recovery behavior retained. The detailed before/after evidence lives in `docs/artifacts/flat-ui/web`.
+
+The earlier rejected [senior design review](../../artifacts/senior-design-review/README.md) and
+[engineering workbench proposal](../../artifacts/engineering-workbench-visual/README.md) remain historical.
+Current actual captures are in [documentation backfill](../../artifacts/documentation-backfill/README.md);
+15/15 Linux comparisons passed on the reviewed UI candidate. The owner visual gate remains open.
+
+The [Orca-informed flat candidate](../../artifacts/orca-informed-flat-ui/README.md) is presentation-only and keeps AOK workflows. On wide Inbox only, the existing 224px navigation rail becomes a 54px icon rail, with the project list integrated into the task explorer.
+
+Form controls use the [Sonora-informed component contract](../../artifacts/sonora-informed-form-components/README.md): filled, rounded input and selection surfaces, visible accessible focus/validation, native semantics, and a primary CTA. No copied business workflow.

@@ -1,0 +1,41 @@
+{
+  "observations": [
+    {
+      "stage": "system-before-app",
+      "packages": [
+        "com.google.android.apps.nexuslauncher"
+      ],
+      "system_error_dialog": false,
+      "required_native_id": null
+    },
+    {
+      "stage": "system-before-app",
+      "packages": [
+        "com.google.android.apps.nexuslauncher"
+      ],
+      "system_error_dialog": false,
+      "required_native_id": null
+    },
+    {
+      "stage": "native-launch",
+      "packages": [
+        "dev.aok.companion"
+      ],
+      "system_error_dialog": false,
+      "required_native_id": true
+    },
+    {
+      "stage": "native-launch",
+      "packages": [
+        "dev.aok.companion"
+      ],
+      "system_error_dialog": false,
+      "required_native_id": true
+    }
+  ],
+  "anr_processes": [
+    "com.google.android.apps.messaging",
+    "com.google.android.as",
+    "com.google.android.inputmethod.latin"
+  ]
+}

@@ -1,0 +1,66 @@
+name: Desktop QC distribution
+# One path-filtered PR gate, or explicit manual rebuild. No release or publish.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'distribution/**'
+      - '.github/workflows/desktop-distribution.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: macos-arm64
+          - runner: macos-15-intel
+            target: macos-x64
+          - runner: windows-latest
+            target: windows-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.15"
+          enable-cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify strict package receipt negative controls
+        run: python -m unittest discover -s distribution -p 'test_*.py'
+      - if: runner.os == 'Windows'
+        name: Install NSIS on build host
+        run: choco install nsis --version=3.11.0 --allow-downgrade --yes --no-progress
+      - name: Build committed source as native installer
+        run: python distribution/build.py --out "${{ runner.temp }}/native-artifacts" --work "${{ runner.temp }}/aok-build"
+      - name: Verify installed package outside source tree
+        run: python distribution/smoke.py --artifacts "${{ runner.temp }}/native-artifacts" --work "${{ runner.temp }}/aok-smoke" --evidence "${{ runner.temp }}/desktop-smoke.json"
+      - name: Preserve receipts and diagnostics (no installers)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-diagnostics-${{ matrix.target }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/native-artifacts/SHA256SUMS
+            ${{ runner.temp }}/native-artifacts/distribution-receipt.json
+            ${{ runner.temp }}/desktop-smoke.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Publish QC installer only after installed-payload smoke succeeds
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: desktop-qc-${{ matrix.target }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/native-artifacts/*-QC.dmg
+            ${{ runner.temp }}/native-artifacts/*-QC.exe
+            ${{ runner.temp }}/native-artifacts/SHA256SUMS
+            ${{ runner.temp }}/native-artifacts/distribution-receipt.json
+            ${{ runner.temp }}/desktop-smoke.json
+          if-no-files-found: error
+          retention-days: 7

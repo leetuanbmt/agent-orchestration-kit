@@ -4,7 +4,7 @@
 
 The terminal is the primary human execution and approval surface, not a second orchestration
 engine. The workspace observes the same project/worktree, task store, task state machine and
-human authority as the existing CLI. No new dependencies or secondary state store are needed.
+human authority as the existing CLI. No new dependencies or secondary state store are needed. Wide terminals favor the task list (4:3:2 list/evidence/accounts); flat section headers, active focus and selected rows replace decorative framed panes. CLI human tables use aligned columns and one header separator; JSON is unchanged.
 
 | User intent | Terminal behavior |
 |---|---|
@@ -14,7 +14,7 @@ human authority as the existing CLI. No new dependencies or secondary state stor
 | Recover | Failed/stale refresh is visible even after notifications disappear; re-run with r. Unresolved external effects hold resume; inspect and use human reconcile-effect |
 | Navigate | F1 Tasks, F2 Evidence, F3 Accounts, F4 registered Projects (read-only; open another terminal), F5 provider setup |
 | Configure | s opens shared runtime/local orchestration/account settings; official provider commands remain explicit human terminal actions |
-| Small terminal | Single active pane below 112 columns, bounded objective text, empty states instead of empty panels |
+| Small terminal | Single active pane below 112 columns, bounded objective text, empty states instead of empty panels; resizing/F1 retains the selected task when still present |
 | Automation | `aok status/result --json` and piped output retain the prior structured contract; the human TTY presents evidence and next action |
 
 The workspace does not automatically sign in, install providers, start a new project, edit
@@ -24,8 +24,20 @@ account actions are held if refresh fails. Account discovery uses the existing w
 parallel repeated login probes or new network requests; provider discovery is local and is
 not authentication or proof of inference.
 
-The terminal shows at most 200 recent task rows and 200 attention rows, preserving exact-ID lookup
+The attention list uses the same exception priority as the Web Inbox: explicit human approval,
+stopped runner, blocked, failed, paused, review and rework. Automatic approval is not a human
+decision. Running/Verifying rows with no observed live runner are shown as STOPPED, without
+changing the underlying persisted task or offering an unsupported resume transition. Active
+counts are based on observed live execution. Older attention windows are shown as a lower
+bound (≥) rather than an exact number. No recovery or cancellation runs automatically from the
+display itself. The terminal shows at most 200 recent task rows and 200 attention rows, preserving exact-ID lookup
 for earlier tasks. Use `aok list --state STATE --limit N` or an exact task ID for older history.
 No status is presented as a proof of correct behavior; the independent recorded checks and
 review are separate. For a complete evidence payload (patch, all attempts, commands and hashes),
 use `aok result ID --json`. A REVIEW with a running reviewer does not advertise competing review.
+
+## Current runtime evidence
+
+[Fresh Textual and CLI captures](../../artifacts/documentation-backfill/README.md) use the actual
+candidate and disposable scripted fixtures. F1/F2/F3 preserve task identity across resizing;
+recorded account routing is not live provider authentication. No owner visual approval is inferred.

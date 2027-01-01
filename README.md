@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="aok terminal dashboard with tasks, accounts and a task detail panel" src="docs/images/dashboard.svg" width="900">
+  <img alt="aok terminal dashboard with tasks, accounts and a task detail panel" src="docs/artifacts/documentation-backfill/screens/dashboard.svg" width="900">
 </p>
 
 When one AI agent both writes the code and judges it, nobody checks the work: "done" means
@@ -40,6 +40,8 @@ and irreversible steps stay with a human.
 
 It is for developers who already use Claude Code and Codex CLI with subscription logins and want
 a repeatable, auditable delegation loop in one repository, without a hosted service.
+
+> **Unreleased QC candidate, not production-ready.** See the [current release evidence and capability matrix](docs/artifacts/go-live-readiness/README.md) and [current QA status](docs/qa/current-release-qc.md). PR #99's single authorized CI wave completed 9/11 jobs; local follow-up fixes and Mac Android testing are not a second hosted PASS. The [Android installed emulator journey](docs/artifacts/go-live-readiness/hosted-ci-99/mac-android-qc-final/android-diagnostic-qc.md) passed 10/10 on the later local candidate, and a fresh physical Android debug install/launch passed. Signing, physical private-LAN pairing and authorized live-provider tests remain separate gates.
 
 ## Contents
 
@@ -104,7 +106,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 
 **Monitoring and setup**
 
-- **Operator workspace.** Interactive terminal dashboard, readable CLI/JSON, localhost Web and an optional native Desktop window. Every surface uses the same local task state and authorization; desktop and Web are not separate execution engines.
+- **Operator workspace.** Interactive terminal dashboard, readable CLI/JSON, localhost Web and an optional native Desktop window. A private HTTPS companion exposes a scoped read-only dashboard to paired Web/mobile clients. Every surface uses the same local task state and authorization; clients are not separate execution engines.
 - **Project-scoped setup.** `aok init` writes only project files; it never edits
   `~/.claude`, `~/.codex` or global MCP configuration.
 
@@ -169,9 +171,9 @@ and reviews, and Codex executes.
 - `git`, and [uv](https://docs.astral.sh/uv/) (uv fetches Python 3.12 or newer).
 - The target project must be a git repository.
 - Optional: compatible AI-tool/MCP client (CLI and Python SDK also work independently). See [integration exports](docs/integrations.md).
-- At least one agent CLI logged in with its own subscription; an API key is optional (see [Set up on a Mac and a VM](docs/setup-mac-and-vm.md)):
-  - Codex CLI (verified with 0.163.0; check with `codex login status`), and/or
-  - Claude Code headless (verified with 2.1.308; check with `claude auth status`).
+- For execution, at least one supported agent CLI must be logged in with its own subscription; an API key is optional. Observation and project setup do not require all providers (see [Set up on a Mac and a VM](docs/setup-mac-and-vm.md)):
+  - Codex CLI (historical live probe 0.163.0; current native package QC includes 0.180.0, without auth/inference; check with `codex login status`), and/or
+  - Claude Code headless (historical real permission probes 2.1.308/2.1.322; check current `claude auth status`).
   - Optional read-only planners/reviewers: opencode, agy.
 
 ## Installation
@@ -237,7 +239,7 @@ What `init` does:
 - `.mcp.json` gets `{"command": "aok", "args": ["serve"]}` with no machine-specific path,
   so it can be committed. Claude Code must find `aok` on its `PATH`.
 - Existing `.mcp.json` and `.claude/settings.json` are merged key by key; other servers and deny
-  rules stay. `CLAUDE.md` gets a marked block (`<!-- agent-bridge:start/end -->`).
+  rules stay. Retired AOK-owned path-scoped `Write(...)` rules are removed on upgrade; canonical `Edit(...)` covers file-editing tools. Owner rules remain untouched. `CLAUDE.md` gets a marked block (`<!-- agent-bridge:start/end -->`).
 - Every file it changes is first copied to `.aok/backup-<UTC timestamp>/`.
 - A different file already at a destination, or a different `aok` server, stops `init`
   unless `--force` is given.
@@ -280,7 +282,7 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
 **5. Follow progress** with `aok` (terminal dashboard), `aok web --open`, or `aok desktop` with the optional renderer installed. In a narrow terminal, F1/F2/F3 switch Tasks, Detail and Accounts. See
 [Monitoring](#monitoring).
 
-<img alt="Web command center with task triage, active work and account capacity" src="docs/images/web-overview-light.png" width="900">
+<img alt="Web command center with task triage, active work and account capacity" src="docs/artifacts/documentation-backfill/screens/web-overview-light.png" width="900">
 
 ## Choose one provider runtime
 
@@ -294,9 +296,9 @@ AOK does not install or authenticate all providers. Run `aok provider list` (loc
 The following terminal views are captured from the installed AOK build with synthetic accounts;
 they illustrate the actual UI, not real provider authentication or live inference.
 
-<img alt="aok doctor: host, provider authentication, local MCP and verification sandbox" src="docs/images/cli-doctor.svg" width="800">
-<img alt="aok provider list: detected optional providers" src="docs/images/cli-provider.svg" width="800">
-<img alt="aok provider health: separate authentication status" src="docs/images/cli-provider-health.svg" width="800">
+<img alt="aok doctor: host, provider authentication, local MCP and verification sandbox" src="docs/artifacts/documentation-backfill/screens/cli-doctor.svg" width="800">
+<img alt="aok provider list: detected optional providers" src="docs/artifacts/documentation-backfill/screens/cli-provider.svg" width="800">
+<img alt="aok provider health: separate authentication status" src="docs/artifacts/documentation-backfill/screens/cli-provider-health.svg" width="800">
 
 Native provider authentication, subscription entitlement, billable API use and live inference are separate. See [runtime lifecycle decisions](docs/artifacts/runtime-implementation.md) and [platform capabilities](docs/platforms.md).
 
@@ -592,20 +594,20 @@ probes run independently every 30 seconds. On a supported execution host, the da
 start and resume tasks. Quitting pauses only runs owned by this dashboard; other CLI/MCP/SDK
 runs stay with their owners. Native Windows is observer-only.
 
-- **Search**, **Agents** and **Accounts** on the left. Accounts lists every account the machine
-  knows: project and machine-wide accounts, codex-switch homes not yet added, codex-switch and
-  claude-switch profiles (marked not usable) and installed CLIs without an account.
-- **Needs you** (tasks in `APPROVED`, `REVIEW`, `PAUSED`, `FAILED`, `BLOCKED`) and **Tasks** in
-  the middle.
-- **Detail** on the right: a task's objective, checks, diff stat and reviews, or an account's
-  provider, login, state, quota, home and last error.
+- **Search**, **Needs you** and **Tasks** in the task pane. The ranked attention list distinguishes
+  human approval, stopped runner, blocked, failed, paused, review and rework; automatic approval
+  is not human attention, and a dead runner is not active work.
+- **Evidence** in the middle: selected task, exact recorded checks, scope, diff and reviews.
+- **Agents and Accounts** in the account pane: recorded quota, login and slot state, registered
+  profiles and installed CLI handoffs. Wide terminals retain the three panes; below 112 columns
+  F1/F2/F3 switch the active pane without changing selected task identity.
 
 Press **Enter** on a row for the actions that fit it; the footer shows only keys valid for the
 focused row.
 
-<img alt="Actions for a task in REVIEW" src="docs/images/dashboard-actions.svg" width="900">
-<img alt="An account selected" src="docs/images/dashboard-account.svg" width="900">
-<img alt="Compact terminal task pane at 80 columns; F1/F2/F3 switch panes" src="docs/images/dashboard-compact.svg" width="600">
+<img alt="Actions for a task in REVIEW" src="docs/artifacts/documentation-backfill/screens/dashboard-actions.svg" width="900">
+<img alt="An account selected" src="docs/artifacts/documentation-backfill/screens/dashboard-account.svg" width="900">
+<img alt="Compact terminal task pane at 80 columns; F1/F2/F3 switch panes" src="docs/artifacts/documentation-backfill/screens/dashboard-compact.svg" width="600">
 
 | Key | Action |
 |---|---|
@@ -637,16 +639,22 @@ aok status T0001  # selected task state and next action
 aok result T0001  # verification, review, evidence and limitations
 ```
 
-<img alt="aok list" src="docs/images/cli-list.svg" width="900">
-<img alt="aok account-list" src="docs/images/cli-accounts.svg" width="900">
-<img alt="aok result: human-readable verification and review evidence" src="docs/images/cli-result.svg" width="900">
-<img alt="Terminal provider onboarding and availability" src="docs/images/dashboard-providers.svg" width="900">
+<img alt="aok list" src="docs/artifacts/documentation-backfill/screens/cli-list.svg" width="900">
+<img alt="aok account-list" src="docs/artifacts/documentation-backfill/screens/cli-accounts.svg" width="900">
+<img alt="aok result: human-readable verification and review evidence" src="docs/artifacts/documentation-backfill/screens/cli-result.svg" width="900">
+<img alt="Terminal provider onboarding and availability" src="docs/artifacts/documentation-backfill/screens/dashboard-providers.svg" width="900">
 
-The screenshots come from an end-to-end run of the installed tool on invented data (fake agent
-CLIs, a fresh `HOME`, a demo project). Regenerate them with
-`"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. For Web captures install Node and Playwright (the versions in CI). The demo uses fake providers and a fresh temporary project; the screenshots do not prove live inference, and Web account states are recorded routing states, not live login probes.
+The [current runtime captures](docs/artifacts/documentation-backfill/README.md) are actual
+CLI/Textual/Chromium views of a disposable synthetic project; they do not establish owner visual
+approval or live provider inference. To regenerate use the installed candidate or `uv run python scripts/screenshots.py .workspace/docs-captures --web` in the kit checkout. Install pinned Node/Playwright first and preserve its browser-cache path when using an isolated HOME. Do not overwrite historical evidence.
+
+### Private HTTPS companion
+
+`aok companion` creates a separate TLS-only, project-scoped, read-only observer session for a trusted browser or mobile client. The browser observer and separate native Kotlin/SwiftUI clients share the existing read-only scope. Installed mobile QC (ADB reverse or simulator localhost) is not physical Wi-Fi onboarding. See [pairing and operation](docs/platforms.md#private-https-companion-web-and-native-mobile-client) and [native Android/iOS clients](mobile/README.md). Never expose this listener to the public Internet.
 
 ### Optional native Desktop window
+
+The [native Desktop QC distribution](distribution/USER-GUIDE.md) builds self-contained Python runtime packages for macOS (DMG) and Windows (EXE), with a portable Linux QC package. Native installers and verification receipts are generated by the [Desktop distribution workflow](.github/workflows/desktop-distribution.yml). Only install an artifact whose corresponding checks passed. These unsigned/ad-hoc QC installers are not signed production releases, and do not change provider or Windows execution authority.
 
 `aok desktop` starts a native renderer over the same authenticated loopback dashboard.
 Install the optional renderer using [Desktop setup and limits](docs/design/desktop.md).
@@ -654,7 +662,7 @@ The normal command requires a graphical session; no authentication or human appr
 changes. Windows remains read-only. The image below is a **real QtWebEngine offscreen smoke test**,
 not physical desktop or macOS/Windows verification.
 
-<img alt="AOK native QtWebEngine offscreen smoke: read-only operator workspace" src="docs/artifacts/flat-ui/desktop/desktop-offscreen-overview.png" width="900">
+<img alt="AOK native QtWebEngine offscreen smoke: read-only operator workspace" src="docs/artifacts/go-live-readiness/linux-offscreen/desktop-offscreen-overview.png" width="900">
 
 ### Web dashboard
 
@@ -663,11 +671,14 @@ not physical desktop or macOS/Windows verification.
 this browser a session cookie and the link stops working. Do not share it; if it was already used
 or is more than ten minutes old, restart the command.
 
-<img alt="Web dashboard overview: tasks waiting on you with the command to copy, work in progress with time used, and account capacity with the quota-fallback policy" src="docs/images/web-overview-light.png" width="900">
+<img alt="Web dashboard overview: tasks waiting on you with the command to copy, work in progress with time used, and account capacity with the quota-fallback policy" src="docs/artifacts/documentation-backfill/screens/web-overview-light.png" width="900">
 
 It covers every project aok knows on this machine and their git worktrees. A sidebar
 lists the views and the projects; choosing a project scopes every view. The views:
 
+- **Inbox (default).** Ranked intervention/review queue with exact project and checkout identity,
+  persistent nonmodal evidence/Activity/Decision inspector at wide widths, normal modal on
+  smaller screens. Switching or selecting never submits a decision.
 - **Home.** What is waiting on you, in the bridge's priority order, each with the command to
   copy (`[` and `]` open the previous or next one); the tasks running now with time used against
   their timeout; every account with its state, busy slots and quota left; whether quota fallback
@@ -675,11 +686,13 @@ lists the views and the projects; choosing a project scopes every view. The view
 - **Tasks and Board.** A searchable table with status tabs (project and worktree filters appear
   when there is more than one; columns that would repeat one value are left out), and a board with
   Needs action, In review, Running and Queued lanes and finished work folded underneath.
+- **Workflows and Settings.** Existing workflow membership, task state and dependency evidence;
+  safe handoffs to host configuration and provider operations.
 - **Accounts.** One row per account: available, out of quota or login needed, each quota window
   as a meter with its reset time, slots in use and the agents on it; the quota-fallback policy of
   each project and the recent automatic switches, each opening its task.
 - **Task drawer.** Status, a lifecycle stepper, the next step with its command, verification
-  checks as pass or fail, scope violations, changed files, the agent's summary, reviews, attempts
+  checks as pass or fail, scope violations, changed files, the attributed agent report, reviews, attempts
   and the live attempt log; raw fields sit under *Technical details*. The selection is part of the
   URL, so a link reopens it. Its Actions section reviews a task in REVIEW (approve, rework or block,
   with notes), runs a READY task, resumes one in REWORK, FAILED or PAUSED with optional feedback,
@@ -688,12 +701,13 @@ lists the views and the projects; choosing a project scopes every view. The view
 It refreshes every 3 s and says when the bridge cannot be reached, keeping the last data on screen.
 Light, dark or the system theme and English or Vietnamese sit in the Settings view; on a phone the
 sidebar opens from the menu button and each task becomes a compact row. A state is shown by a symbol and a
-label, never by color alone. The [flat workbench design](docs/design/operator-workspace/flat-web.md) and [actual before/after captures](docs/artifacts/flat-ui/web/README.md) document the current UI. Accessibility and security rules are in [docs/design/web-dashboard.md](docs/design/web-dashboard.md).
+label, never by color alone. The [flat workbench design](docs/design/operator-workspace/flat-web.md) and [current captures](docs/artifacts/documentation-backfill/README.md) document the implementation. Visual acceptance remains separate; before/after captures are historical. Accessibility and security rules are in [docs/design/web-dashboard.md](docs/design/web-dashboard.md).
 
-<img alt="Accounts view in the dark theme: quota windows and recorded account routing state" src="docs/images/web-accounts-dark.png" width="900">
-<img alt="Actual workflow workspace — registered tasks and evidence" src="docs/images/web-workflows-light.png" width="900">
+<img alt="Accounts view in the dark theme: quota windows and recorded account routing state" src="docs/artifacts/documentation-backfill/screens/web-accounts-dark.png" width="900">
+<img alt="Inbox: persistent scoped task evidence and review" src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" width="900">
+<img alt="Actual workflow workspace — registered tasks and evidence" src="docs/artifacts/documentation-backfill/screens/web-workflows-light.png" width="900">
 
-<img alt="Task inspector with lifecycle, next step and verification evidence before review" src="docs/images/web-drawer-light.png" width="640"> <img alt="Phone layout of Home with the menu button" src="docs/images/web-mobile-light.png" width="240">
+<img alt="Task inspector with lifecycle, next step and verification evidence before review" src="docs/artifacts/documentation-backfill/screens/web-drawer-light.png" width="640"> <img alt="Phone layout of Home with the menu button" src="docs/artifacts/documentation-backfill/screens/web-mobile-light.png" width="240">
 
 The web dashboard opens each `bridge.db` with SQLite `mode=ro` and reads account state and quota
 only from that database and the project config (it never probes a CLI or reads an account home).

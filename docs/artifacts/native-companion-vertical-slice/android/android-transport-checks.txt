@@ -1,0 +1,10 @@
+Native Kotlin transport JVM TLS negative: PASS
+Memory-only cookie contract controls 6/6 PASS
+Native Kotlin transport JVM TLS negative: PASS
+Memory-only cookie contract controls 6/6 PASS
+Native Kotlin transport JVM real CLI pairing / exact dual-project task identity / scoped refusal / refresh / disconnect / used code: PASS
+Memory-only cookie contract controls 6/6 PASS
+Native Kotlin transport JVM real server expiry / cookie clear: PASS
+Memory-only cookie contract controls 6/6 PASS
+Native Kotlin transport JVM real disappeared project / detail 404 / scope refresh: PASS
+Memory-only cookie contract controls 6/6 PASS

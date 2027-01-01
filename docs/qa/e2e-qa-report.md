@@ -1,5 +1,7 @@
 # End-to-end QA report
 
+> **Historical snapshot only (2026-11-05).** Do not use these counts or verdicts as current release evidence. See [current release QC and scenario traceability](current-release-qc.md) and the [verification feature map](../verification/README.md).
+
 Date: 2026-11-05. Build under test: `tuanvm/arch-p1-p2-refactor` at `19d3873` (`main` plus the
 Track B refactor in PR #50). Test cases and per-case results: [e2e-test-cases.md](e2e-test-cases.md).
 
