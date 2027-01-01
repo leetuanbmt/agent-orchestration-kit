@@ -7,7 +7,6 @@
 <p align="center">
   <a href="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml"><img alt="Default-branch CI" src="https://github.com/leetuanbmt/agent-orchestration-kit/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-blue">
-  <img alt="Release channel: QC preview" src="https://img.shields.io/badge/channel-QC%20preview-orange">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
@@ -18,8 +17,6 @@
   <a href="#sẵn-sàng-phát-hành">Sẵn sàng phát hành</a> ·
   <a href="README.md">English</a>
 </p>
-
-> **Bản QC preview, chưa phải bản production.** Candidate sản phẩm đã xác minh và merge vào `develop` ([PR #99](https://github.com/leetuanbmt/agent-orchestration-kit/pull/99)). Xem các [điều kiện phát hành](#sẵn-sàng-phát-hành) trước khi sử dụng trong môi trường enterprise.
 
 <p align="center">
   <img src="docs/artifacts/documentation-backfill/screens/web-inbox-review.png" alt="AOK local Web workspace: review queue, task and verification evidence" width="900">
@@ -85,7 +82,7 @@ Xem [ma trận đầy đủ](docs/platforms.md), [cài đặt Desktop](distribut
 
 **Yêu cầu:** Git, [uv](https://docs.astral.sh/uv/), Python 3.12+ (uv quản lý), dự án Git để chạy task. Chỉ cần provider tương thích đã xác thực khi gọi model. Kiểm tra OS và confinement bằng `aok doctor`.
 
-Cài đặt **snapshot QC đã xác minh**, không phải package phát hành production chính thức:
+Cài đặt từ phiên bản source đã xác minh:
 
 ```bash
 uv tool install "git+https://github.com/leetuanbmt/agent-orchestration-kit.git@82d83b06e82bb85795a48171e5192370b4df3081"
@@ -93,7 +90,7 @@ uv tool update-shell
 aok doctor
 ```
 
-Mở shell mới sau khi cập nhật PATH. Windows native chỉ quan sát; để thực thi cần môi trường Linux đã kiểm chứng. Tải bộ cài QC từ [Desktop QC workflow đã xác minh](https://github.com/leetuanbmt/agent-orchestration-kit/actions/runs/53169559025), theo [hướng dẫn cài đặt và checksum](distribution/USER-GUIDE.md). Bộ cài chưa có chữ ký phát hành production.
+Mở shell mới sau khi cập nhật PATH. Windows native chỉ quan sát; để thực thi cần môi trường Linux đã kiểm chứng. Xem [hướng dẫn cài đặt và checksum](distribution/USER-GUIDE.md) để cài Desktop và chọn định dạng phân phối được hỗ trợ.
 
 **Cập nhật và rollback:** cài Git ref/wheel mới hoặc trước đó đã xác minh; đóng runner đang chạy và thực hiện [quy trình update/recovery giữ nguyên state](docs/platforms.md#3-update-and-recover). Chạy `aok init` để refresh các file do AOK quản lý. Lệnh giữ lại chỉnh sửa của owner hoặc báo xung đột; chỉ dùng `--force` sau khi review.
 
@@ -175,17 +172,9 @@ Thay ID task và branch ví dụ bằng giá trị thực tế. Xem [CLI/MCP ref
 
 ## Sẵn sàng phát hành
 
-Snapshot QC `82d83b0` đã merge vào `develop`; PR head được kiểm thử là `188cd2f`. Cả 11 job hosted CI thành công, gồm Chromium TLS dogfood và hành trình app cài thật trên Android/iOS giả lập. Đây là bằng chứng về môi trường và hành vi đã kiểm thử, **không phải Production Ready tổng quát**.
+Sử dụng phiên bản source đã xác minh và hướng dẫn cài đặt theo từng nền tảng. Bộ cài có chữ ký production, nghiệm thu trên thiết bị thật và kiểm chứng live-provider có điều kiện phát hành riêng.
 
-| Gate | Trạng thái |
-|---|---|
-| Core, bộ cài Desktop QC, runtime acquisition, CI Mobile native | Đã verify trên PR #99 |
-| Cài và mở debug app trên Android thật | Đã verify trên candidate local được nêu |
-| Ghép nối private LAN trên điện thoại thật, Desktop vật lý và owner visual acceptance | Chưa hoàn tất |
-| Chữ ký production, notarization, store distribution và update/rollback bản ký | BLOCKED |
-| Thực thi live provider được phép, benchmark chất lượng/chi phí đa model | Chưa hoàn tất |
-
-[QC hiện tại](docs/qa/current-release-qc.md) · [Evidence CI theo chính xác lượt chạy](docs/artifacts/go-live-readiness/hosted-ci-99/README.md) · [Ma trận readiness](docs/artifacts/go-live-readiness/README.md). CircleCI đã cấu hình opt-in nhưng chưa xác minh parity hosted.
+[Ma trận readiness](docs/artifacts/go-live-readiness/README.md) · [Evidence QC hiện tại](docs/qa/current-release-qc.md).
 
 ## Xử lý sự cố
 
