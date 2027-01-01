@@ -15,7 +15,7 @@ const I18N = {
     workspace:'Workspace', workspaceAll:'All workspaces', workspaceScope:'Current scope', workspacePick:'Choose workspace', workspaceSettings:'Project settings',
     workspaceSelected:'{n} registered workspaces', workspaceSingle:'1 registered workspace', workspaceRoot:'Work from the named checkout in your terminal.',
     authorityLocal:'Local actions', authorityRead:'Read only', authorityObserver:'Observer', authorityOffline:'Offline', authorityPending:'Connecting',
-    refresh:'Refresh now', triageLabel:'Next action', triageReview:'Review pending', triageReady:'Ready to execute', triageRunning:'Execution in progress', triageClear:'No action needed right now',
+    refresh:'Refresh now', triageLabel:'Next action', triageReview:'Review pending', triageApproval:'Approval required', triageReady:'Ready to execute', triageRunning:'Execution in progress', triageClear:'No action needed right now',
     triageAttention:'{n} waiting on you · {objective}', triageReadyHint:'{id} · {objective}', triageRunningHint:'{n} active task(s); results appear when verification finishes.', triageClearHint:'Inspect history or create a task in the project terminal.',
     inspectNext:'Inspect next', openNext:'Open next task', viewBoard:'View board', viewHistory:'View task history', openWorkflows:'View workflows',
     providerTitle:'Provider & account operations', providerNote:'Routing state and saved usage only; a shared account totals may span multiple projects. Authentication and installation must be checked in a trusted terminal; this page does not probe providers.',
@@ -44,7 +44,7 @@ const I18N = {
     log: 'Log', messagesOnly: 'Messages only', logTail: 'Showing the last 256 KB', noLog: 'No log for this attempt',
     awaitingReview: 'Awaiting review', nextStep: 'Next step', approve: 'Approve', result: 'View result', resume: 'Resume',
     groupWorktree: 'Group by worktree', stale: 'stale',
-    open: 'Open', needsAction: 'Needs action', waiting: 'Waiting', status: 'Status', task: 'Task', location: 'Location',
+    open: 'Open', needsAction: 'Needs action', waiting: 'Waiting', status: 'Status', agentReportedStatus: 'Agent-reported status', task: 'Task', location: 'Location',
     search: 'Search', searchPlaceholder: 'Task ID, workflow ID or objective', worktree: 'Worktree', branch: 'Branch', main: 'main',
     allProjects: 'All projects', allWorktrees: 'All worktrees', clear: 'Clear filters', noMatches: 'No task matches these filters',
     viewTasks: 'View tasks', projectCounts: 'Needs action {needs} · Open {open} · Done {done}',
@@ -137,7 +137,7 @@ const I18N = {
     workspace:'Workspace', workspaceAll:'Tất cả workspace', workspaceScope:'Phạm vi hiện tại', workspacePick:'Chọn workspace', workspaceSettings:'Cài đặt dự án',
     workspaceSelected:'{n} workspace đã đăng ký', workspaceSingle:'1 workspace đã đăng ký', workspaceRoot:'Mở terminal đúng checkout đã nêu.',
     authorityLocal:'Thao tác cục bộ', authorityRead:'Chỉ đọc', authorityObserver:'Quan sát', authorityOffline:'Mất kết nối', authorityPending:'Đang kết nối',
-    refresh:'Làm mới ngay', triageLabel:'Việc tiếp theo', triageReview:'Chờ duyệt', triageReady:'Sẵn sàng thực thi', triageRunning:'Đang thực thi', triageClear:'Hiện không cần xử lý',
+    refresh:'Làm mới ngay', triageLabel:'Việc tiếp theo', triageReview:'Chờ duyệt', triageApproval:'Cần phê duyệt', triageReady:'Sẵn sàng thực thi', triageRunning:'Đang thực thi', triageClear:'Hiện không cần xử lý',
     triageAttention:'{n} mục chờ bạn · {objective}', triageReadyHint:'{id} · {objective}', triageRunningHint:'{n} tác vụ đang chạy; kết quả xuất hiện sau xác minh.', triageClearHint:'Xem lịch sử hoặc tạo tác vụ bằng terminal dự án.',
     inspectNext:'Kiểm tra mục tiếp theo', openNext:'Mở tác vụ tiếp theo', viewBoard:'Xem bảng', viewHistory:'Xem lịch sử tác vụ', openWorkflows:'Xem quy trình',
     providerTitle:'Vận hành provider và tài khoản', providerNote:'Chỉ trạng thái định tuyến và mức sử dụng đã ghi nhận; tài khoản dùng chung có thể tính tổng nhiều dự án. Xác thực và cài đặt phải được kiểm tra trong terminal đáng tin cậy; trang không gọi provider.',
@@ -166,7 +166,7 @@ const I18N = {
     log: 'Nhật ký', messagesOnly: 'Chỉ tin nhắn agent', logTail: 'Đang hiển thị 256 KB cuối', noLog: 'Không có nhật ký cho lần chạy này',
     awaitingReview: 'Chờ duyệt', nextStep: 'Việc tiếp theo', approve: 'Phê duyệt', result: 'Xem kết quả', resume: 'Tiếp tục',
     groupWorktree: 'Gom theo worktree', stale: 'cũ',
-    open: 'Đang mở', needsAction: 'Cần xử lý', waiting: 'Đang chờ', status: 'Trạng thái', task: 'Tác vụ', location: 'Vị trí',
+    open: 'Đang mở', needsAction: 'Cần xử lý', waiting: 'Đang chờ', status: 'Trạng thái', agentReportedStatus: 'Trạng thái do agent báo cáo', task: 'Tác vụ', location: 'Vị trí',
     search: 'Tìm kiếm', searchPlaceholder: 'Mã tác vụ, mã quy trình hoặc mục tiêu', worktree: 'Worktree', branch: 'Nhánh', main: 'chính',
     allProjects: 'Tất cả dự án', allWorktrees: 'Tất cả worktree', clear: 'Xóa bộ lọc', noMatches: 'Không có tác vụ khớp với bộ lọc này',
     viewTasks: 'Xem tác vụ', projectCounts: 'Cần xử lý {needs} · Đang mở {open} · Xong {done}',
@@ -392,7 +392,7 @@ function matches(task, group) {
   if (group === 'open') return !task.orphaned && !['DONE', 'CANCELLED'].includes(task.state);
   if (group === 'needsYou') return ['needs', 'runner_dead', 'failed', 'blocked', 'paused', 'rework_wait'].includes(task.exception);
   if (group === 'awaitingReview') return task.exception === 'review_wait';
-  if (group === 'running') return ['RUNNING', 'VERIFYING'].includes(task.state);
+  if (group === 'running') return ['RUNNING', 'VERIFYING'].includes(task.state) && task.exception !== 'runner_dead';
   if (group === 'waiting') return ['BACKLOG', 'READY'].includes(task.state) || task.state === 'APPROVED' && !task.needs_human;
   if (group === 'done') return task.state === 'DONE';
   if (group === 'cancelled') return task.state === 'CANCELLED';
@@ -813,7 +813,10 @@ function renderTriage(scoped, tasks) {
   const running = (overview.running || []).filter(r => scoped(r.pid));
   const target = attention[0] || ready[0];
   text($('triage-label'), tr('triageLabel'));
-  text($('triage-title'), tr(attention.length ? 'triageReview' : ready.length ? 'triageReady' : running.length ? 'triageRunning' : 'triageClear'));
+  const attentionTitle = {needs:'triageApproval', runner_dead:'runner_dead', blocked:'blocked', failed:'failed',
+    paused:'paused', review_wait:'triageReview', rework_wait:'rework_wait'};
+  text($('triage-title'), tr(attention.length ? attentionTitle[target.kind] || 'needsAction' :
+    ready.length ? 'triageReady' : running.length ? 'triageRunning' : 'triageClear'));
   text($('triage-subtitle'), tr(attention.length ? 'triageAttention' : ready.length ? 'triageReadyHint' : running.length ? 'triageRunningHint' : 'triageClearHint',
     {n: attention.length || running.length, id: target?.task_id || '', objective: target?.objective || ''}));
   text($('triage-primary'), tr(attention.length ? 'inspectNext' : target ? 'openNext' : running.length ? 'viewBoard' : 'viewHistory'));
@@ -1465,7 +1468,7 @@ function finalSummary(raw) {
   if (filled(data.summary)) nodes.push(el('p', data.summary, 'final-summary'));
   if (filled(data.status)) {
     const line = el('p', undefined, 'final-status');
-    line.append(el('strong', `${tr('status')}: `), el('span', data.status)); nodes.push(line);
+    line.append(el('strong', `${tr('agentReportedStatus')}: `), el('span', data.status)); nodes.push(line);
   }
   if (filled(data.notes)) {
     const notes = el('p', undefined, 'final-notes');
@@ -1546,7 +1549,7 @@ function renderDetail() {
   trail.append(el('strong',tr('checkout')),el('span',checkout?.root || tr('unknown')),el('code',checkout?.branch || tr('dash')));
   body.append(drawerHead(task),trail,lifecycle(task));
   if (disconnected || tokenRequired) body.append(el('p',tr('offlineAction'),'action-warning'));
-  else if (!overview?.actions) body.append(el('p',tr('readonlyHint'),'action-warning'));
+  else if (!overview?.actions) body.append(el('p',tr('readonlyHint'),'action-warning read-only'));
   if (task.member || (task.kind && task.kind !== 'routine')) {
     const responsibility = el('dl');
     if (task.member) {

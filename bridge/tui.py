@@ -338,7 +338,7 @@ class InfoView(ModalScreen[None]):
 class BridgeApp(App[None]):
     TITLE = "aok"
     CSS = """
-    $hi: #73d6dc;
+    $hi: #9bb9ff;
     Screen { background: $background; }
     #workspace-nav { height: auto; min-height: 1; padding: 0 1; background: $surface; color: $text; }
     #action-context { height: auto; min-height: 1; max-height: 3; padding: 0 1;
@@ -347,23 +347,23 @@ class BridgeApp(App[None]):
     #empty-tasks { height: auto; padding: 0 1; color: $text-muted; }
     ModalScreen { background: $background 60%; }
     OptionList > .option-list--option-highlighted { background: $hi 40%; color: $text; }
-    .panel { border: round $panel-lighten-2; border-title-color: $hi;
+    .panel { border: none; border-top: solid $panel-lighten-2; border-title-color: $text;
              border-title-style: bold; padding: 0 1; background: $background; }
-    .panel:focus, .panel:focus-within { border: round $hi; }
+    .panel:focus, .panel:focus-within { border-top: solid $hi; border-title-color: $hi; }
     #workspace { height: 1fr; }
     #summary-bar { height: auto; min-height: 1; padding: 0 1; background: $surface; color: $text; }
-    #left { width: 3fr; min-width: 38; }
+    #left { width: 4fr; min-width: 38; }
     #left.compact, #detail.compact, #side.compact { width: 1fr; min-width: 0; }
     #needs { height: auto; max-height: 40%; }
     #tasks { height: 1fr; }
     #detail { width: 3fr; min-width: 30; }
     #detail-text { width: 100%; height: auto; }
     #side { width: 2fr; min-width: 32; }
-    #search { border: round $panel-lighten-2; margin-bottom: 0; }
-    #search:focus { border: round $hi; }
+    #search { border: none; border-bottom: solid $panel-lighten-2; margin-bottom: 0; }
+    #search:focus { border-bottom: solid $hi; }
     #agents { height: auto; max-height: 40%; }
     #accounts { height: 1fr; }
-    #quota-row { height: 3; border: round $panel-lighten-2; padding: 0 1; }
+    #quota-row { height: 2; border: none; border-top: solid $panel-lighten-2; padding: 0 1; }
     #quota { width: 1fr; }
     #quota Bar { width: 1fr; }
     #quota Bar > .bar--bar, #quota Bar > .bar--complete { color: $hi; }
@@ -506,6 +506,11 @@ class BridgeApp(App[None]):
         self.active_pane = pane
         self._layout(self._layout_width)
         target = {"tasks": "#tasks", "detail": "#detail", "accounts": "#accounts"}[pane]
+        if pane == "tasks" and self.selected:
+            # Resizing or F1 must not silently put focus on a different task.
+            table = self.query_one("#tasks", DataTable)
+            if any(row.value == self.selected for row in table.rows):
+                table.move_cursor(row=table.get_row_index(self.selected))
         self.query_one(target).focus()
         if pane == "tasks":
             self.call_after_refresh(self.refresh_tasks)
@@ -526,7 +531,7 @@ class BridgeApp(App[None]):
             for pane, label in (("tasks", "F1 Tasks"), ("detail", "F2 Evidence"), ("accounts", "F3 Accounts")):
                 if nav:
                     nav.append("  ")
-                nav.append(label, style="bold black on cyan" if pane == self.active_pane else "bold")
+                nav.append(label, style="bold reverse" if pane == self.active_pane else "")
             nav.append("  F4 Projects  F5 Providers", style="dim")
             self.query_one("#workspace-nav", Static).update(nav)
             status = Text("Tasks: ", style="dim")
@@ -556,13 +561,14 @@ class BridgeApp(App[None]):
                 label, actions = f"{self.detail_target[1]} · read evidence", []
             else:
                 label, actions = "No selected row", []
-            hints = Text(terminal_safe(label), style="bold cyan")
+            hints = Text()
+            hints.append(terminal_safe(label), style="bold")
             if self.observer:
                 hints.append("  ·  Observer: task execution disabled", style="yellow")
             if actions:
                 hints.append("  ·  Enter actions   ", style="dim")
                 for action, label in actions[:2]:
-                    hints.append(f"{ACTION_KEYS.get(action, '')} ", style="bold cyan")
+                    hints.append(f"{ACTION_KEYS.get(action, '')} ", style="bold")
                     hints.append(label + "   ")
             elif focus == "accounts":
                 hints.append("  ·  n Add account / F5 Providers" if not self.observer else "  ·  F2 Details")
@@ -674,7 +680,8 @@ class BridgeApp(App[None]):
         name = b.root.name
         name = terminal_safe(name)
         self.title = f"{name} · {needs_total} need you" if needs_total else f"{name} · aok"
-        summary = Text("AOK  ", style="bold cyan")
+        summary = Text()
+        summary.append("AOK  ", style="bold")
         summary.append(name, style="bold")
         summary.append(f"  ·  {total} tasks  ·  ")
         summary.append(f"{needs_total} need you", style="bold yellow" if needs_total else "dim")
@@ -701,7 +708,7 @@ class BridgeApp(App[None]):
         table = self.query_one(f"#{name}", DataTable)
         # A hidden compact pane can have a zero/stale width during resize. Drive
         # calculation from the last terminal Resize event, not the hidden widget.
-        pane_width = self._layout_width if self.compact_layout else int(self._layout_width * 3 / 8)
+        pane_width = self._layout_width if self.compact_layout else int(self._layout_width * 4 / 9)
         available = max(8, pane_width - 26)
         signature = (available, tuple((t["task_id"], t["state"], t["objective"]) for t in tasks))
         if self._row_signatures.get(name) == signature:

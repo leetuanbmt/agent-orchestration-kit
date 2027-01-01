@@ -4,7 +4,7 @@
 
 The terminal is the primary human execution and approval surface, not a second orchestration
 engine. The workspace observes the same project/worktree, task store, task state machine and
-human authority as the existing CLI. No new dependencies or secondary state store are needed.
+human authority as the existing CLI. No new dependencies or secondary state store are needed. Wide terminals favor the task list (4:3:2 list/evidence/accounts); flat section headers, active focus and selected rows replace decorative framed panes. CLI human tables use aligned columns and one header separator; JSON is unchanged.
 
 | User intent | Terminal behavior |
 |---|---|
@@ -14,7 +14,7 @@ human authority as the existing CLI. No new dependencies or secondary state stor
 | Recover | Failed/stale refresh is visible even after notifications disappear; re-run with r. Unresolved external effects hold resume; inspect and use human reconcile-effect |
 | Navigate | F1 Tasks, F2 Evidence, F3 Accounts, F4 registered Projects (read-only; open another terminal), F5 provider setup |
 | Configure | s opens shared runtime/local orchestration/account settings; official provider commands remain explicit human terminal actions |
-| Small terminal | Single active pane below 112 columns, bounded objective text, empty states instead of empty panels |
+| Small terminal | Single active pane below 112 columns, bounded objective text, empty states instead of empty panels; resizing/F1 retains the selected task when still present |
 | Automation | `aok status/result --json` and piped output retain the prior structured contract; the human TTY presents evidence and next action |
 
 The workspace does not automatically sign in, install providers, start a new project, edit

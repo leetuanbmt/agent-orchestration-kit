@@ -68,6 +68,24 @@
       ],
       "driver": "tests/integration/test_tui_real_journeys.py",
       "command": "python scripts/verify_project_checks.py tests/integration/test_tui_real_journeys.py::test_quit_parks_tui_owned_hanging_run"
+    },
+    {
+      "id": "visual-resize",
+      "kind": "recovery",
+      "surface": "TUI",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "aok tui",
+      "steps": [
+        "Select REVIEW in wide terminal; resize to 80 columns, F1 and F2."
+      ],
+      "expected": "Same selected task and evidence retained; wide and compact actual renders preserve focus and context.",
+      "evidence": [
+        "Real Textual pilot SVG captures and explicit selection/verification assertions."
+      ],
+      "driver": "tests/integration/test_operator_workspace_tui.py",
+      "command": "python scripts/verify_project_checks.py tests/integration/test_operator_workspace_tui.py::test_visual_workspace_hierarchy"
     }
   ]
 }

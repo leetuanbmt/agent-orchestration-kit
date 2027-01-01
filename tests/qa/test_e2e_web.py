@@ -454,3 +454,47 @@ def test_web_explicit_fresh_session(dashboard: Dashboard) -> None:
     assert call["argv"][:2] != ["exec", "resume"] and "Carry this rejection" in call["prompt"]
     held_after = box.ok("status", held)
     assert held_after["external_effect"]["status"] == "UNKNOWN" and held_after["attempts"] == held_state["attempts"]
+
+
+@needs_browser
+def test_web_mixed_triage(sandbox: Sandbox) -> None:
+    """A real disposable runner stops after the owner has review and blocked work."""
+    import threading
+    from bridge import sandbox as confinement
+
+    if not confinement.backend():
+        sandbox.config(verify_sandbox="none")  # disposable fixture only
+    review = sandbox.create("Review inventory acceptance")
+    out = sandbox.ok("execute", review, env={"FAKE_CODEX_WRITE": "src/app.py=x = 2\n"})
+    assert out["state"] == "REVIEW"
+    blocked = sandbox.create("Inspect blocked protected-path change")
+    out = sandbox.ok("execute", blocked, env={"FAKE_CODEX_WRITE": ".env=fixture-only"})
+    assert out["state"] == "BLOCKED", out
+    dead = sandbox.create("Investigate interrupted delivery runner")
+    runner = sandbox.spawn("execute", dead, env={"FAKE_CODEX_SCENARIO": "hang"})
+    try:
+        assert sandbox.wait_state(dead, {"RUNNING"})["state"] == "RUNNING"
+        fake_pid = Path(sandbox.env["FAKE_CODEX_DIR"]) / "self.pid"
+        deadline = time.monotonic() + 15
+        while not fake_pid.exists() and time.monotonic() < deadline:
+            time.sleep(.1)
+        assert fake_pid.exists()
+        proc, url = start_web(sandbox, read_only=True)
+        base, _, launch_code = url.partition("/?code=")
+        board = Dashboard(sandbox, proc, url, base, int(base.rsplit(":", 1)[1]), launch_code,
+                          project_id(str(sandbox.root)), {"review": review, "blocked": blocked, "dead": dead})
+        # Reap the owned process after the browser driver deliberately kills it;
+        # a zombie process still has a PID/start identity on Linux.
+        reaper = threading.Thread(target=runner.wait, daemon=True)
+        reaper.start()
+        result = board.browser("mixed_triage", runnerPid=runner.pid)
+        failed = [c for c in result["checks"] if not c["ok"]]
+        assert result["ok"] and not result.get("error"), json.dumps({"error": result.get("error"), "failed": failed})
+        assert sandbox.ok("status", dead)["state"] == "RUNNING"  # observer is read-only
+        assert sandbox.ok("status", review)["state"] == "REVIEW"
+    finally:
+        if runner.poll() is None:
+            runner.kill()
+        runner.wait(10)
+        # A real CLI recovery cleans the orphaned fake provider in the disposable fixture.
+        sandbox.create("Recovery cleanup")

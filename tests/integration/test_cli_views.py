@@ -146,8 +146,20 @@ def test_accounts_compact():
 
 
 def _table_lines(text):
-    # command hints are raw (never wrapped, so they can be copied); only the table must fit
-    return [ln for ln in text.splitlines() if ln[:1] in "┏┃┡│└"]
+    # Match the actual task table header, rule and rows, not decoration or
+    # command hints. Keep the width assertion meaningful after flattening.
+    lines = text.splitlines()
+    starts = [i for i, ln in enumerate(lines) if all(word in ln for word in ("Task", "State", "Objective"))]
+    out = []
+    for start in starts:
+        out.append(lines[start])
+        for ln in lines[start + 1:]:
+            if not ln.strip():
+                break
+            out.append(ln)
+    assert any("T0001" in ln for ln in out)
+    assert not any(ch in ln for ln in out for ch in "┏┃┡│└")
+    return out
 
 
 def _task(tid, state, agent="codex"):

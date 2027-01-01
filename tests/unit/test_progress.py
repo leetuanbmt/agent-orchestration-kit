@@ -17,7 +17,7 @@ from bridge.state import Store
 # @pt.id T0120-progress-runner-dead
 # @pt.item Read-only runner liveness
 # @pt.condition Active tasks have dead, missing, or current-process runner PIDs
-# @pt.expected Dead runners need resume while state and stage stay unchanged
+# @pt.expected Dead runners need resume and are not counted as running while state and stage stay unchanged
 # @pt.target bridge.progress.snapshot
 # @pt.method unit
 # @pt.legacy none
@@ -38,7 +38,7 @@ def test_snapshot_dead_runner(repo, store, state, stage):
         detail = progress.task_detail(progress.project_id(str(repo)), tid, [str(repo)])
         assert (detail["state"], detail["stage"]) == (state, stage)
     assert owned not in attention
-    assert {task["task_id"] for task in snap["running"]} == {dead, missing, owned}
+    assert {task["task_id"] for task in snap["running"]} == {owned}
     assert store.list() == rows
     assert store.db.total_changes == before
 
@@ -298,6 +298,7 @@ def test_snapshot_running_and_activity(repo, store, monkeypatch):
     now = 180000.0
     tid = add(store)
     store.transition(tid, State.RUNNING, Actor.BRIDGE)
+    store.update(tid, runner_pid=os.getpid(), runner_started=process_started(os.getpid()))
     store.start_attempt(tid, 1, "execute")
     store.db.execute("UPDATE attempts SET started_at=?", (now - 240,))
     store.db.execute("UPDATE tasks SET account='worker',agent='worker'")
@@ -437,8 +438,11 @@ def test_old_schema_without_workflow_column(tmp_path, monkeypatch):
     snap = progress.snapshot([str(tmp_path)], now=1000)
     assert snap["projects"][0]["error"] is None
     assert snap["requests"][0]["id"] == "T0001"
-    assert snap["running"][0]["agent"] is None
+    # Legacy data has no runner identity; it cannot establish active execution.
+    assert snap["running"] == []
+    assert snap["attention"][0]["kind"] == "runner_dead"
     detail = progress.task_detail(progress.project_id(str(tmp_path)), "T0001", [str(tmp_path)])
+    assert detail["state"] == "RUNNING" and detail["agent"] is None
     assert detail["attempts"] == [] and detail["account"] is None
 
 
@@ -826,6 +830,7 @@ def test_snapshot_account_quota_capacity(repo, store, monkeypatch):
     now = time.time()
     tid = add(store)
     store.db.execute("UPDATE tasks SET state='RUNNING', account='work', agent='coder' WHERE id=?", (tid,))
+    store.update(tid, runner_pid=os.getpid(), runner_started=process_started(os.getpid()))
     store.set_account_state("work", "quota", "QUOTA: usage limit", actor=Actor.BRIDGE)
     since = store.db.execute("SELECT updated_at FROM accounts WHERE name='work'").fetchone()[0]
     store.save_quota("work", {

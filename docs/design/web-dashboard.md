@@ -7,7 +7,7 @@ the dashboard against this page, and change this page when a rule changes.
 
 ## Operator workspace update
 
-The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical.
+The operator workspace added a visible local-action/read-only/offline authority indicator, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The current [flat workbench design](operator-workspace/flat-web.md) replaces decorative cards with neutral rows and tables while preserving those behaviors. [Actual flat before/after captures](../artifacts/flat-ui/web/README.md) compare the same three-project fixture. The older comparison screenshots below are historical. See the [Senior design review](../artifacts/senior-design-review/README.md) for the latest information architecture, observed findings and verification scope.
 
 ## Dashboard access
 
@@ -108,7 +108,7 @@ added later, after the threat model below.
 
 The sidebar holds the product name, these views and the project list: All projects, then each
 project with the number of tasks that need a person, a filter box once there are more than eight,
-and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 210 px wide. Below 1024 px the sidebar
+and "Show all". Choosing a project scopes every view and the page title. The desktop sidebar is 224 px wide. At 1200 px and above, the ranked review queue is the principal region; active work and account health share the adjacent rail, so a long queue does not hide either. Compact screens preserve the order summary, attention, active work, accounts and projects. Below 1024 px the sidebar
 is off-canvas, opened from the menu button.
 
 The task drawer opens from every view (`t=` in the URL) and holds status, the next step, the
@@ -129,16 +129,16 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #F5F5F5 | #171717 | rail and quiet surfaces |
-| `--surface` | #FFFFFF | #1F1F1F | continuous work area, header, drawer |
-| `--surface-2` | #EFEFF0 | #292929 | quiet controls and code |
-| `--surface-3` | #E3E4E6 | #353535 | hover |
-| `--border` | #DADCE0 | #383838 | structural separators |
-| `--border-strong` | #7D8491 | #6B7280 | inputs, pressed controls (3:1) |
-| `--text` | #16181D | #E8EAEE | content |
-| `--text-muted` | #596170 | #A0A7B4 | metadata, labels |
-| `--accent` | #2454B7 | #7AA2FF | focus, selection, progress |
-| `--accent-soft` | #E7EEFD | #202D49 | selected navigation surface |
+| `--bg` | #F1F3F6 | #131923 | rail and quiet surfaces |
+| `--surface` | #FFFFFF | #1A2230 | continuous work area, header, drawer |
+| `--surface-2` | #F4F6F8 | #222D3D | quiet controls and code |
+| `--surface-3` | #E4E9F0 | #2C394B | hover |
+| `--border` | #E2E6EC | #304052 | structural separators |
+| `--border-strong` | #778391 | #8795A8 | inputs, pressed controls (3:1) |
+| `--text` | #172338 | #E9EFF7 | content |
+| `--text-muted` | #536174 | #B2BFD1 | metadata, labels |
+| `--accent` | #254E9C | #9BB9FF | focus, selection, progress |
+| `--accent-soft` | #E4ECF9 | #293C59 | selected navigation surface |
 | `--st-needs` | #C2410C | #FB923C | needs action |
 | `--st-review` | #9A5B00 | #FBBF24 | awaiting review, quota above 80 % |
 | `--st-running` | #2454D0 | #7AA2FF | running |
@@ -149,9 +149,9 @@ system setting, dark chosen in the menu); the rest of the sheet uses only `var()
 Every text color reaches 4.5:1 on `--bg`, `--surface` and `--surface-2` of its theme; the browser
 audit measures it again on the rendered page.
 
-Type: system UI font; 12 / 13 / 14 (body) / 15 (section titles) / 19 (page title) / 22 px (stat values); weight 500
-for controls, 650 for headings and selected items; tabular figures for counts and times. Spacing:
-4, 8, 12, 16, 24, 32 px. Radius: 3 px for controls, square panels and rows. Shadows only on the
+Type: system UI font; 12 / 13 / 14 (body) / 17 (section titles) / 24 (page title) / 26 px (stat values); weight 500
+for controls, 650–700 for headings and selected items; tabular figures for counts and times. Spacing:
+4, 8, 12, 16, 24, 32 px. Radius: 5 px for controls, square panels and rows. Shadows only on the
 drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
 `prefers-reduced-motion`.
 

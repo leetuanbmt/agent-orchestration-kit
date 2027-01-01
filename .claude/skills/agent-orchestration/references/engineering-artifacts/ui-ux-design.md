@@ -12,6 +12,22 @@
 
 Cover relevant loading, empty, offline, error, permission, denied, validation, confirmation, latency and recovery states. Keep mobile and web flows explicit; parity is behavior against the approved flow, not necessarily identical layouts.
 
+## Senior design review (before implementation and again on the running product)
+
+Do not start from a component library, a generated mockup, or an existing design as the truth. First establish the primary actor, top user decisions, information priority, context/authority, repeated operations and costly mistakes. Research 2–3 relevant product patterns for unfamiliar flows; compare their user-job fit, not their colors. Record the chosen direction and rejected alternative. Use the existing design system unless the evidence justifies a change.
+
+| Dimension | Observable acceptance to define before design | Observed screen / issue / severity |
+|---|---|---|
+| Product comprehension | A new reviewer can identify where they are, what is happening, what requires them, and what they can safely do within one screen | |
+| Information architecture | Primary workflow precedes supporting data; repeated work is low-friction; dense tables align data; drill-down keeps context | |
+| Visual hierarchy | One dominant action per decision, legible type scale and spacing, restrained semantic color, consistent grouping and alignment; no decorative card/badge proliferation | |
+| Interaction and feedback | Clear control affordance, keyboard focus, selected/disabled/loading/empty/error/offline/denied states, reversible navigation and safe confirmations | |
+| Responsive/platform fit | Real compact, wide, landscape and resized surfaces with appropriate navigation and text wrapping; native conventions where relevant; no pretending browser viewport equals native | |
+| Accessibility | Contrast, target sizes, focus order, keyboard/screen-reader labels, reflow, scale and localization; color is not the only state cue | |
+| System consistency | Tokens, icons, components, visible copy and actual state semantics agree across screens; shared renderer and native chrome assessed separately | |
+
+Use the above as a decision rubric, not a numerical taste score. Require screenshots from actual product execution with realistic deterministic data, both before and after when modifying an existing product. Compare the same viewport, theme, scenario and state. Include negative, empty, error, permission and long-text states where relevant. Inspect full screenshots and focused crops manually, independently of the implementer when the change is material. Record concrete visual observations and task comprehension, not “looks good”. A pixel regression check proves stability only; passing E2E or accessibility checks does not establish visual quality. The reviewer must identify a changed artifact/revision, actual screenshot path, expected/observed result, severity, and the remaining gaps. Material visual or usability findings prevent visual approval; absent native/device/independent evidence is NOT_RUN/BLOCKED, never approved by inference.
+
 ## Design–implementation verification
 
 | Scenario / TC ID | Platform, viewport, data | Approved expectation and asset/version | Observed behavior / screenshot & build | Verdict |

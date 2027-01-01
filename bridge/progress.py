@@ -546,7 +546,7 @@ def snapshot(roots: list[str] | None = None, now: float | None = None, *, includ
                                   "objective": task["objective"], "since": task["updated_at"],
                                   "reason": pause_reason(task["failure"]) if task["exception"] == "paused" else None,
                                   "command": task["command"]})
-            if task["state"] in {"RUNNING", "VERIFYING"}:
+            if task["state"] in {"RUNNING", "VERIFYING"} and task["exception"] != "runner_dead":
                 attempts = [a for a in data["attempts"] if a.get("task_id") == task["task_id"]]
                 latest = max(attempts, key=lambda a: a.get("n", 0), default={})
                 quotas = [q for q in data["account_quota"] if q.get("name") == task["account"]]

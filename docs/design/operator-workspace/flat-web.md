@@ -15,11 +15,13 @@ Both references are static source comparison, not upstream runtime benchmarking.
 
 | Surface | Design choice |
 |---|---|
-| Navigation and scope | 210px neutral rail, compact rows and slim active indicator; 56px top bar, narrow scope/filter row; mobile retains one-row header and accessible menu. |
-| Home | Real next action in a small row, single KPI strip, queue/active work as rows, contiguous capacity/project sections and consistently aligned worktree columns. |
+| Navigation and scope | 224px blue-neutral rail, clear active surface and a 72px wide-screen header; 56px compact header, explicit scope toolbar, accessible menu and touch targets. |
+| Home | One next-action strip with clear primary control; summary strip; ranked queue on the left and active work/provider health on the right at ≥1200px; stack on smaller screens. Worktree table below. |
 | Tasks and Board | Quiet table, restrained row hover, compact columns, board lanes separated structurally rather than decorative card panels. |
 | Accounts | Provider handoffs remain actual copied commands. Rows group identity/status/error, usage and runtime capacity without changing account/permission data. |
 | Workflows and Settings | Real workflow steps in flat rows; settings sections with command handoffs, no ornamental panels. |
-| Task inspector | Evidence before action; compact checkout/state, line-separated verification, changed files, review form; no browser permission expansion. |
+| Task inspector | Evidence before action; clear task title and checkout/state, neutral read-only notice (not red), distinct next action, line-separated verification, changed files, review form; no browser permission expansion. |
 
 No endpoint, dependency, action authority, security check, or provider lifecycle was changed. Existing EN/VI and permission/recovery behavior retained. The detailed before/after evidence lives in `docs/artifacts/flat-ui/web`.
+
+Senior design review and current runtime evidence: [visual acceptance and findings](../../artifacts/senior-design-review/README.md).

@@ -195,6 +195,8 @@ const scenarios = {
       await page.waitForFunction(() => /Live/.test(document.getElementById('live').textContent));
       await page.evaluate(() => document.fonts.ready);
       // Seed durations still vary, even after moving all timestamps to the fixed clock.
+      // Unmasked runtime evidence for visual judgment, separate from the pixel baseline.
+      await page.screenshot({path: path.join(cfg.shots, name + '-review.png'), animations: 'disabled', caret: 'hide'});
       const actual = await page.screenshot({ animations: 'disabled', caret: 'hide',
         mask: [page.locator('.attempt-log-section, .cell-updated, .card-meta, .attention-head'),
           page.locator('#project-cards td:last-child'),
@@ -255,6 +257,14 @@ const scenarios = {
         await page.selectOption('#theme', theme);
         for (const view of ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings']) {
           await open(page, `#view=${view}&s=all`);
+          if (view === 'workflows') {
+            const centered = await page.locator('#workflow-empty-command .attention-command').evaluate(node => {
+              const outer = node.closest('#workflow-empty').getBoundingClientRect();
+              const inner = node.getBoundingClientRect();
+              return Math.abs((inner.left + inner.right - outer.left - outer.right) / 2) < 2;
+            });
+            check('empty workflow command follows the centered recovery message', centered);
+          }
           await shot(`${view}-${theme}`);
         }
         await open(page, '#view=tasks&s=all');
@@ -317,6 +327,31 @@ const scenarios = {
     const ids = await rows(page).locator('.task-line code').allTextContents();
     check('workflow search lists exactly its two steps',
       JSON.stringify(ids.sort()) === JSON.stringify([cfg.tasks.first, cfg.tasks.second].sort()), ids);
+  },
+
+  async mixed_triage(page) {
+    await open(page);
+    check('blocked work outranks review while the live runner is executing',
+      await page.locator('#triage-title').innerText() === 'Blocked');
+    check('healthy active runner is counted', await page.locator('#summary [data-key="running"] .counter-value').innerText() === '1');
+    await page.screenshot({path: cfg.shots + '/mixed-live.png'});
+    process.kill(cfg.runnerPid, 'SIGKILL'); // disposable test runner only
+    await page.waitForFunction(() => document.getElementById('triage-title').textContent === 'Runner stopped', null, {timeout: 12000});
+    check('stopped runner not falsely labelled review', await page.locator('#triage-title').innerText() === 'Runner stopped');
+    check('dead runner no longer counted as running', await page.locator('#summary [data-key="running"] .counter-value').innerText() === '0');
+    check('blocked and review items remain visible', await page.locator('#attention-list').innerText().then(s => s.includes('Blocked') && s.includes('Waiting for review')));
+    await page.screenshot({path: cfg.shots + '/mixed-stopped.png'});
+    await page.locator('#triage-primary').click();
+    await page.waitForFunction(id => document.getElementById('drawer-body').textContent.includes(id), cfg.tasks.dead);
+    check('next action opens the actual stopped runner', await page.locator('.drawer-head').innerText().then(s => s.includes(cfg.tasks.dead)));
+    check('read-only dashboard does not expose task actions', await page.locator('.task-actions').count() === 0);
+    await page.keyboard.press('Escape');
+    await page.locator('#attention-list .attention-open').filter({hasText: cfg.tasks.review}).click();
+    await page.locator('.final-status').waitFor();
+    check('completed attempt does not imply task approval',
+      await page.locator('.final-status').innerText() === 'Agent-reported status: completed' &&
+      await page.locator('.drawer-head').innerText().then(s => s.includes('Waiting for review')));
+    await page.screenshot({path: cfg.shots + '/mixed-review.png'});
   },
 
   async operator(page) {
@@ -408,9 +443,18 @@ const scenarios = {
     }
   },
   async projects(page) {
+    await page.setViewportSize({width: 1440, height: 900});
     await open(page);
     const queue = page.locator('#attention-list > [data-key]');
     check('Home queue starts with six items', await queue.count() === 6);
+    const rail = await page.evaluate(() => ({
+      runs: document.getElementById('inflight-title').getBoundingClientRect().bottom,
+      accounts: document.getElementById('capacity-title').getBoundingClientRect().bottom,
+      height: innerHeight
+    }));
+    check('with a full review queue both execution and account headings remain above the fold',
+      rail.runs < rail.height && rail.accounts < rail.height, JSON.stringify(rail));
+    await page.screenshot({path: cfg.shots + '/multi-project-home.png'});
     await page.locator('#attention-toggle').click();
     check('queue toggle reveals all nine items', await queue.count() === 9);
     const names = await queue.locator('.project-tag').allTextContents();
@@ -713,10 +757,10 @@ const scenarios = {
       const summary = [...section.querySelectorAll('p')].find(p => p.textContent.includes('fake ok'));
       const raw = section.querySelector('details pre');
       return { summary: !!summary && !summary.closest('pre'), label: section.querySelector('details summary')?.textContent,
-               raw: raw ? raw.textContent : '', status: /Status: completed/.test(section.textContent) };
+               raw: raw ? raw.textContent : '', status: /Agent-reported status: completed/.test(section.textContent) };
     });
     check('final summary text shown outside a <pre>', final && final.summary, JSON.stringify(final));
-    check('final status shown as a labelled line', final && final.status, JSON.stringify(final));
+    check('agent-reported status distinguished from task decision', final && final.status, JSON.stringify(final));
     check('raw final text kept in a Raw output <details>',
           final && final.label === 'Raw output' && final.raw.includes('"summary"') && final.raw.includes('fake ok'),
           JSON.stringify(final));
@@ -969,8 +1013,8 @@ const scenarios = {
       const box = document.getElementById('sidebar').getBoundingClientRect();
       return { width: box.width, left: box.left, position: getComputedStyle(document.getElementById('sidebar')).position };
     });
-    check('the sidebar is a fixed 210 px column on a wide screen',
-          column.width === 210 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
+    check('the sidebar is a fixed 224 px column on a wide screen',
+          column.width === 224 && column.left === 0 && column.position === 'fixed', JSON.stringify(column));
     await settingsNav.click();
     check('the Settings view holds the languages and the theme',
           await page.locator('#settings-view #languages').isVisible() && await page.locator('#settings-view #theme').isVisible());
@@ -1077,13 +1121,14 @@ const scenarios = {
       return {width: innerWidth, height: innerHeight, summary: rect('summary'), queue: rect('attention'),
         running: rect('inflight-section'), capacity: rect('capacity-section'), projects: rect('projects-view')};
     });
-    const sideBySide = layout.width >= 1200
-      ? layout.queue.right <= layout.running.left && Math.abs(layout.queue.top - layout.running.top) <= 1
-      : layout.queue.bottom <= layout.running.top;
-    check('summary precedes the ranked queue, running work follows visually, capacity and projects remain below',
-          layout.summary.bottom <= layout.queue.top && sideBySide &&
-          Math.max(layout.queue.bottom, layout.running.bottom) <= layout.capacity.top &&
-          layout.capacity.bottom <= layout.projects.top, JSON.stringify(layout));
+    const decisionLayout = layout.width >= 1200
+      ? layout.queue.right <= layout.running.left && layout.queue.right <= layout.capacity.left &&
+        Math.abs(layout.queue.top - layout.running.top) <= 1 && layout.running.bottom <= layout.capacity.top &&
+        Math.max(layout.queue.bottom, layout.capacity.bottom) <= layout.projects.top
+      : layout.queue.bottom <= layout.running.top && layout.running.bottom <= layout.capacity.top &&
+        layout.capacity.bottom <= layout.projects.top;
+    check('summary precedes review, execution and capacity; wide screens place provider health beside decisions',
+          layout.summary.bottom <= layout.queue.top && decisionLayout, JSON.stringify(layout));
     await page.setViewportSize({width: 390, height: 844});
     const phoneOrder = await page.evaluate(() => ['summary', 'attention', 'inflight-section', 'capacity-section', 'projects-view']
       .map(id => document.getElementById(id).getBoundingClientRect().top));
