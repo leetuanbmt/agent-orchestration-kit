@@ -330,10 +330,15 @@ const scenarios = {
       // Seed durations still vary, even after moving all timestamps to the fixed clock.
       // Unmasked runtime evidence for visual judgment, separate from the pixel baseline.
       await page.screenshot({path: path.join(cfg.shots, name + '-review.png'), animations: 'disabled', caret: 'hide'});
-      const actual = await page.screenshot({ animations: 'disabled', caret: 'hide',
-        mask: [page.locator('.attempt-log-section, .cell-updated, .card-meta, .attention-head'),
-          page.locator('#project-cards td:last-child'),
-          page.locator('#drawer-body > dl').filter({ has: page.locator('dt', { hasText: 'Started' }) })] });
+      // The drawer overlays the table. Playwright masks by bounding box even
+      // for covered elements; background masks must never obscure evidence.
+      const drawerOpen = await page.locator('#drawer').isVisible();
+      const mask = drawerOpen
+        ? [page.locator('#drawer .attempt-log-section'),
+          page.locator('#drawer-body > dl').filter({ has: page.locator('dt', { hasText: 'Started' }) })]
+        : [page.locator('.cell-updated, .card-meta, .attention-head'),
+          page.locator('#project-cards td:last-child')];
+      const actual = await page.screenshot({ animations: 'disabled', caret: 'hide', mask });
       const baseline = path.join(baselineDir, name + '.png');
       if (cfg.update) {
         fs.writeFileSync(baseline, actual);
@@ -903,7 +908,7 @@ const scenarios = {
     // The fake agent's final text is a JSON object whose summary is "fake ok".
     const final = await page.evaluate(() => {
       const section = [...document.querySelectorAll('#drawer-body .drawer-section')]
-        .find(s => /Final summary/.test(s.querySelector('h3')?.textContent || ''));
+        .find(s => /Agent report/.test(s.querySelector('h3')?.textContent || ''));
       if (!section) return null;
       const summary = [...section.querySelectorAll('p')].find(p => p.textContent.includes('fake ok'));
       const raw = section.querySelector('details pre');

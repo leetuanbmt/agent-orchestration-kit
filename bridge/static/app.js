@@ -1657,7 +1657,6 @@ function groupInspector(body, task, actions) {
   if(checks && scope && files && final) {
     const content=el('div',undefined,'evidence-content');
     const supporting=el('div',undefined,'evidence-supporting');
-    text(final.querySelector('h3'),tr('agentReport'));
     checks.before(content);
     if(task.state==='BLOCKED' && task.scope_violations?.length) {
       const blocking=el('div',undefined,'blocking-evidence');
@@ -1780,6 +1779,7 @@ function renderDetail() {
   const files = section('files');
   files.append(task.files?.length ? changedFiles(task.files) : el('p', tr('none'), 'muted'));
   const summary = section('final');
+  text(summary.querySelector('h3'), tr('agentReport'));
   summary.append(...finalSummary(task.final));
   const reviews = section('reviews');
   if (!task.reviews?.length) reviews.append(el('p', tr('none'), 'muted'));

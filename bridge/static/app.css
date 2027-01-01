@@ -1051,7 +1051,7 @@ progress::-webkit-progress-value { background:var(--accent); }
 #drawer .blocking-evidence .alert h3 { color:var(--st-blocked); font-size:15px; font-weight:650; }
 #drawer .blocking-evidence .alert li { color:var(--st-blocked); }
 #drawer .blocking-evidence .evidence-empty { padding:0; background:transparent; }
-#drawer .inspector-pane .command { resize:none; field-sizing:content; min-height:38px; max-height:100px; overflow:auto; border-radius:8px; }
+#drawer .command { resize:none; field-sizing:content; min-height:38px; max-height:100px; overflow:auto; border:0; border-radius:8px; }
 #drawer .inspector-pane[data-pane="activity"] dl { max-width:720px; grid-template-columns:minmax(100px,145px) minmax(0,1fr); column-gap:16px; row-gap:5px; margin-block:10px; }
 #drawer .inspector-pane[data-pane="activity"] h3 { margin:16px 0 8px; color:var(--text); font-size:14px; }
 #inbox-list { scrollbar-gutter:stable; }
