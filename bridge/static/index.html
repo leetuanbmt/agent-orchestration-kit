@@ -28,16 +28,26 @@
       <header class="topbar" id="topbar">
         <button id="menu-button" type="button" aria-controls="sidebar" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button>
         <div class="page-heading"><h1 id="page-title"></h1><p id="page-subtitle"></p></div>
-        <span id="live" class="live" role="status"></span>
+        <div class="status-tools"><span id="authority" class="authority"></span>
+          <span id="live" class="live" role="status"></span>
+          <button id="refresh" type="button" class="refresh-button" aria-label="Refresh">↻</button></div>
       </header>
       <p id="offline-banner" class="banner" role="status" hidden></p>
       <main id="content" tabindex="-1">
+        <section id="workspace-context" class="workspace-context" hidden aria-label="Workspace">
+          <div class="workspace-copy"><p id="workspace-eyebrow" class="eyebrow"></p><p id="workspace-name"></p><p id="workspace-location" class="muted"></p></div>
+          <div class="workspace-actions"><label class="workspace-picker"><span id="workspace-picker-label" class="sr-only"></span><select id="workspace-switch"></select></label><button id="workspace-settings" type="button"></button></div>
+        </section>
         <section id="overview-view" class="page-column">
           <div id="overview-loading" class="skeleton">
             <span id="overview-loading-text" class="sr-only"></span>
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          </div>
+          <div id="triage" class="triage" hidden>
+            <div class="triage-copy"><p id="triage-label" class="eyebrow"></p><h2 id="triage-title"></h2><p id="triage-subtitle"></p></div>
+            <div class="triage-actions"><button id="triage-primary" type="button" class="primary-button"></button><button id="triage-secondary" type="button"></button></div>
           </div>
           <div id="summary" class="summary" hidden></div>
           <div id="overview-activity" class="overview-activity">
@@ -99,6 +109,13 @@
           </div>
           <details id="finished" class="finished"><summary id="finished-summary"></summary><div id="finished-cards" class="lane-cards finished-cards" role="list"></div></details>
         </section>
+        <section id="workflows-view" class="page-column" aria-labelledby="workflows-title" hidden>
+          <header class="section-intro"><div><h2 id="workflows-title" class="section-title"></h2><p id="workflows-hint" class="muted"></p></div>
+            <label class="workflow-filter"><span id="workflow-search-label"></span><input id="workflow-search" type="search" autocomplete="off"></label></header>
+          <p id="workflows-count" class="muted"></p>
+          <div id="workflow-cards" class="workflow-cards" role="list"></div>
+          <div id="workflow-empty" class="empty" hidden><p id="workflow-empty-text"></p><div id="workflow-empty-command"></div></div>
+        </section>
         <section id="accounts-view" class="page-column" aria-labelledby="accounts-title" hidden>
           <h2 id="accounts-title" class="sr-only"></h2>
           <div id="accounts-loading" class="skeleton">
@@ -108,6 +125,7 @@
             <div class="skeleton-row" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           </div>
           <div id="accounts-body" hidden>
+            <section class="panel provider-intro" aria-labelledby="provider-title"><h2 id="provider-title" class="section-title"></h2><p id="provider-note" class="muted"></p><div id="provider-metrics" class="mini-metrics"></div><div id="provider-commands" class="command-grid"></div></section>
             <div id="account-cards" class="account-grid" role="list"></div>
             <div id="fallback-panels" class="fallback-panels"></div>
             <div id="accounts-empty" class="empty" hidden><p id="accounts-empty-text"></p><div id="accounts-empty-command"></div></div>
@@ -128,6 +146,14 @@
           <section class="panel settings-block" aria-labelledby="language-title">
             <h3 id="language-title" class="section-title"></h3>
             <div id="languages" class="lang-group" role="group"></div>
+          </section>
+          <section class="panel settings-block" aria-labelledby="project-config-title">
+            <h3 id="project-config-title" class="section-title"></h3><p id="project-config-note" class="muted"></p>
+            <div id="config-paths" class="config-paths"></div><div id="config-commands" class="command-grid"></div>
+          </section>
+          <section class="panel settings-block" aria-labelledby="artifact-title">
+            <h3 id="artifact-title" class="section-title"></h3><p id="artifact-note" class="muted"></p>
+            <div id="artifact-commands" class="command-grid"></div>
           </section>
           <section class="panel settings-block" aria-labelledby="about-title">
             <h3 id="about-title" class="section-title"></h3>

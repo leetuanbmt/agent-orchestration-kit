@@ -103,8 +103,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 
 **Monitoring and setup**
 
-- **Dashboards.** A terminal dashboard, table/JSON CLI views and a localhost web dashboard
-  covering every project on the machine, where you can also review, run, resume and cancel tasks.
+- **Operator workspace.** Interactive terminal dashboard, readable CLI/JSON, localhost Web and an optional native Desktop window. Every surface uses the same local task state and authorization; desktop and Web are not separate execution engines.
 - **Project-scoped setup.** `aok init` writes only project files; it never edits
   `~/.claude`, `~/.codex` or global MCP configuration.
 
@@ -119,9 +118,7 @@ a repeatable, auditable delegation loop in one repository, without a hosted serv
 | Irreversible steps | Up to the agent | A human runs `aok approve` in a terminal |
 | History | Chat scrollback | Every state change is an event in `bridge.db` |
 
-What it is not: a hosted service, a desktop app or a general sandbox for untrusted code. It is a
-local CLI and MCP server for one repository at a time; parallel writing tasks need separate
-worktrees (see [Roadmap](#roadmap)).
+What it is not: a hosted service or a general sandbox for untrusted code. The optional native Desktop window hosts the authenticated local dashboard without a new execution engine. Parallel writing tasks need separate worktrees (see [Roadmap](#roadmap)).
 
 **Typical uses**
 
@@ -186,7 +183,7 @@ and reviews, and Codex executes.
 > so task history and credentials do not move. The old executable is not an alias.
 
 
-The portable wheel supports the independent CLI, local Web/TUI, stdio MCP, host adapter exports and [Python SDK](docs/integrations.md). For platform-specific setup, including Windows and WSL2, use [Install and operate](docs/platforms.md). Run `aok doctor` before attempting native execution.
+The portable wheel supports the independent CLI, local Web/TUI, stdio MCP, host adapter exports and [Python SDK](docs/integrations.md). The optional native desktop renderer is separately installed; see [Desktop setup and limits](docs/design/desktop.md). For platform-specific setup, including Windows and WSL2, use [Install and operate](docs/platforms.md). Run `aok doctor` before attempting native execution.
 
 ```bash
 git clone https://github.com/leetuanbmt/agent-orchestration-kit.git ~/tools/agent-orchestration-kit
@@ -279,7 +276,7 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
                 → bridge_workflow_status (DONE / INCOMPLETE / WAITING)
 ```
 
-**5. Follow progress** with `aok` (terminal dashboard) or `aok web`. In a narrow terminal, F1/F2/F3 switch Tasks, Detail and Accounts. See
+**5. Follow progress** with `aok` (terminal dashboard), `aok web --open`, or `aok desktop` with the optional renderer installed. In a narrow terminal, F1/F2/F3 switch Tasks, Detail and Accounts. See
 [Monitoring](#monitoring).
 
 <img alt="Web command center with task triage, active work and account capacity" src="docs/images/web-overview-light.png" width="900">
@@ -606,6 +603,8 @@ focused row.
 | Key | Action |
 |---|---|
 | `Tab` / `Shift+Tab`, `↑` `↓` | Move between panels and rows (the mouse works too) |
+| `F1` / `F2` / `F3` | Tasks / evidence detail / accounts |
+| `F4` / `F5` | Registered projects / provider onboarding and health guidance |
 | `Enter` | Actions for the selected task or account |
 | `/` | Search tasks by id, state, agent or objective |
 | `g` / `t` | Run a ready task / resume a paused, failed or rework task |
@@ -627,14 +626,28 @@ aok usage         # per-account limits: used, remaining, reset time
 aok account-list  # accounts and login state; --all adds profiles and unused CLIs
 aok list          # tasks of this project, newest first
 aok tasks         # tasks of every project and worktree on this machine
+aok status T0001  # selected task state and next action
+aok result T0001  # verification, review, evidence and limitations
 ```
 
 <img alt="aok list" src="docs/images/cli-list.svg" width="900">
 <img alt="aok account-list" src="docs/images/cli-accounts.svg" width="900">
+<img alt="aok result: human-readable verification and review evidence" src="docs/images/cli-result.svg" width="900">
+<img alt="Terminal provider onboarding and availability" src="docs/images/dashboard-providers.svg" width="900">
 
 The screenshots come from an end-to-end run of the installed tool on invented data (fake agent
 CLIs, a fresh `HOME`, a demo project). Regenerate them with
 `"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. For Web captures install Node and Playwright (the versions in CI). The demo uses fake providers and a fresh temporary project; the screenshots do not prove live inference, and Web account states are recorded routing states, not live login probes.
+
+### Optional native Desktop window
+
+`aok desktop` starts a native renderer over the same authenticated loopback dashboard.
+Install the optional renderer using [Desktop setup and limits](docs/design/desktop.md).
+The normal command requires a graphical session; no authentication or human approval boundary
+changes. Windows remains read-only. The image below is a **real QtWebEngine offscreen smoke test**,
+not physical desktop or macOS/Windows verification.
+
+<img alt="AOK native QtWebEngine offscreen smoke: read-only operator workspace" src="docs/artifacts/operator-ui/desktop/desktop-offscreen-overview.png" width="900">
 
 ### Web dashboard
 
@@ -672,6 +685,7 @@ label, never by color alone. The design rules and the accessibility checks are i
 [docs/design/web-dashboard.md](docs/design/web-dashboard.md).
 
 <img alt="Accounts view in the dark theme: quota windows and recorded account routing state" src="docs/images/web-accounts-dark.png" width="900">
+<img alt="Actual workflow workspace — registered tasks and evidence" src="docs/images/web-workflows-light.png" width="900">
 
 <img alt="Task inspector with lifecycle, next step and verification evidence before review" src="docs/images/web-drawer-light.png" width="640"> <img alt="Phone layout of Home with the menu button" src="docs/images/web-mobile-light.png" width="240">
 

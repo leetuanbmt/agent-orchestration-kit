@@ -1,0 +1,9 @@
+Using CPython 3.12.16 interpreter at: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12
+Creating virtual environment at: /tmp/aok-ui-wheel-smoke/venv
+Activate with: source /tmp/aok-ui-wheel-smoke/venv/bin/activate
+Using Python 3.12.16 environment at: /tmp/aok-ui-wheel-smoke/venv
+error: No solution found when resolving dependencies
+  cause: Because mcp was not found in the cache and agent-orchestration-kit==0.1.0 depends on mcp>=2.3.0,<3, we can conclude that agent-orchestration-kit==0.1.0 cannot be used.
+         And because only agent-orchestration-kit==0.1.0 is available and you require agent-orchestration-kit, we can conclude that your requirements are unsatisfiable.
+
+hint: Packages were unavailable because the network was disabled. When the network is disabled, registry packages may only be read from the cache.

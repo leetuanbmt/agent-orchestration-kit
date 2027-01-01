@@ -7,6 +7,31 @@ if (launchParams.has("code")) {
 
 const I18N = {
   en: {
+    workflows:'Workflows', workflowsSubtitle:'Track related steps and decisions across repositories',
+    workflowHint:'Planner workflows from the local registry; individual tasks remain in Tasks.',
+    workflowCount:'{n} recent workflows · up to 50 requests from the local registry', workflowEmpty:'No planner workflows in this scope.', workflowNoMatch:'No workflow matches this search.',
+    workflowSearch:'Find workflow', workflowSearchPlaceholder:'Workflow ID or objective', workflowSteps:'Open workflow steps', workflowPlan:'Plan a workflow in the project terminal',
+    workflowQueue:'Queued', workflowBuild:'Building', workflowCheck:'Verifying', workflowReview:'Review', workflowDone:'Done', workflowUnknown:'No active stage',
+    workspace:'Workspace', workspaceAll:'All workspaces', workspaceScope:'Current scope', workspacePick:'Choose workspace', workspaceSettings:'Project settings',
+    workspaceSelected:'{n} registered workspaces', workspaceSingle:'1 registered workspace', workspaceRoot:'Work from the named checkout in your terminal.',
+    authorityLocal:'Local actions', authorityRead:'Read only', authorityObserver:'Observer', authorityOffline:'Offline', authorityPending:'Connecting',
+    refresh:'Refresh now', triageLabel:'Operator workspace', triageReview:'A decision is waiting', triageReady:'Your next task is ready', triageRunning:'Execution in progress', triageClear:'No action needed right now',
+    triageAttention:'{n} waiting on you · {objective}', triageReadyHint:'{id} · {objective}', triageRunningHint:'{n} active task(s); results appear when verification finishes.', triageClearHint:'Inspect history or create a task in the project terminal.',
+    inspectNext:'Inspect next', openNext:'Open next task', viewBoard:'View board', viewHistory:'View task history', openWorkflows:'View workflows',
+    providerTitle:'Provider & account operations', providerNote:'Routing state and saved usage only; a shared account totals may span multiple projects. Authentication and installation must be checked in a trusted terminal; this page does not probe providers.',
+    providerAvailable:'Routing available', providerAttention:'Needs attention', providerSlots:'Slots in use', providerList:'Discover installed providers', providerHealth:'Check provider authentication', providerDoctor:'Inspect host capabilities without login',
+    projectConfig:'Project configuration', projectConfigNote:'Settings are owned by the selected project. Open a terminal in its exact checkout. Local account and routing files are not edited in the browser.',
+    configSettings:'Project settings', configAccounts:'Local account settings', configOrchestration:'Agent and role routing', configLogs:'Local export folder', configCheck:'Validate project settings', configMigrate:'Preview legacy migration',
+    artifactsTitle:'Engineering artifact paths', artifactNote:'Inspect configured and conventional directories without creating files or granting write permission. Flat paths can be inspected directly. If the configured path contains a feature/module/task placeholder, the corresponding explicit scope is required; there is no automatic fallback.',
+    artifactBA:'BA requirements & stories', artifactDev:'DEV module/task plans', artifactQC:'QC cases and evidence', artifactLead:'FDE and lead artifacts', artifactFeatureExample:'Feature-scoped example (replace your-feature)',
+    nextExecute:'This task is ready. Inspect scope and verify the target checkout before starting.', nextRead:'Inspect the recorded evidence; no execution is needed.', nextWait:'Wait for a dependency or a runner update.',
+    terminalOnly:'Human approval must be typed in the trusted project terminal.', readonlyHint:'This dashboard is read-only; use the authorized project terminal for actions.',
+    offlineAction:'Data may be stale. Reconnect before submitting any action.', runningAccepted:'Start requested. Waiting for the recorded task state to change.', pendingConfirm:'No start confirmation yet. Check the task state in a trusted terminal before retrying.', pendingReset:'Release local pending state', pendingResetHint:'This only releases the local browser hold after independent confirmation; it does not change the task.',
+    abandonCancel:'Keep task', requestUnknown:'Cannot confirm whether the request completed. Refresh and verify state before retrying.',
+    actionSending:'Submitting request…', checkout:'Checkout', evidenceLabel:'Verification evidence', recorded:'Recorded', scopeClear:'No recorded scope violations',
+    checksUnknown:'No checks recorded', reviewEvidence:'Review recorded checks, scope, files and final summary before deciding.',
+    worktreeTitle:'Registered worktrees', projectCommands:'Project commands', openWorkspace:'Open tasks',
+
     actions: 'Actions', readDiff: 'Read the diff with the Next step command before deciding.', reviewDecision: 'Review decision',
     actionsEnabled: 'Actions enabled · start with --read-only to turn them off',
     actionRework: 'Rework', actionBlock: 'Block', submitReview: 'Submit review', actionRun: 'Run',
@@ -24,7 +49,7 @@ const I18N = {
     allProjects: 'All projects', allWorktrees: 'All worktrees', clear: 'Clear filters', noMatches: 'No task matches these filters',
     viewTasks: 'View tasks', projectCounts: 'Needs action {needs} · Open {open} · Done {done}',
     showWorktrees: 'Show {n} worktrees without open tasks', hideWorktrees: 'Hide {n} worktrees without open tasks',
-    tokenRequired: "Open the link printed by aok web again (restart it if the link was used).",
+    tokenRequired: "Open the link printed by aok web (restart it if the link was used). In Desktop, close and reopen the application.",
     brand: 'Agent Orchestration Kit', brandCaption: 'WORKSPACE CONTROL', skipContent: 'Skip to content',
     overviewSubtitle: 'Decisions, active work and account capacity', tasksSubtitle: 'Find a task and see its next step',
     boardSubtitle: 'Follow work across execution stages', accountsSubtitle: 'Agent availability, usage and fallback',
@@ -34,7 +59,7 @@ const I18N = {
     filterProjects: 'Filter projects', filterProjectsPlaceholder: 'Filter projects', needYouCount: '{n} need you',
     showAllProjects: 'Show all ({n})', showFewerProjects: 'Show fewer', noProjectMatch: 'No project matches',
     aboutCli: 'Command-line tool: aok',
-    aboutData: "Data comes from each project's bridge database, read-only; actions run through the command-line tool.",
+    aboutData: "This local dashboard reads project data. Supported actions use the AOK CLI; authorization remains server-side.",
     aboutRefresh: 'Refreshes every 3 seconds while this page is visible.', shortcuts: 'Keyboard shortcuts',
     shortcutQueue: 'Previous or next item waiting on you', shortcutEsc: 'Close panels and menus',
     shortcutSearch: 'Focus the search box',
@@ -90,7 +115,7 @@ const I18N = {
     fallbackTitle: 'Quota fallback', on: 'On', off: 'Off', agentOff: '(off)',
     fallbackThreshold: 'Moves when less than {n}% quota is left', fallbackAtZero: 'Moves only when the quota runs out',
     fallbackCandidates: 'Candidates: {list}', fallbackRoleOrder: "the executor role's agents in order",
-    fallbackPolicy: 'A person sets this policy in .ai/orchestrator.yaml (routing.quota_fallback); it cannot be changed here.',
+    fallbackPolicy: 'A person sets this policy in .aok/orchestrator.yaml (routing.quota_fallback); it cannot be changed here.',
     liftedReset: 'Quota mark lifted: the window reset', liftedCooldown: 'Quota mark lifted: the cooldown passed',
     sinceTime: 'since {time}', window5h: '5-hour window', windowWeek: 'Weekly window',
     windowMinutes: '{n}-minute window', windowUsage: 'Usage window', meterLabel: '{label}: {n}% used',
@@ -101,6 +126,31 @@ const I18N = {
     accountsHint: 'Accounts are added and logged in by a person in a terminal:'
   },
   vi: {
+    workflows:'Quy trình', workflowsSubtitle:'Theo dõi các bước và quyết định liên quan giữa các dự án',
+    workflowHint:'Quy trình do planner tạo trong registry cục bộ; tác vụ riêng nằm ở Tác vụ.',
+    workflowCount:'{n} quy trình gần đây · tối đa 50 yêu cầu từ registry cục bộ', workflowEmpty:'Chưa có quy trình planner trong phạm vi này.', workflowNoMatch:'Không có quy trình khớp tìm kiếm.',
+    workflowSearch:'Tìm quy trình', workflowSearchPlaceholder:'Mã quy trình hoặc mục tiêu', workflowSteps:'Mở các bước quy trình', workflowPlan:'Lập kế hoạch trong terminal dự án',
+    workflowQueue:'Đang chờ', workflowBuild:'Đang thực hiện', workflowCheck:'Đang xác minh', workflowReview:'Đang duyệt', workflowDone:'Hoàn tất', workflowUnknown:'Chưa có giai đoạn hoạt động',
+    workspace:'Workspace', workspaceAll:'Tất cả workspace', workspaceScope:'Phạm vi hiện tại', workspacePick:'Chọn workspace', workspaceSettings:'Cài đặt dự án',
+    workspaceSelected:'{n} workspace đã đăng ký', workspaceSingle:'1 workspace đã đăng ký', workspaceRoot:'Mở terminal đúng checkout đã nêu.',
+    authorityLocal:'Thao tác cục bộ', authorityRead:'Chỉ đọc', authorityObserver:'Quan sát', authorityOffline:'Mất kết nối', authorityPending:'Đang kết nối',
+    refresh:'Làm mới ngay', triageLabel:'Không gian vận hành', triageReview:'Đang có quyết định cần xử lý', triageReady:'Có tác vụ sẵn sàng', triageRunning:'Đang thực thi', triageClear:'Hiện không cần xử lý',
+    triageAttention:'{n} mục chờ bạn · {objective}', triageReadyHint:'{id} · {objective}', triageRunningHint:'{n} tác vụ đang chạy; kết quả xuất hiện sau xác minh.', triageClearHint:'Xem lịch sử hoặc tạo tác vụ bằng terminal dự án.',
+    inspectNext:'Kiểm tra mục tiếp theo', openNext:'Mở tác vụ tiếp theo', viewBoard:'Xem bảng', viewHistory:'Xem lịch sử tác vụ', openWorkflows:'Xem quy trình',
+    providerTitle:'Vận hành provider và tài khoản', providerNote:'Chỉ trạng thái định tuyến và mức sử dụng đã ghi nhận; tài khoản dùng chung có thể tính tổng nhiều dự án. Xác thực và cài đặt phải được kiểm tra trong terminal đáng tin cậy; trang không gọi provider.',
+    providerAvailable:'Định tuyến khả dụng', providerAttention:'Cần xử lý', providerSlots:'Slot đang sử dụng', providerList:'Khám phá provider đã cài đặt', providerHealth:'Kiểm tra xác thực provider', providerDoctor:'Kiểm tra máy không đăng nhập',
+    projectConfig:'Cấu hình dự án', projectConfigNote:'Cấu hình thuộc quyền sở hữu của dự án đã chọn. Mở terminal đúng checkout. Tệp tài khoản và định tuyến cục bộ không chỉnh sửa từ trình duyệt.',
+    configSettings:'Cấu hình dự án', configAccounts:'Cấu hình tài khoản cục bộ', configOrchestration:'Định tuyến agent và vai trò', configLogs:'Thư mục log xuất cục bộ', configCheck:'Xác nhận cấu hình dự án', configMigrate:'Xem trước di chuyển cấu hình cũ',
+    artifactsTitle:'Đường dẫn tài liệu kỹ thuật', artifactNote:'Kiểm tra thư mục cấu hình và quy ước, không tạo tệp hoặc cấp quyền ghi. Đường dẫn phẳng có thể kiểm tra trực tiếp. Nếu đường dẫn cấu hình chứa biến feature/module/task, phải cung cấp scope tương ứng rõ ràng; không có tự động chuyển đường dẫn.',
+    artifactBA:'Yêu cầu và story BA', artifactDev:'Kế hoạch module/task DEV', artifactQC:'Testcase và evidence QC', artifactLead:'Tài liệu FDE và lead', artifactFeatureExample:'Ví dụ scope feature (thay your-feature)',
+    nextExecute:'Tác vụ sẵn sàng. Kiểm tra phạm vi và checkout trước khi bắt đầu.', nextRead:'Xem evidence đã ghi nhận; không cần thực thi.', nextWait:'Chờ phụ thuộc hoặc cập nhật từ runner.',
+    terminalOnly:'Phê duyệt của người dùng phải nhập trong terminal dự án đáng tin cậy.', readonlyHint:'Dashboard chỉ đọc; thực hiện bằng terminal dự án có quyền.',
+    offlineAction:'Dữ liệu có thể đã cũ. Kết nối lại trước khi gửi thao tác.', runningAccepted:'Đã gửi yêu cầu chạy. Đang chờ trạng thái tác vụ thay đổi.', pendingConfirm:'Chưa xác nhận bắt đầu. Kiểm tra trạng thái bằng terminal đáng tin cậy trước khi thử lại.', pendingReset:'Bỏ trạng thái chờ cục bộ', pendingResetHint:'Chỉ bỏ trạng thái chờ ở trình duyệt sau khi kiểm tra độc lập; không thay đổi tác vụ.',
+    abandonCancel:'Giữ tác vụ', requestUnknown:'Không xác nhận được yêu cầu đã hoàn tất hay chưa. Làm mới và kiểm tra trạng thái trước khi thử lại.',
+    actionSending:'Đang gửi yêu cầu…', checkout:'Checkout', evidenceLabel:'Evidence xác minh', recorded:'Đã ghi nhận', scopeClear:'Không ghi nhận vi phạm phạm vi',
+    checksUnknown:'Chưa ghi nhận kiểm tra', reviewEvidence:'Xem kiểm tra, phạm vi, tệp và tóm tắt cuối trước khi quyết định.',
+    worktreeTitle:'Worktree đã đăng ký', projectCommands:'Lệnh dự án', openWorkspace:'Mở tác vụ',
+
     actions: 'Thao tác', readDiff: 'Đọc bản diff bằng lệnh ở mục Việc tiếp theo trước khi quyết định.', reviewDecision: 'Quyết định duyệt',
     actionsEnabled: 'Đã bật thao tác · chạy với --read-only để tắt',
     actionRework: 'Làm lại', actionBlock: 'Chặn', submitReview: 'Gửi đánh giá', actionRun: 'Chạy',
@@ -118,7 +168,7 @@ const I18N = {
     allProjects: 'Tất cả dự án', allWorktrees: 'Tất cả worktree', clear: 'Xóa bộ lọc', noMatches: 'Không có tác vụ khớp với bộ lọc này',
     viewTasks: 'Xem tác vụ', projectCounts: 'Cần xử lý {needs} · Đang mở {open} · Xong {done}',
     showWorktrees: 'Hiện {n} worktree không có tác vụ mở', hideWorktrees: 'Ẩn {n} worktree không có tác vụ mở',
-    tokenRequired: "Mở lại đường dẫn do aok web in ra (khởi động lại nếu đường dẫn đã được dùng).",
+    tokenRequired: "Mở đường dẫn do aok web in ra (khởi động lại nếu đường dẫn đã được dùng). Nếu đang dùng Desktop, đóng rồi mở lại ứng dụng.",
     brand: 'Agent Orchestration Kit', brandCaption: 'ĐIỀU PHỐI WORKSPACE', skipContent: 'Đến nội dung chính',
     overviewSubtitle: 'Quyết định, tác vụ đang chạy và dung lượng tài khoản', tasksSubtitle: 'Tìm tác vụ và bước xử lý tiếp theo',
     boardSubtitle: 'Theo dõi công việc qua các giai đoạn', accountsSubtitle: 'Agent khả dụng, mức sử dụng và chuyển tài khoản',
@@ -128,7 +178,7 @@ const I18N = {
     filterProjects: 'Lọc dự án', filterProjectsPlaceholder: 'Lọc dự án', needYouCount: '{n} cần bạn',
     showAllProjects: 'Xem tất cả ({n})', showFewerProjects: 'Thu gọn', noProjectMatch: 'Không có dự án khớp',
     aboutCli: 'Công cụ dòng lệnh: aok',
-    aboutData: 'Dữ liệu lấy từ cơ sở dữ liệu bridge của từng dự án, chỉ đọc; các thao tác chạy qua công cụ dòng lệnh.',
+    aboutData: 'Dashboard cục bộ đọc dữ liệu dự án. Thao tác được hỗ trợ dùng AOK CLI; quyền được kiểm soát ở máy chủ.',
     aboutRefresh: 'Làm mới mỗi 3 giây khi trang đang hiển thị.', shortcuts: 'Phím tắt',
     shortcutQueue: 'Mục đang chờ bạn, trước hoặc sau', shortcutEsc: 'Đóng bảng và menu',
     shortcutSearch: 'Chuyển đến ô tìm kiếm',
@@ -184,7 +234,7 @@ const I18N = {
     fallbackTitle: 'Chuyển dự phòng khi hết quota', on: 'Bật', off: 'Tắt', agentOff: '(tắt)',
     fallbackThreshold: 'Chuyển khi còn dưới {n}% quota', fallbackAtZero: 'Chỉ chuyển khi quota đã hết',
     fallbackCandidates: 'Ứng viên: {list}', fallbackRoleOrder: 'các agent của vai trò executor theo thứ tự',
-    fallbackPolicy: 'Chính sách này do một người thiết lập trong .ai/orchestrator.yaml (routing.quota_fallback); không thể thay đổi tại đây.',
+    fallbackPolicy: 'Chính sách này do một người thiết lập trong .aok/orchestrator.yaml (routing.quota_fallback); không thể thay đổi tại đây.',
     liftedReset: 'Đã gỡ dấu hết quota: cửa sổ đã đặt lại', liftedCooldown: 'Đã gỡ dấu hết quota: đã qua thời gian chờ',
     sinceTime: 'từ {time}', window5h: 'Cửa sổ 5 giờ', windowWeek: 'Cửa sổ hằng tuần',
     windowMinutes: 'Cửa sổ {n} phút', windowUsage: 'Cửa sổ sử dụng', meterLabel: '{label}: đã dùng {n}%',
@@ -198,12 +248,13 @@ const I18N = {
 const $ = id => document.getElementById(id);
 const GROUPS = ['open', 'needsYou', 'awaitingReview', 'running', 'waiting', 'done', 'cancelled', 'all'];
 // The single list of views: the sidebar nav, the hash and the page title all follow it.
-const VIEWS = ['overview', 'tasks', 'board', 'accounts', 'settings'];
+const VIEWS = ['overview', 'tasks', 'board', 'workflows', 'accounts', 'settings'];
 const viewLabel = view => tr(view === 'overview' ? 'home' : view);
 const NAV_PATHS = {
   overview: 'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
   tasks: 'M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01',
   board: 'M3 4h5v16H3zM10 4h5v11h-5zM17 4h4v7h-4z',
+  workflows: 'M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 10v7h7',
   accounts: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 21v-2a4 4 0 0 0-2.5-3.7M16 3.3a4 4 0 0 1 0 7.4',
   settings: 'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6'
 };
@@ -237,6 +288,7 @@ const expanded = new Set();
 let language = navigator.language.toLowerCase().startsWith('vi') ? 'vi' : 'en';
 try { const saved = localStorage.getItem('dashboard-language'); if (['vi', 'en'].includes(saved)) language = saved; } catch {}
 let state = {view: 'overview', p: '', w: '', s: 'open', q: '', t: '', g: '', lang: language};
+let workflowQuery = '';
 let overview = null, timer = null, inFlight = false, disconnected = false, tokenRequired = false;
 let detailVersion = 0, taskData = null, detailError = '', returnFocus = null;
 let attemptLog = null, lastOk = null, technicalOpen = '';
@@ -400,6 +452,13 @@ function runningInfo(task) {
   const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - run.started_at));
   return {elapsed, timeout: run.timeout_s || 0, quota: run.quota_left == null ? null : Math.round(run.quota_left)};
 }
+function taskCheckout(pid) {
+  return (overview?.projects || []).find(p => p.pid === pid);
+}
+function detailCommand(task) {
+  if (task.command) return task.command;
+  return task.state === 'READY' && /^T[0-9]{4,}$/.test(task.task_id) ? `aok execute ${task.task_id}` : '';
+}
 function projectName(pid) {
   return projectGroups().find(g => g.members.some(m => m.pid === pid))?.project.name || tr('unknown');
 }
@@ -422,6 +481,7 @@ function renderCard(node, task) {
   const meta = el('span', `${task.agent ?? task.account ?? tr('dash')} · ${relative(task.updated_at)}`, 'card-meta muted');
   if (task.updated_at != null) attr(meta, 'title', new Date(task.updated_at * 1000).toLocaleString(state.lang));
   card.append(top, objective, meta);
+  if (task.state==='READY' && !task.orphaned) card.append(el('span',tr('openNext')+' →','card-next'));
   const run = matches(task, 'running') ? runningInfo(task) : null;
   if (run) {
     const line = el('span', undefined, 'card-progress');
@@ -636,6 +696,7 @@ function renderAccountCard(node, account) {
     attr(reported, 'title', new Date(account.observed_at * 1000).toLocaleString(state.lang)); node.append(reported);
   }
   node.append(el('p', tr('slotsBusy', {running: account.running, max: account.max_concurrency}), 'account-slots'));
+  const slots = el('progress',undefined,'slot-progress'); slots.max=Math.max(1,Number(account.max_concurrency)||1);slots.value=Math.min(slots.max,Math.max(0,Number(account.running)||0)); attr(slots,'aria-label',tr('slotsBusy',{running:account.running,max:account.max_concurrency}));node.append(slots);
   if (account.agents?.length) {
     const chips = el('div', undefined, 'agent-chips');
     for (const agent of account.agents) {
@@ -647,12 +708,16 @@ function renderAccountCard(node, account) {
 }
 // Accounts view: fallback policy per project, one card per account, recent automatic switches.
 function renderAccounts(groups) {
-  const loaded = !!overview, accounts = overview?.accounts || [], switches = overview?.switches || [];
+  const loaded = !!overview;
   text($('accounts-title'), tr('accounts'));
   $('accounts-loading').hidden = loaded || disconnected || tokenRequired; text($('accounts-loading-text'), tr('loading'));
   $('accounts-body').hidden = !loaded;
   if (!loaded || state.view !== 'accounts') return;
   groups = groups.filter(g => g.members.some(m => (!state.p || g.project.pid === state.p) && (!state.w || m.pid === state.w)));
+  const scopedIds = new Set(groups.flatMap(g=>g.members.filter(m=>!state.w || m.pid===state.w).map(m=>m.pid)));
+  const accounts = (overview?.accounts || []).filter(a=>!state.p && !state.w || (a.projects || []).some(id=>scopedIds.has(id)));
+  const switches = (overview?.switches || []).filter(item=>!state.p && !state.w || scopedIds.has(item.pid));
+  renderProviderOps(accounts);
   const multi = groups.length > 1;
   if (multi) {
     patch($('fallback-panels'), [groups], () => 'shared', item => item, (node, items) => {
@@ -689,7 +754,7 @@ function renderAccounts(groups) {
       node.append(el('p', tr(policy.enabled ? 'fallbackOnLine' : 'fallbackOffLine')), facts, el('p', tr('fallbackPolicy'), 'muted'));
     });
   }
-  patch($('account-cards'), accounts, a => a.name, a => [a, Math.floor(Date.now() / 1000)], renderAccountCard);
+  patch($('account-cards'), [...accounts].sort((a,b)=>Number(a.state==='available')-Number(b.state==='available')), a => a.name, a => [a, relative(a.since),relative(a.observed_at),quotaSummary(a)], renderAccountCard);
   $('account-cards').hidden = !accounts.length; $('accounts-empty').hidden = accounts.length > 0;
   text($('accounts-empty-text'), tr('noAccounts'));
   commandLine($('accounts-empty-command'), 'aok config-init orchestrator');
@@ -711,6 +776,97 @@ function renderAccounts(groups) {
   text($('switches-empty'), tr('noSwitches')); $('switches-empty').hidden = switches.length > 0;
   commandLine($('accounts-hint'), 'aok account-list', tr('accountsHint'));
 }
+
+function renderWorkspace(groups, selected) {
+  const checkout = state.w ? taskCheckout(state.w) : selected?.project;
+  $('workspace-context').hidden = !overview;
+  text($('workspace-eyebrow'), tr('workspaceScope'));
+  text($('workspace-name'), checkout?.name || tr('workspaceAll'));
+  text($('workspace-location'), checkout
+    ? [checkout.root, checkout.branch].filter(Boolean).join(' · ')
+    : tr(groups.length===1?'workspaceSingle':'workspaceSelected', {n: groups.length}));
+  text($('workspace-picker-label'), tr('workspacePick')); text($('workspace-settings'), tr('workspaceSettings'));
+  selectOptions($('workspace-switch'),[['',tr('workspaceAll')],...groups.map(g=>[g.project.pid,g.project.name])],state.p);
+  $('workspace-switch').onchange = event => setState({p:event.target.value,w:''});
+  $('workspace-settings').onclick = () => setState({view: 'settings'});
+  const authority = $('authority');
+  const mode = disconnected || tokenRequired ? 'Offline' : !overview ? 'Pending' : overview.observer ? 'Observer' : overview.actions ? 'Local' : 'Read';
+  text(authority, tr('authority' + mode)); attr(authority, 'class', 'authority mode-' + mode.toLowerCase());
+  attr(authority, 'title', tr(mode === 'Local' ? 'actionsEnabled' : mode === 'Offline' ? 'offlineAction' : mode === 'Observer' ? 'observerMode' : mode === 'Pending' ? 'loading' : 'readonlyHint'));
+  text($('refresh'), '↻'); attr($('refresh'), 'aria-label', tr('refresh')); attr($('refresh'), 'title', tr('refresh'));
+  $('refresh').disabled = inFlight;
+}
+function renderTriage(scoped, tasks) {
+  $('triage').hidden = !overview;
+  if (!overview) return;
+  const attention = (overview.attention || []).filter(a => scoped(a.pid));
+  const ready = tasks.filter(t => scoped(t.pid) && t.state === 'READY' && !t.orphaned).sort(boardOrder);
+  const running = (overview.running || []).filter(r => scoped(r.pid));
+  const target = attention[0] || ready[0];
+  text($('triage-label'), tr('triageLabel'));
+  text($('triage-title'), tr(attention.length ? 'triageReview' : ready.length ? 'triageReady' : running.length ? 'triageRunning' : 'triageClear'));
+  text($('triage-subtitle'), tr(attention.length ? 'triageAttention' : ready.length ? 'triageReadyHint' : running.length ? 'triageRunningHint' : 'triageClearHint',
+    {n: attention.length || running.length, id: target?.task_id || '', objective: target?.objective || ''}));
+  text($('triage-primary'), tr(attention.length ? 'inspectNext' : target ? 'openNext' : running.length ? 'viewBoard' : 'viewHistory'));
+  $('triage-primary').onclick = () => target ? openItem(target.pid, target.task_id) : setState({view: running.length ? 'board' : 'tasks', s:'all'});
+  text($('triage-secondary'), tr('openWorkflows')); $('triage-secondary').onclick = () => setState({view:'workflows'});
+}
+function workflowStatus(request) {
+  if (request.exception) return badge(request.exception, tr(request.exception));
+  const stage = {queue:'workflowQueue', build:'workflowBuild', check:'workflowCheck', review:'workflowReview', done:'workflowDone'}[request.stage] || 'workflowUnknown';
+  return badge(request.stage === 'done' ? 'done' : request.stage === 'build' || request.stage === 'check' ? 'running' : request.stage === 'review' ? 'review_wait' : 'queued', tr(stage));
+}
+function renderWorkflows(scoped, tasks) {
+  text($('workflows-title'), tr('workflows')); text($('workflows-hint'), tr('workflowHint'));
+  text($('workflow-search-label'), tr('workflowSearch')); attr($('workflow-search'), 'placeholder', tr('workflowSearchPlaceholder'));
+  if ($('workflow-search').value !== workflowQuery) $('workflow-search').value = workflowQuery;
+  const all = (overview?.requests || []).filter(r => /^W[0-9]{4,}$/.test(r.id) && scoped(r.pid));
+  const needle = workflowQuery.trim().toLocaleLowerCase();
+  const shown = all.filter(r => `${r.id} ${r.name}`.toLocaleLowerCase().includes(needle));
+  text($('workflows-count'), overview ? tr('workflowCount',{n:all.length}) : tr(disconnected?'noData':'loading'));
+  if (state.view !== 'workflows') return;
+  patch($('workflow-cards'), shown, r => `${r.pid}:${r.id}`,
+    r => [r, relative(r.updated_at), tasks.filter(t => t.pid === r.pid && t.workflow_id === r.id)], (card, r) => {
+      attr(card, 'role', 'listitem'); attr(card, 'class', 'panel workflow-card');
+      const head = el('div', undefined, 'workflow-card-head');
+      head.append(el('code', r.id), projectTagNode(r.pid), workflowStatus(r)); card.append(head, el('h3', r.name || tr('unknown')));
+      const total = Math.max(0, Number(r.total) || 0), done = Math.max(0, Number(r.done) || 0), label = tr('workflowProgress',{done,total});
+      const progress = el('progress'); progress.max = total || 1; progress.value = Math.min(done, total);
+      attr(progress,'aria-label',label); if(total)card.append(progress); card.append(el('p',label,'muted'));
+      const steps = tasks.filter(t => t.pid === r.pid && t.workflow_id === r.id).sort((a,b)=>a.task_id.localeCompare(b.task_id));
+      const list = el('ul', undefined,'workflow-steps');
+      for (const t of steps) {
+        const row = el('li'), open = button(undefined,()=>openItem(t.pid,t.task_id),'workflow-step');
+        open.append(statusBadge(t),el('code',t.task_id),el('span',t.objective)); row.append(open);list.append(row);
+      }
+      if (steps.length) card.append(list);
+      const footer = el('div',undefined,'workflow-footer');footer.append(el('span', relative(r.updated_at),'muted'),
+        button(tr('workflowSteps'),()=>setState({view:'tasks',p: state.p || (projectGroups().find(g=>g.members.some(m=>m.pid===r.pid))?.project.pid||''),w:r.pid,q:r.id,s:'all'}),'primary-button'));
+      card.append(footer);
+    });
+  $('workflow-empty').hidden = !overview || shown.length>0;
+  text($('workflow-empty-text'),tr(needle?'workflowNoMatch':'workflowEmpty'));
+  $('workflow-empty-command').hidden = !!needle;
+  commandLine($('workflow-empty-command'),'aok plan "Describe the task objective"',tr('workflowPlan'));
+}
+function projectTagNode(pid) { return el('span',projectName(pid),'project-tag'); }
+function guidedCommands(parent, commands) {
+  patch(parent,commands,c=>c[0],c=>c,(node,[label,command])=>{
+    attr(node,'class','guided-command');
+    node.append(el('p',tr(label),'guided-label'));
+    const row=el('div',undefined,'attention-command command-line');const copy=button(tr('copy'),e=>copyCommand(command,e.currentTarget),'copy-command-button');
+    row.append(el('code',command),copy);node.append(row);
+  });
+}
+function renderProviderOps(accounts) {
+  text($('provider-title'),tr('providerTitle'));text($('provider-note'),tr('providerNote'));
+  const counts = [['providerAvailable',accounts.filter(a=>a.state==='available').length],
+    ['providerAttention',accounts.filter(a=>a.state!=='available').length],
+    ['providerSlots',accounts.reduce((n,a)=>n+(Number(a.running)||0),0)]];
+  patch($('provider-metrics'),counts,c=>c[0],c=>c,(node,[label,value])=>node.append(el('span',tr(label)),el('strong',value)));
+  guidedCommands($('provider-commands'),[['providerList','aok provider list'],['providerHealth','aok provider health'],['providerDoctor','aok doctor --no-auth']]);
+}
+
 function renderOverview() {
   document.documentElement.lang = state.lang; text($('brand-text'), tr('brand'));
   text($('brand-caption'), tr('brandCaption')); text($('skip-content'), tr('skipContent'));
@@ -730,7 +886,7 @@ function renderOverview() {
   const groups = projectGroups(), tasks = overview?.tasks || [];
   const openCount = tasks.filter(t => matches(t, 'open')).length;
   const troubled = (overview?.accounts || []).filter(a => a.state !== 'available').length;
-  const counts = {tasks: overview ? openCount : 0, accounts: troubled};
+  const counts = {tasks: overview ? openCount : 0, workflows: (overview?.requests || []).filter(r=>/^W[0-9]{4,}$/.test(r.id)).length, accounts: troubled};
   patch($('nav'), VIEWS, x => x, x => [state.view, counts[x] || 0, !!overview], (node, view) => {
     const tab = button(undefined, () => { closeSidebar(true); setState({view}); }, 'nav-item');
     tab.append(navIcon(view), el('span', viewLabel(view), 'nav-label'));
@@ -742,7 +898,7 @@ function renderOverview() {
   const title = `${viewLabel(state.view)}${selected ? ` · ${selected.project.name}` : ''}`;
   text($('page-title'), title); text($('page-subtitle'), tr(state.view + 'Subtitle'));
   document.title = `${viewLabel(state.view)} · ${tr('brand')}`;
-  renderProjectNav(groups);
+  renderProjectNav(groups); renderWorkspace(groups, selected);
   attr($('menu-button'), 'aria-label', tr('menu'));
   syncSidebar();
   for (const view of VIEWS) { const node = $(`${view}-view`); if (node) node.hidden = state.view !== view; }
@@ -761,7 +917,7 @@ function renderOverview() {
   const scoped = pid => (!state.p || !!ids?.has(pid)) && (!state.w || pid === state.w);
   const filtered = tasks.filter(t => scoped(t.pid) &&
     `${t.task_id} ${t.workflow_id || ''} ${t.objective}`.toLocaleLowerCase().includes(state.q.toLocaleLowerCase()));
-  renderMonitor(scoped, tasks);
+  renderMonitor(scoped, tasks); renderTriage(scoped, tasks); renderWorkflows(scoped,tasks);
   renderHome(scoped, tasks);
   renderCapacity(scoped, groups);
   renderAccounts(groups);
@@ -800,8 +956,12 @@ function renderOverview() {
     if (task.workflow_id) line.append(el('small', task.workflow_id, 'workflow-id'));
     line.append(objective); name.append(line);
     const next = el('td', undefined, 'next-step');
-    // No command: the cell stays empty (the phone layout then drops it).
-    if (task.command) {
+    // The ready task's next decision is visible; actual execution still requires
+    // opening the task and the authorized run action. Closed rows remain quiet.
+    if (task.state === 'READY' && !task.orphaned) {
+      const inspect=button(tr('open'),event=>{event.stopPropagation();openItem(task.pid,task.task_id);},'inspect-task');
+      attr(inspect,'title',tr('nextExecute'));next.append(inspect);
+    } else if (task.command) {
       const copy = button('⧉', event => { event.stopPropagation(); copyCommand(task.command, event.currentTarget); }, 'copy-icon');
       attr(copy, 'aria-label', tr('copy')); attr(copy, 'title', task.command);
       next.append(el('span', tr(task.command.split(' ')[1]), 'next-label'), copy);
@@ -881,6 +1041,14 @@ function renderSettings() {
   text($('about-title'), tr('about')); text($('about-name'), tr('brand')); text($('about-cli'), tr('aboutCli'));
   text($('about-data'), tr('aboutData')); text($('about-refresh'), tr('aboutRefresh')); text($('shortcuts-title'), tr('shortcuts'));
   text($('shortcut-queue'), tr('shortcutQueue')); text($('shortcut-esc'), tr('shortcutEsc')); text($('shortcut-search'), tr('shortcutSearch'));
+  text($('project-config-title'),tr('projectConfig')); text($('project-config-note'),tr('projectConfigNote'));
+  const files=[['configSettings','.aok/settings.yaml'],['configAccounts','.aok/accounts.yaml'],['configOrchestration','.aok/orchestrator.yaml'],['configLogs','.aok/logs/']];
+  patch($('config-paths'),files,c=>c[0],c=>c,(node,[label,path])=>node.append(el('span',tr(label)),el('code',path)));
+  guidedCommands($('config-commands'),[['configCheck','aok config-check'],['configMigrate','aok config-migrate']]);
+  text($('artifact-title'),tr('artifactsTitle'));text($('artifact-note'),tr('artifactNote'));
+  guidedCommands($('artifact-commands'),[['artifactBA','aok artifacts inspect requirements detail_design user_stories traceability'],
+    ['artifactDev','aok artifacts inspect architecture module_plan task_plan'],['artifactQC','aok artifacts inspect testcase test_plan e2e_evidence'],
+    ['artifactLead','aok artifacts inspect fde_discovery lead_review lead_handoff'], ['artifactFeatureExample','aok artifacts inspect requirements detail_design user_stories testcase --feature your-feature']]);
 }
 // The sidebar is a column on wide screens and an off-canvas panel below 1024 px.
 function syncSidebar() {
@@ -902,7 +1070,7 @@ function closeSidebar(refocus) {
 // The overview's last section: one card per project with its worktrees.
 function renderProjects(groups, tasks) {
   text($('projects-title'), tr('projects')); $('projects-view').hidden = !overview;
-  groups = sortedGroups(groups);
+  groups = sortedGroups(groups).filter(g=>!state.p || g.project.pid===state.p);
   homeToggle('projects-toggle', groups.length, 8, homeProjectsExpanded, 'homeProjects', () => { homeProjectsExpanded = !homeProjectsExpanded; renderOverview(); });
   if (!homeProjectsExpanded) groups = groups.slice(0, 8);
   patch($('project-cards'), groups, g => g.project.pid, g => [g, tasks, expanded.has(g.project.pid), Math.floor(Date.now() / 1000)], (card, group) => {
@@ -922,7 +1090,10 @@ function renderProjects(groups, tasks) {
       if (!counts.open && !expanded.has(project.pid)) continue;
       const row = el('tr'); attr(row, 'data-key', member.pid); if (!counts.open) attr(row, 'class', 'muted');
       activate(row, () => setState({view: 'tasks', p: project.pid, w: member.pid, s: 'open', q: ''}));
-      row.append(el('td', `${member.name}${i === 0 ? ` (${tr('main')})` : ''}`), el('td', member.branch || tr('dash')), el('td', counts.needs), el('td', counts.open), el('td', counts.done), timeCell(member.updated_at)); body.append(row);
+      const cells=[el('td', `${member.name}${i === 0 ? ` (${tr('main')})` : ''}`), el('td', member.branch || tr('dash')), el('td', counts.needs), el('td', counts.open), el('td', counts.done), timeCell(member.updated_at)];
+      const labels=['worktree','branch','needsAction','open','done','updated'];
+      cells.forEach((cell,i)=>{attr(cell,'data-label',tr(labels[i]));attr(cell,'class','worktree-cell-'+labels[i]);});
+      row.append(...cells); body.append(row);
     }
     table.append(thead, body); scroll.append(table); card.append(scroll);
     const closed = group.members.filter(p => !totals([p]).open).length;
@@ -1040,7 +1211,7 @@ function renderLog(body, task, selected = null) {
 async function getJSON(url) {
   const response = await fetch(url, {credentials: 'same-origin', cache: 'no-store'});
   tokenRequired = response.status === 401;
-  if (tokenRequired) overview = null;
+  if (tokenRequired) { overview = null; taskData = null; detailError = state.t ? 'tokenRequired' : ''; stopLog(); }
   if (!response.ok) { const error = new Error(); error.status = response.status; throw error; }
   return response.json();
 }
@@ -1114,18 +1285,55 @@ function section(key, className) {
   node.append(el('h3', tr(key))); return node;
 }
 let actionNotice = null, actionBusy = false;
+const actionDrafts = new Map(), pendingActions = new Map();
+function actionDraft(key, state) {
+  const id = key + ':' + state;
+  if (!actionDrafts.has(id)) {
+    // Keep only a small, session-local draft cache; no credential fields, no persistent storage.
+    if (actionDrafts.size >= 24) actionDrafts.delete(actionDrafts.keys().next().value);
+    actionDrafts.set(id, {});
+  }
+  return actionDrafts.get(id);
+}
+function updatePending() {
+  for (const [key,pending] of pendingActions) {
+    const task = overview?.tasks.find(t=>`${t.pid}:${t.task_id}`===key);
+    if (task && (task.state !== pending.state || task.attempts_used != null && task.attempts_used !== pending.attempts)) pendingActions.delete(key);
+  }
+}
+function actionAllowed(task,key) {
+  return state.t === key && taskData?.state === task.state && !detailError && !tokenRequired &&
+    !disconnected && overview?.actions === true && !actionBusy && !pendingActions.has(key);
+}
+
 function taskActions(task) {
   const box = section('actions', 'task-actions'), key = state.t;
   const message = el('p');
   attr(message, 'role', actionNotice?.key === key && actionNotice.error ? 'alert' : 'status');
   if (actionNotice?.key === key) text(message, actionNotice.message);
+  const draft = actionDraft(key,task.state), pending = pendingActions.get(key);
   const controls = el('fieldset');
-  controls.disabled = actionBusy;
+  controls.disabled = actionBusy || disconnected || tokenRequired || !!pending;
   const legend = el('legend', tr('actions'), 'sr-only'); controls.append(legend);
   box.append(controls, message);
+  if (disconnected || tokenRequired) box.prepend(el('p',tr('offlineAction'),'action-warning'));
+  if (pending) {
+    const warning = el('p',tr(Date.now()-pending.at>15000?'pendingConfirm':'runningAccepted'),'action-warning');
+    attr(warning,'role','status'); box.prepend(warning);
+    if (Date.now()-pending.at>15000) {
+      const reset=button(tr('pendingReset'),()=>{
+        if (disconnected || tokenRequired || actionBusy) return;
+        // Release a UI latch only; never start a second task or mutate the runtime here.
+        pendingActions.delete(key); actionNotice=null; renderDetail();
+      });
+      const confirmReset=el('details',undefined,'pending-reset');
+      confirmReset.append(el('summary',tr('pendingReset')),el('p',tr('pendingResetHint')),reset);box.append(confirmReset);
+    }
+  }
   function area(form, name, label, required, max) {
     const field = el('textarea'); field.name = name; field.id = 'action-' + name;
     field.required = required; field.maxLength = max; field.rows = 3;
+    field.value = draft[name] || ''; field.oninput = ()=>{draft[name]=field.value;};
     const caption = el('label', tr(label)); caption.htmlFor = field.id;
     form.append(caption, field); return field;
   }
@@ -1135,26 +1343,38 @@ function taskActions(task) {
     const submit = el('button', tr(label), action === 'cancel' ? 'danger-action' : 'primary-action'); submit.type = 'submit'; node.append(submit);
     node.addEventListener('submit', async event => {
       event.preventDefault();
-      if (actionBusy || !node.reportValidity()) return;
+      if (!actionAllowed(task,key) || !node.reportValidity()) return;
       const body = {action, ...values()};
       if (Object.values(body).some(value => typeof value === 'string' && !value.trim())) {
         node.querySelector('textarea')?.focus(); return;
       }
-      actionBusy = true; controls.disabled = true; text(message, ''); attr(message, 'role', 'status');
+      actionBusy = true; controls.disabled = true; text(message, tr('actionSending')); attr(message, 'role', 'status');
+      // Latch both start and uncertain operations until the authoritative state changes.
+      // A lost HTTP response after server success cannot silently trigger a second mutation.
+      let serverReplied = false;
+      pendingActions.set(key,{state:task.state,attempts:task.attempts_used,at:Date.now()});
       try {
         const response = await fetch('/api/projects/' + encodeURIComponent(key.split(':')[0]) + '/tasks/' +
           encodeURIComponent(task.task_id) + '/actions', {method: 'POST', credentials: 'same-origin',
           headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || tr('actionError'));
+        serverReplied = true;
+        if (!response.ok) {
+          // A 409 rejects this state transition. Ambiguous server failures remain latched.
+          if (response.status < 500) pendingActions.delete(key);
+          throw new Error(result.error || tr('actionError'));
+        }
+        actionDrafts.delete(key+':'+task.state);
         actionNotice = {key, message: tr('actionSuccess'), error: false};
-        overview = await getJSON('/api/overview');
-        renderOverview(); await loadDetail(true);
+        overview = await getJSON('/api/overview'); updatePending();
+        renderOverview();
+        if (state.t === key) await loadDetail(true);
       } catch (error) {
-        actionNotice = {key, message: error.message || tr('actionError'), error: true};
+        actionNotice = {key, message: serverReplied ? (error.message || tr('actionError')) : tr('requestUnknown'), error: true};
         attr(message, 'role', 'alert'); text(message, actionNotice.message);
-      } finally { actionBusy = false; controls.disabled = false;
-        if (state.t === key) document.querySelector('.task-actions > fieldset')?.removeAttribute('disabled');
+      } finally {
+        actionBusy = false;
+        renderOverview(); renderDetail();
       }
     });
   }
@@ -1165,7 +1385,7 @@ function taskActions(task) {
       for (const [value, label] of [['approve', 'approve'], ['rework', 'actionRework'], ['block', 'actionBlock']]) {
         const caption = el('label'), input = el('input');
         input.type = 'radio'; input.name = 'decision'; input.value = value; input.required = true;
-        caption.append(input, el('span', tr(label))); radios.append(caption);
+        caption.append(input, el('span', tr(label))); input.checked=draft.decision===value; input.onchange=()=>{if(input.checked)draft.decision=value;}; radios.append(caption);
       }
       node.append(radios);
       const notes = area(node, 'notes', 'actionNotes', true, 4000);
@@ -1181,15 +1401,19 @@ function taskActions(task) {
     });
   }
   const reveal = button(tr('cancelTask'), () => {
-    reveal.hidden = true; cancel.hidden = false; cancel.querySelector('textarea').focus();
+    draft.cancel = true; reveal.hidden = true; cancel.hidden = false; cancel.querySelector('textarea').focus();
   }, 'cancel-action');
+  reveal.hidden = !!draft.cancel;
   controls.append(reveal);
   form('cancel', 'confirmCancel', node => {
-    node.hidden = true;
+    node.hidden = !draft.cancel;
     const reason = area(node, 'reason', 'cancelReason', true, 500);
     return () => ({reason: reason.value});
   });
   const cancel = controls.lastElementChild;
+  cancel.append(button(tr('abandonCancel'),()=>{
+    draft.cancel=false;draft.reason='';cancel.hidden=true;reveal.hidden=false;reveal.focus();
+  }));
   return box;
 }
 function codeList(items) {
@@ -1286,7 +1510,10 @@ function renderDetail() {
   text($('drawer-title'), taskData?.objective || state.t.split(':').pop());
   const body = $('drawer-body');
   const context = workflowContext();
-  const signature = JSON.stringify([state.lang, taskData, detailError, context, overview?.actions, actionNotice]);
+  const pending=pendingActions.get(state.t);
+  const activeControl=document.activeElement, hadActionFocus=activeControl?.closest('.task-actions'),
+    restoreId=hadActionFocus&&activeControl.id;
+  const signature = JSON.stringify([state.lang, taskData, detailError, context, overview?.actions, actionNotice, disconnected, tokenRequired, actionBusy, pending, pending ? Date.now()-pending.at>15000 : false]);
   if (body._signature === signature) return;
   body._signature = signature; body.replaceChildren();
   if (detailError) { stopLog(); body.append(el('p', tr(detailError)), button(tr('retry'), () => loadDetail())); return; }
@@ -1299,7 +1526,11 @@ function renderDetail() {
     body.append(drawerHead(task), details, el('p', tr('loading'))); return;
   }
   // (a) who and what, (b) where it is, (c) what to do now.
-  body.append(drawerHead(task), lifecycle(task));
+  const checkout = taskCheckout(state.t.split(':')[0]), trail = el('div',undefined,'drawer-checkout');
+  trail.append(el('strong',tr('checkout')),el('span',checkout?.root || tr('unknown')),el('code',checkout?.branch || tr('dash')));
+  body.append(drawerHead(task),trail,lifecycle(task));
+  if (disconnected || tokenRequired) body.append(el('p',tr('offlineAction'),'action-warning'));
+  else if (!overview?.actions) body.append(el('p',tr('readonlyHint'),'action-warning'));
   if (task.member || (task.kind && task.kind !== 'routine')) {
     const responsibility = el('dl');
     if (task.member) {
@@ -1311,14 +1542,18 @@ function renderDetail() {
     body.append(responsibility);
   }
   if (context) body.append(workflowSection(context));
-  if (task.command) {
-    const verb = task.command.split(' ')[1];
+  const command = detailCommand(task);
+  if (command) {
+    const verb = command.split(' ')[1];
     const callout = section('nextStep', 'callout');
-    const field = el('textarea', task.command, 'command'); field.readOnly = true; field.rows = 1; attr(field, 'aria-label', tr('command'));
-    const copy = button(tr('copy'), () => copyCommand(task.command, copy, field));
+    const field = el('textarea', command, 'command'); field.readOnly = true; field.rows = 1; attr(field, 'aria-label', tr('command'));
+    const copy = button(tr('copy'), () => copyCommand(command, copy, field));
     const commandRow = el('div', undefined, 'command-copy-row'); commandRow.append(field, copy);
-    callout.append(el('p', tr({approve: 'nextApprove', resume: 'nextResume'}[verb] || 'nextResult')), commandRow);
+    callout.append(el('p', tr({approve: 'terminalOnly', resume: 'nextResume',execute:'nextExecute'}[verb] || 'nextResult')), commandRow);
+    callout.append(el('p',tr('workspaceRoot'),'muted'));
     body.append(callout);
+  } else {
+    const callout=section('nextStep','callout'); callout.append(el('p',tr(['DONE','CANCELLED'].includes(task.state)?'nextRead':'nextWait')));body.append(callout);
   }
   const actions = overview?.actions && !['DONE', 'CANCELLED'].includes(task.state) ? taskActions(task) : null;
   const reviewBeforeAction = ['REVIEW', 'APPROVED'].includes(task.state);
@@ -1328,7 +1563,7 @@ function renderDetail() {
     attr(notice, 'role', actionNotice.error ? 'alert' : 'status'); body.append(notice);
   }
   // (d) evidence: checks, scope, changes, summary, reviews.
-  const checks = section('checks');
+  const checks = section('checks','evidence-section');
   if (!task.checks?.length) checks.append(el('p', tr('noEvidence'), 'evidence-empty muted'));
   else {
     const passed = task.checks.filter(check => check.passed === true).length;
@@ -1364,10 +1599,11 @@ function renderDetail() {
     }
     reviews.append(list);
   }
-  body.append(checks, scope);
-  // Decisions follow recorded evidence; execution/resume controls remain above diagnostics.
+  body.append(checks, scope, files, summary);
+  // Reviews follow the actual checks, scoped changes and agent summary. No recorded
+  // checks still means unverified. Approval remains server-enforced.
   if (actions && reviewBeforeAction) body.append(actions);
-  body.append(files, summary, reviews);
+  body.append(reviews);
   // (e) attempts and the live log.
   records(body, 'attempts', task.attempts, ['n', 'kind', 'outcome', 'started_at', 'ended_at', 'exit_code']);
   renderLog(body, task);
@@ -1381,14 +1617,18 @@ function renderDetail() {
   labeled(details, 'head_changed', tr(task.head_changed ? 'yes' : 'no'));
   technical.append(el('summary', tr('technical')), details, el('h3', tr('stat')), el('pre', task.stat || tr('none')));
   body.append(technical);
+  if (restoreId && !disconnected && !tokenRequired) {
+    const restored = document.getElementById(restoreId);
+    if(restored && !restored.disabled) restored.focus({preventScroll:true});
+  }
 }
 async function poll() {
   clearTimeout(timer);
   if (document.hidden || inFlight) return;
-  inFlight = true;
+  inFlight = true; $('refresh').disabled=true;
   try {
     const previous = overview;
-    overview = await getJSON('/api/overview'); disconnected = false; lastOk = new Date();
+    overview = await getJSON('/api/overview'); disconnected = false; lastOk = new Date(); updatePending();
     if (previous && state.t) {
       const relevant = data => JSON.stringify(data.tasks.find(t => `${t.pid}:${t.task_id}` === state.t));
       if (relevant(previous) !== relevant(overview)) loadDetail(true);
@@ -1400,6 +1640,8 @@ async function poll() {
     if (!document.hidden) timer = setTimeout(poll, disconnected ? 5000 : 3000);
   }
 }
+$('refresh').onclick = () => { if (!inFlight) poll(); };
+$('workflow-search').oninput = e=>{ workflowQuery=e.target.value;renderOverview(); };
 $('skip-content').onclick = event => { event.preventDefault(); $('content').focus(); };
 $('search').addEventListener('input', event => setState({q: event.target.value}, true));
 $('project-filter').addEventListener('input', event => { projectFilter = event.target.value; renderOverview(); });

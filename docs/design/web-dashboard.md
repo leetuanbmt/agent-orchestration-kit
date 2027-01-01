@@ -5,6 +5,10 @@ why it looks the way it does: the audit that started the redesign, the informati
 the design tokens and components, and the accessibility rules it follows. Change
 the dashboard against this page, and change this page when a rule changes.
 
+## Operator workspace update
+
+The current surface adds a visible local-action/read-only/offline authority badge, scoped project/worktree navigation and next-action triage, an actual workflow view, provider/settings/artifact CLI handoffs, evidence-first task review and a fail-closed pending-action hold during uncertain network responses. The underlying local server and authorization are unchanged. See [acceptance contract](operator-workspace/acceptance.md), [OSS comparison](operator-workspace/web-oss-comparison.md) and [actual before/after screenshots, fixtures and QA evidence](../artifacts/operator-ui/web/README.md). The older comparison screenshots below are labeled historical; README current images have been replaced with fresh actual captures.
+
 ## Dashboard access
 
 The printed `aok web` URL contains a one-time launch code (`/?code=...`).

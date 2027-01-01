@@ -1,0 +1,1 @@
+{"objective":"Review operator workspace readiness","kind":"routine","allowed_paths":["src/**"],"acceptance_criteria":["Status is visible in the local workspace"],"verification_commands":["python3 -c \"print('fixture')\""]}

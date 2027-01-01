@@ -1,0 +1,13 @@
+{
+  "wheel_sha256": "a7a9409c4925f3e2de5a212ca1ffc61374bd2887821fd49627c81647dce7db73",
+  "tested_source_files": {
+    "bridge/cli.py": "ecd171e0f9c44f8cc8d0eb41f353bd3a920a73c2488cf3e8abef7e9d90afaab7",
+    "bridge/desktop.py": "5d32d7fcd5957900f6b348a428116a0dc8cc1079b8c06fa0560d0686e9593409",
+    "bridge/static/app.js": "ea7dd5f64aa03166c20fb570f0824ddba5332d0f0c3f499da1a3d524cca81fea",
+    "bridge/static/app.css": "42f71652caa969dc7204d744dadc069223ae356ce6ba23b8c63ba63d5fe9cd7c",
+    "bridge/static/index.html": "430d0c04ebed4500d2a5467a1db7dc4ae35d8ee603a8f0224771dda00fe28a58",
+    "bridge/render.py": "aa3f16705d8cca0183a6e762d94c60c939c7063b76e7385725ec4b16a0c7b6da",
+    "bridge/tui.py": "cab9166dd62cb74374e391a55859372e6900db4175be4f1dcba2e6b44dcbf5e5"
+  },
+  "wheel_asset_byte_match": true
+}

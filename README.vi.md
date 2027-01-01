@@ -120,9 +120,7 @@ một vòng giao việc lặp lại được và kiểm toán được trong t�
 | Bước không thể đảo ngược | Tùy agent | Con người chạy `aok approve` trong terminal |
 | Lịch sử | Lịch sử chat | Mọi thay đổi trạng thái là một event trong `bridge.db` |
 
-Kit không phải: dịch vụ hosted, ứng dụng desktop hay sandbox tổng quát cho code không đáng tin
-cậy. Nó là CLI và MCP server cục bộ cho từng repository; task ghi song song cần các worktree riêng
-(xem [Lộ trình](#lộ-trình)).
+Kit không phải dịch vụ hosted hay sandbox tổng quát cho code không đáng tin cậy. Cửa sổ Desktop native tùy chọn dùng dashboard đã xác thực cục bộ, không thêm runtime thực thi riêng. Task ghi song song cần các worktree riêng (xem [Lộ trình](#lộ-trình)).
 
 **Cách dùng điển hình**
 
@@ -279,7 +277,7 @@ agent plans:  bridge_plan → bridge_workflow_status(wait_s) → bridge_run_work
                 → bridge_workflow_status (DONE / INCOMPLETE / WAITING)
 ```
 
-**5. Theo dõi tiến độ** bằng `aok` (dashboard terminal) hoặc `aok web`. Terminal hẹp dùng F1/F2/F3 để chuyển Tác vụ, Chi tiết và Tài khoản. Xem
+**5. Theo dõi tiến độ** bằng `aok` (dashboard terminal), `aok web --open` hoặc `aok desktop` khi đã cài renderer tùy chọn. [Cài đặt Desktop và giới hạn](docs/design/desktop.md). Terminal hẹp dùng F1/F2/F3 để chuyển Tác vụ, Chi tiết và Tài khoản. Xem
 [Theo dõi](#theo-dõi).
 
 <img alt="Dashboard điều phối với tác vụ cần xử lý, đang chạy và quota tài khoản" src="docs/images/web-overview-light.png" width="900">
@@ -601,6 +599,8 @@ cho dòng đang chọn.
 | Phím | Thao tác |
 |---|---|
 | `Tab` / `Shift+Tab`, `↑` `↓` | Chuyển giữa các panel và dòng (dùng chuột cũng được) |
+| `F1` / `F2` / `F3` | Tác vụ / chi tiết evidence / tài khoản |
+| `F4` / `F5` | Dự án đã đăng ký / hướng dẫn provider và health |
 | `Enter` | Thao tác cho task hoặc account đang chọn |
 | `/` | Tìm task theo id, trạng thái, agent hoặc mục tiêu |
 | `p` / `a` / `v` | Xem patch / approve task đang chờ con người / review task ở `REVIEW` |
@@ -621,14 +621,27 @@ aok usage         # giới hạn theo account: đã dùng, còn lại, thời đ
 aok account-list  # account và trạng thái login; --all thêm profile và CLI chưa dùng
 aok list          # task của project này, mới nhất trước
 aok tasks         # task của mọi project và worktree trên máy
+aok status T0001  # trạng thái và thao tác tiếp theo
+aok result T0001  # verification, review và evidence
 ```
 
 <img alt="aok list" src="docs/images/cli-list.svg" width="900">
 <img alt="aok account-list" src="docs/images/cli-accounts.svg" width="900">
+<img alt="aok result: verification và review evidence" src="docs/images/cli-result.svg" width="900">
+<img alt="Provider trong terminal" src="docs/images/dashboard-providers.svg" width="900">
 
 Ảnh chụp màn hình lấy từ một lượt chạy end-to-end của tool đã cài trên dữ liệu giả (agent CLI
 giả, `HOME` mới, một project demo). Tạo lại bằng
 `"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. Cài Node và Playwright đúng phiên bản CI để chụp Web. Demo dùng fixture trong project tạm; trạng thái account trên Web là trạng thái routing đã ghi nhận, không phải kết quả xác thực trực tiếp.
+
+### Cửa sổ Desktop native tùy chọn
+
+`aok desktop` dùng renderer native tùy chọn và dashboard loopback đã xác thực. Xem
+[hướng dẫn cài đặt và giới hạn](docs/design/desktop.md). Lệnh bình thường cần phiên đồ họa;
+Windows vẫn chỉ quan sát. Ảnh dưới là **kiểm thử QtWebEngine offscreen thực tế**, không phải
+kiểm chứng desktop vật lý hoặc macOS/Windows.
+
+<img alt="AOK Desktop QtWebEngine offscreen ở chế độ read-only" src="docs/artifacts/operator-ui/desktop/desktop-offscreen-overview.png" width="900">
 
 ### Dashboard web
 
@@ -666,6 +679,7 @@ luôn có ký hiệu và nhãn, không chỉ dựa vào màu. Quy tắc thiết 
 nằm trong [docs/design/web-dashboard.md](docs/design/web-dashboard.md) (chỉ có bản tiếng Anh).
 
 <img alt="View Tài khoản với theme tối: quota và trạng thái routing đã ghi nhận" src="docs/images/web-accounts-dark.png" width="900">
+<img alt="Actual workflow workspace — registered tasks and evidence" src="docs/images/web-workflows-light.png" width="900">
 
 <img alt="Ngăn chi tiết task với thanh vòng đời, bước tiếp theo và bằng chứng xác minh trước khi duyệt" src="docs/images/web-drawer-light.png" width="640"> <img alt="Trang tổng quan trên điện thoại với nút menu" src="docs/images/web-mobile-light.png" width="240">
 
