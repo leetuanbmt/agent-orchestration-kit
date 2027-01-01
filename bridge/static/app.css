@@ -729,3 +729,16 @@ progress::-webkit-progress-value { background:var(--accent); }
   .refresh-button { min-height:44px; min-width:44px; }
   .workspace-actions button,.triage-actions button,.copy-command-button,.workflow-footer button,.workflow-step { min-height:44px; }
 }
+
+/* One-time companion connection, shared by Web and native WebViews. */
+.companion-pair { display: grid; min-height: 100dvh; place-items: center; padding: 24px; }
+.companion-pair-form { width: min(100%, 420px); }
+.companion-pair-form h1 { font-size: 28px; line-height: 1.2; margin: 16px 0; }
+.companion-pair-form p { margin: 12px 0; line-height: 1.6; }
+.companion-pair-brand { font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.companion-pair-form form { display: grid; gap: 12px; margin: 24px 0; }
+.companion-pair-form input, .companion-pair-form button { min-height: 44px; width: 100%; padding: 12px; font: inherit; }
+.companion-pair-form button { cursor: pointer; }
+
+.companion-pair-form button { background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.companion-pair-form #pair-error { color: var(--st-blocked); }

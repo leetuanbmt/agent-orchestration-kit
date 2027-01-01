@@ -472,7 +472,7 @@ def _switches(data, pid, now):
     return result
 
 
-def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
+def snapshot(roots: list[str] | None = None, now: float | None = None, *, include_accounts: bool = True) -> dict:
     now = time.time() if now is None else now
     result = {"generated_at": now, "projects": [], "attention": [], "running": [],
               "activity": {"done_24h": 0, "per_hour": [0] * 24, "latest": None}, "requests": [], "tasks": [],
@@ -500,8 +500,9 @@ def snapshot(roots: list[str] | None = None, now: float | None = None) -> dict:
         tasks = _tasks(data)
         loaded = _config(root)
         project["fallback"] = _fallback(loaded[1])
-        _merge_accounts(merged_accounts, pid, data, tasks, loaded[1], now, path)
-        result["switches"].extend(_switches(data, pid, now))
+        if include_accounts:
+            _merge_accounts(merged_accounts, pid, data, tasks, loaded[1], now, path)
+            result["switches"].extend(_switches(data, pid, now))
         result["tasks"].extend({"pid": pid, "orphaned": project["root_missing"],
                                 "reason": pause_reason(t["failure"]) if t["state"] == "PAUSED" else None,
                                 **{k: t[k] for k in (

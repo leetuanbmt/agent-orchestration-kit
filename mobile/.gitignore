@@ -1,0 +1,8 @@
+**/build/
+**/.gradle/
+**/*.apk
+**/*.idsig
+**/*.keystore
+**/*.xcuserstate
+**/xcuserdata/
+.DS_Store

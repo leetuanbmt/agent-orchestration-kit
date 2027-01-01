@@ -1,0 +1,72 @@
+{
+  "source": "940549fbb19591c9c59f55b71f9c4e9faa41fd0d",
+  "base": "1266b04baa8f6d52b3142095af15c89ec634eecb",
+  "machine_status": "BLOCKED",
+  "digest": "60c5ed2b439dd9a391cd96aa66ad518540880b22389a1fc00b138076a195a92c",
+  "diff_check_exit_code": 0,
+  "changed_files": 79,
+  "findings": [
+    {
+      "severity": "medium",
+      "path": null,
+      "line": null,
+      "message": "Binary changes require a separate inspection; binary content omitted."
+    },
+    {
+      "severity": "high",
+      "path": null,
+      "line": null,
+      "message": "Patch contains redacted or non-UTF-8 content; inspect locally."
+    }
+  ],
+  "binary_inspections": [
+    {
+      "path": "docs/artifacts/desktop-distribution/desktop-offscreen-overview.png",
+      "sha256": "a2699a481ea40cb0d22e071ad44c618f416ccee3a9e820b3f5a285dd3f7886c4",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    },
+    {
+      "path": "docs/artifacts/desktop-distribution/desktop-offscreen-task-detail.png",
+      "sha256": "455e3b2198b588a8a8db6fe3abf1bf12d371d64584bfa6b57d4d535a8b75b216",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    },
+    {
+      "path": "docs/artifacts/native-dogfood/pair-desktop.png",
+      "sha256": "acef2c5627d296649d81ba5aade5ee2d695d3a1814386dd444da00a0746e901c",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    },
+    {
+      "path": "docs/artifacts/native-dogfood/web-desktop-task.png",
+      "sha256": "17a91767b13ddc4596051a27d9eb924d7d1437a72db880c10682572ee3889276",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    },
+    {
+      "path": "docs/artifacts/native-dogfood/web-local-routing.png",
+      "sha256": "a47796c23867862f99a8610532960e86e8ced23c2e7a5cfa62095e732ba084d0",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    },
+    {
+      "path": "docs/artifacts/native-dogfood/web-mobile-viewport-task.png",
+      "sha256": "5d73d21bebe622fcad0af83ee3dacc594cad31744c1414429f5f52d950d8da24",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    },
+    {
+      "path": "mobile/ios/AOKCompanion/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "sha256": "0066bac0911f0decdc89861df9b8f8666595b3366b0abd710d31ac4049e5ee51",
+      "inspection": "actual PNG image inspected; synthetic fixture or native icon, no credentials"
+    }
+  ],
+  "redaction_inspection": {
+    "added_line_pattern_matches": 11,
+    "files": [
+      "mobile/ios/AOKCompanion/Origin.swift",
+      "mobile/ios/AOKCompanionUITests/CompanionUITests.swift",
+      "mobile/scripts/android-e2e.py",
+      "mobile/scripts/companion_fixture.py"
+    ],
+    "classification": "variable/parameter declarations and password-field identifiers; generated ephemeral code passed to test UI, no hardcoded actual credential. Machine hold preserved; no redaction rule changed."
+  },
+  "combined_local_regression": "84 passed, 0 skipped, 31.84s",
+  "verification_map": "13 features, 52 cases, 7 explicit blocked; plans only",
+  "production_verdict": "NOT_READY: native hosted jobs, physical native GUI/device, signing and update, native model and public remote runtime not established"
+}

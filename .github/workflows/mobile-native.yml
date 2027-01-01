@@ -1,0 +1,126 @@
+name: mobile-native
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'bridge/companion.py'
+      - 'bridge/webui.py'
+      - 'bridge/static/**'
+      - '.github/workflows/mobile-native.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android native APK and emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Official Android SDK and emulator
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          # GitHub-hosted Linux supports KVM. Fail rather than simulating success without a guest.
+          test -e /dev/kvm
+          if ! test -w /dev/kvm; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod 660 /dev/kvm
+          fi
+          test -w /dev/kvm
+      - name: Native client build, signature and origin policy
+        run: |
+          mobile/scripts/test-origin.sh
+          mobile/scripts/build-android.sh
+          mobile/scripts/build-android.sh release
+          # Release manifest and trust config must not contain debug privileges.
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          apk=mobile/android/build/aok-companion-release-unsigned.apk
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/aok-release-badging.txt"
+          if grep -q application-debuggable "$RUNNER_TEMP/aok-release-badging.txt"; then exit 1; fi
+          "$aapt" dump xmltree --file res/xml/network_security_config.xml "$apk" > "$RUNNER_TEMP/aok-release-trust.txt"
+          grep -q 'cleartextTrafficPermitted=false' "$RUNNER_TEMP/aok-release-trust.txt"
+          grep -q 'src="system"' "$RUNNER_TEMP/aok-release-trust.txt"
+          if grep -Eq 'debug-overrides|src="user"|test_fixture_ca' "$RUNNER_TEMP/aok-release-trust.txt"; then exit 1; fi
+      - name: Native installed-app dogfood against actual AOK CLI and TLS
+        env:
+          ANDROID_SERIAL: emulator-5562
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AOK="$PWD/.venv/bin/aok"
+          echo no | avdmanager create avd --name aok-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd aok-ci -port 5562 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -no-snapshot -memory 2048 -cores 2 > "$RUNNER_TEMP/aok-android-emulator.log" 2>&1 &
+          emulator_pid=$!
+          cleanup() {
+            adb -s "$ANDROID_SERIAL" emu kill >/dev/null 2>&1 || true
+            kill "$emulator_pid" >/dev/null 2>&1 || true
+            avdmanager delete avd --name aok-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 90); do
+            kill -0 "$emulator_pid" || exit 1
+            if [ "$(timeout 5 adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 5
+          done
+          test "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb -s "$ANDROID_SERIAL" shell input keyevent 82
+          python3 mobile/scripts/android-e2e.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: aok-android-native
+          path: |
+            mobile/android/build/aok-companion-debug.apk
+            mobile/android/build/aok-companion-release-unsigned.apk
+            mobile/android/build/evidence/
+          if-no-files-found: error
+  ios:
+    name: iOS native simulator
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: iOS HTTPS origin policy
+        run: |
+          swiftc mobile/ios/AOKCompanion/Origin.swift mobile/ios/tests/main.swift -o "$RUNNER_TEMP/aok-origin-test"
+          "$RUNNER_TEMP/aok-origin-test"
+      - name: Native simulator build and installed XCTest journey
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AOK="$PWD/.venv/bin/aok"
+          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]; print(r[-1]["identifier"])')
+          type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; d=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPhone ")]; print(next((x["identifier"] for x in d if x["name"] == "iPhone 16"), d[0]["identifier"]))')
+          export AOK_IOS_SIMULATOR_UDID=$(xcrun simctl create "AOK disposable CI" "$type" "$runtime")
+          cleanup() {
+            xcrun simctl shutdown "$AOK_IOS_SIMULATOR_UDID" >/dev/null 2>&1 || true
+            xcrun simctl delete "$AOK_IOS_SIMULATOR_UDID" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          xcrun simctl boot "$AOK_IOS_SIMULATOR_UDID"
+          xcrun simctl bootstatus "$AOK_IOS_SIMULATOR_UDID" -b
+          python3 mobile/scripts/ios-e2e.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: aok-ios-simulator
+          path: |
+            mobile/ios/build/Build/Products/Debug-iphonesimulator/AOKCompanion.app/
+            mobile/ios/build/evidence/
+          if-no-files-found: error

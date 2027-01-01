@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "id": "mobile-companion",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "docs/artifacts/mobile-companion/testcases.md"
+    },
+    {
+      "id": "design",
+      "path": "docs/artifacts/mobile-companion/design.md"
+    },
+    {
+      "id": "android-source",
+      "path": "mobile/android/src/main/java/dev/aok/companion/MainActivity.java"
+    },
+    {
+      "id": "ios-source",
+      "path": "mobile/ios/AOKCompanion/App.swift"
+    }
+  ],
+  "preconditions": [
+    "Android native UI test requires disposable emulator, Android SDK/JDK and environment ANDROID_SERIAL/AOK; iOS requires Xcode simulator with AOK_IOS_SIMULATOR_UDID/AOK. Never use a real user device for destructive fixture cleanup."
+  ],
+  "cases": [
+    {
+      "id": "android-native",
+      "kind": "normal",
+      "surface": "Android emulator",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Android Companion APK",
+      "steps": [
+        "Install actual APK, reject untrusted/incorrect TLS, pair, inspect observer task, restart and uninstall."
+      ],
+      "expected": "Real native UI and task/source invariants; no real device claim.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "mobile/scripts/android-e2e.py",
+      "command": "python mobile/scripts/android-e2e.py"
+    },
+    {
+      "id": "ios-native",
+      "kind": "normal",
+      "surface": "iOS Simulator",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "iOS Companion",
+      "steps": [
+        "Build run XCTest actual simulator, pair, inspect observer task, reject origin/cert mismatch, restart."
+      ],
+      "expected": "Real simulator UI and state invariants; no physical claim.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "mobile/scripts/ios-e2e.py",
+      "command": "python mobile/scripts/ios-e2e.py"
+    },
+    {
+      "id": "store-release",
+      "kind": "security",
+      "surface": "Signed mobile APK/IPA",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Production install",
+      "steps": [
+        "Sign with actual publisher; install physical Android/iOS and verify trust and recovery."
+      ],
+      "expected": "No debug certificate or signing bypass; verified production install.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "No release signing identity, iOS distribution provisioning or physical devices."
+    }
+  ]
+}

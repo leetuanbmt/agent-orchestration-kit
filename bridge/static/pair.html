@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Pair with AOK</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="companion-pair">
+<main class="companion-pair-form">
+  <p class="companion-pair-brand">AOK / COMPANION</p>
+  <h1>Connect to your workspace</h1>
+  <p>Enter the one-time code shown on your execution host. This connection can view selected projects, not run agents or approve tasks.</p>
+  <p id="pair-error" role="alert" hidden>Pairing code rejected. Check the code or restart Companion on the execution host.</p>
+  <form method="post" action="/pair">
+    <label for="code">Pairing code</label>
+    <input id="code" name="code" type="password" required autocomplete="off" spellcheck="false" maxlength="128">
+    <button type="submit">Connect</button>
+  </form>
+  <p>Code expires after 10 minutes. Restart the host session to pair again.</p>
+</main>
+</body>
+</html>

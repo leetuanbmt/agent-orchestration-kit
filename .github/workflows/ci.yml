@@ -91,7 +91,19 @@ jobs:
           uv sync --locked
           npm install --global playwright@1.63.0 axe-core@4.10.3
           npx --yes playwright@1.63.0 install --with-deps chromium
+          command -v certutil >/dev/null || (sudo apt-get update && sudo apt-get install -y libnss3-tools)
       - name: Test suite with the end-to-end tests (real CLI, MCP server, dashboard in Chromium)
         run: |
           export NODE_PATH="$(npm root --global)"
           scripts/check.sh --e2e tests/qa
+
+      - name: AOK self-dogfood — real HTTPS companion and browser user journey
+        run: |
+          export NODE_PATH="$(npm root --global)"
+          uv run --frozen python scripts/companion_dogfood.py --output "$RUNNER_TEMP/aok-companion-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: companion-browser-evidence
+          path: ${{ runner.temp }}/aok-companion-evidence
+          if-no-files-found: warn

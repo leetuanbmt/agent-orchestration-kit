@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
+exec "$base/python/bin/python3.12" -I -B -m bridge "$@"

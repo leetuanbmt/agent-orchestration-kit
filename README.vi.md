@@ -638,7 +638,13 @@ aok result T0001  # verification, review và evidence
 giả, `HOME` mới, một project demo). Tạo lại bằng
 `"$(uv tool dir)/agent-orchestration-kit/bin/python" scripts/screenshots.py docs/images --web`. Cài Node và Playwright đúng phiên bản CI để chụp Web. Demo dùng fixture trong project tạm; trạng thái account trên Web là trạng thái routing đã ghi nhận, không phải kết quả xác thực trực tiếp.
 
+### Companion Web / Mobile qua HTTPS riêng tư
+
+`aok companion` chia sẻ dashboard chỉ đọc của các worktree đã chọn, sử dụng chứng chỉ TLS được thiết bị tin cậy và mã ghép nối dùng một lần. Không cho phép chạy Agent, phê duyệt hay mở terminal từ xa. Xem [hướng dẫn kết nối](docs/platforms.md#private-https-companion-web-and-native-mobile-client) và [app Android/iOS](mobile/README.md). Không mở listener ra Internet.
+
 ### Cửa sổ Desktop native tùy chọn
+
+Có [quy trình tạo bộ cài QC native](distribution/USER-GUIDE.md) cho macOS (DMG), Windows (EXE), và Linux portable. Bản QC tự chứa Python, chưa có chữ ký phát hành production; Windows vẫn chỉ giám sát. Chỉ cài artifact có kết quả smoke tương ứng đã xác minh.
 
 `aok desktop` dùng renderer native tùy chọn và dashboard loopback đã xác thực. Xem
 [hướng dẫn cài đặt và giới hạn](docs/design/desktop.md). Lệnh bình thường cần phiên đồ họa;

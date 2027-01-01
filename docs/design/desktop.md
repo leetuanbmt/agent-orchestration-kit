@@ -52,6 +52,8 @@ opt-in for that reason. The AOK core wheel/lock remains unchanged by Desktop.
 
 ## Installation and use
 
+An opt-in [native Desktop QC distribution](../../distribution/USER-GUIDE.md) bundles the actual relocatable Python interpreter, exact dependencies and the same CLI/desktop renderer. macOS uses an ad-hoc-signed DMG and Windows uses a per-user unsigned EXE; these are not notarized/signed stable releases. Linux has a portable QC package, not a DEB/RPM/AppImage. The workflow builds on the native target and tests the installed package outside the source tree; renderer imports/packaging are distinct from physical GUI use. Do not bypass OS security prompts. The normal source-based optional renderer remains supported.
+
 From an AOK checkout or source release, install the optional renderer in the
 same Python environment as AOK. Examples from an audited checkout:
 

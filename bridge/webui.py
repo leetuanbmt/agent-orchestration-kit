@@ -1,4 +1,4 @@
-"""Localhost HTTP view of bridge progress."""
+"""Authenticated local dashboard and explicitly paired read-only HTTPS view."""
 
 import errno
 import hmac
@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import re
 import secrets
+import ssl
+from dataclasses import dataclass
 import sys
 import threading
 import time
@@ -19,14 +21,66 @@ from . import platforms, progress, webactions
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 16384
 SESSION_IDLE = 43200
+COMPANION_SESSION = 3600
+COMPANION_PAIR_ATTEMPTS = 8
+
+
+@dataclass(frozen=True)
+class CompanionAccess:
+    bind: str
+    host: str
+    tls: ssl.SSLContext
+
+
+class _CompanionServer(ThreadingHTTPServer):
+    # A slow or abandoned TLS handshake must not block the accept loop or
+    # allocate an unbounded number of workers on the LAN-facing listener.
+    def __init__(self, address, handler, context):
+        self.context = context
+        self.slots = threading.BoundedSemaphore(16)
+        super().__init__(address, handler)
+
+    def get_request(self):
+        sock, address = super().get_request()
+        try:
+            sock.settimeout(10)
+            return self.context.wrap_socket(sock, server_side=True,
+                                            do_handshake_on_connect=False), address
+        except BaseException:
+            sock.close()
+            raise
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
 ACTION_PATH = re.compile(r"/api/projects/([0-9a-f]{12})/tasks/(T[0-9]{4,})/actions")
 
 
 def make_server(port: int = 8765, roots: list[str] | None = None,
-                launch_code: str | None = None, read_only: bool = True) -> ThreadingHTTPServer:
+                launch_code: str | None = None, read_only: bool = True,
+                companion: CompanionAccess | None = None) -> ThreadingHTTPServer:
+    if companion and (not roots or not launch_code or not read_only):
+        raise ValueError("companion requires explicit projects, pairing and read-only mode")
+    if companion:
+        roots = list(roots)
     actions_enabled = not read_only and launch_code is not None and not platforms.execution_block_reason()
     started = time.monotonic()
     code_used = False
+    pair_attempts = 0
     sessions: dict[str, float] = {}
     auth_lock = threading.Lock()
     class Handler(BaseHTTPRequestHandler):
@@ -36,8 +90,13 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
         def end_headers(self):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Referrer-Policy", "no-referrer")
-            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+            # Chrome sends Origin: null on a form navigation from a page with
+            # no-referrer. Pairing has no URL credentials; same-origin preserves
+            # the exact CSRF Origin while still suppressing cross-origin referrers.
+            self.send_header("Referrer-Policy", "same-origin" if companion and
+                             self.path.split("?", 1)[0] == "/pair" else "no-referrer")
+            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'"
+                             + ("; form-action 'self'; base-uri 'none'; frame-src 'none'; object-src 'none'" if companion else ""))
             super().end_headers()
 
         def respond(self, status, body, content_type="application/json; charset=utf-8", allow=False):
@@ -82,21 +141,25 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
             self.respond(status, result)
 
         def handle_request(self):
-            nonlocal code_used
+            nonlocal code_used, pair_attempts
             port = self.server.server_address[1]
             hosts = self.headers.get_all("Host", [])
-            if len(hosts) != 1 or hosts[0] not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            allowed_hosts = ((f"{companion.host}:{port}",) if companion else
+                             (f"127.0.0.1:{port}", f"localhost:{port}"))
+            if len(hosts) != 1 or hosts[0] not in allowed_hosts:
                 self.respond(421, {"error": "bad host"})
                 return
             path = self.path.split("?", 1)[0]
-            if path.startswith("/api/"):
+            scheme = "https" if companion else "http"
+            if path.startswith("/api/") or (companion and path == "/pair"):
                 origins = self.headers.get_all("Origin", [])
                 sites = self.headers.get_all("Sec-Fetch-Site", [])
-                if ((origins and (len(origins) != 1 or origins[0] != f"http://{hosts[0]}"))
+                if ((origins and (len(origins) != 1 or origins[0] != f"{scheme}://{hosts[0]}"))
                         or (sites and (len(sites) != 1 or sites[0] not in ("same-origin", "none")))):
                     self.respond(403, {"error": "cross-site request"})
                     return
-            if launch_code is not None and path.startswith("/api/"):
+            authenticated = False
+            if launch_code is not None and (path.startswith("/api/") or companion):
                 cookie = SimpleCookie()
                 try:
                     cookie.load("; ".join(self.headers.get_all("Cookie", [])))
@@ -106,15 +169,59 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
                 with auth_lock:
                     now = time.monotonic()
                     for session in list(sessions):
-                        if now - sessions[session] >= SESSION_IDLE:
+                        if now - sessions[session] >= (COMPANION_SESSION if companion else SESSION_IDLE):
                             del sessions[session]
                     authenticated = False
                     for session in sessions:
                         if hmac.compare_digest(supplied.encode("utf-8"), session.encode("utf-8")):
-                            sessions[session] = now
+                            if not companion:
+                                sessions[session] = now
                             authenticated = True
-                if not authenticated:
+                if not authenticated and path.startswith("/api/"):
                     self.respond(401, {"error": "session required"})
+                    return
+            if companion and path == "/pair":
+                if self.command == "POST":
+                    # Only the same-origin form can redeem a code. No query-string
+                    # credentials, CORS, forwarded origins, or app-side token storage.
+                    if origins != [f"https://{hosts[0]}"]:
+                        self.respond(403, {"error": "same-origin pairing required"})
+                        return
+                    lengths = self.headers.get_all("Content-Length", [])
+                    if (self.headers.get("Content-Type", "").split(";", 1)[0] != "application/x-www-form-urlencoded"
+                            or self.headers.get("Transfer-Encoding") or len(lengths) != 1
+                            or len(lengths[0]) > 4 or not lengths[0].isascii() or not lengths[0].isdigit()
+                            or not 0 < int(lengths[0]) <= 1024):
+                        self.respond(400, {"error": "invalid pairing form"})
+                        return
+                    try:
+                        codes = parse_qs(self.rfile.read(int(lengths[0])).decode("ascii"), max_num_fields=2).get("code", [])
+                    except (ValueError, UnicodeError):
+                        codes = []
+                    with auth_lock:
+                        valid = (not code_used and pair_attempts < COMPANION_PAIR_ATTEMPTS
+                                 and time.monotonic() - started < 600 and len(codes) == 1
+                                 and hmac.compare_digest(codes[0].encode("utf-8"), launch_code.encode("utf-8")))
+                        if not code_used:
+                            pair_attempts += 1
+                        if valid:
+                            code_used = True
+                            session = secrets.token_urlsafe(32)
+                            sessions[session] = time.monotonic()
+                            self.send_response(303)
+                            self.send_header("Location", "/")
+                            self.send_header("Set-Cookie", f"bridge_session={session}; Secure; HttpOnly; SameSite=Strict; Path=/")
+                            self.send_header("Content-Length", "0")
+                            self.end_headers()
+                            return
+                    # Keep the real pairing form usable on a wrong code without
+                    # echoing the supplied credential or relaxing status semantics.
+                    page = (STATIC / "pair.html").read_bytes().replace(
+                        b'id="pair-error" role="alert" hidden', b'id="pair-error" role="alert"', 1)
+                    self.respond(403, page, "text/html; charset=utf-8")
+                    return
+                if self.command in ("GET", "HEAD"):
+                    self.respond(200, (STATIC / "pair.html").read_bytes(), "text/html; charset=utf-8")
                     return
             if self.command not in ("GET", "HEAD"):
                 action = ACTION_PATH.fullmatch(path) if self.command == "POST" else None
@@ -123,7 +230,13 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
                     return
                 self.respond(405, {"error": "method not allowed"}, allow=True)
                 return
-            if self.command == "GET" and path == "/" and launch_code is not None:
+            if companion and path == "/" and not authenticated:
+                self.send_response(303)
+                self.send_header("Location", "/pair")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if not companion and self.command == "GET" and path == "/" and launch_code is not None:
                 codes = parse_qs(urlsplit(self.path).query).get("code", [])
                 with auth_lock:
                     if (len(codes) == 1 and not code_used
@@ -152,16 +265,19 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
                     self.respond(503 if path == "/" else 404,
                                  {"error": "ui not built" if path == "/" else "not found"})
                     return
+                if companion and path == "/":
+                    body = body.replace(b'<html lang="en">', b'<html lang="en" data-companion="true">', 1)
                 self.respond(200, body, mime)
                 return
             try:
                 if path == "/api/overview":
-                    self.respond(200, {**progress.snapshot(roots), "actions": actions_enabled,
+                    overview = progress.snapshot(roots, include_accounts=False) if companion else progress.snapshot(roots)
+                    self.respond(200, {**overview, "actions": actions_enabled,
                                        "host": platforms.host(),
                                        "observer": bool(platforms.execution_block_reason())})
                     return
                 log_match = re.fullmatch(r"/api/projects/([0-9a-f]{12})/tasks/(T[0-9]{4,})/log", path)
-                if log_match:
+                if log_match and not companion:
                     query = self.path.partition("?")[2]
                     if re.fullmatch(r"(?:n=[0-9]+(?:&offset=[0-9]+)?|offset=[0-9]+&n=[0-9]+)", query):
                         params = dict(part.split("=", 1) for part in query.split("&"))
@@ -194,6 +310,8 @@ def make_server(port: int = 8765, roots: list[str] | None = None,
                 return self.handle_request
             raise AttributeError(name)
 
+    if companion:
+        return _CompanionServer((companion.bind, port), Handler, companion.tls)
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 

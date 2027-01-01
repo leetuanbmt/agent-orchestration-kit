@@ -40,6 +40,18 @@
     {
       "id": "investigation-context",
       "title": "Read-only trace, bounded planner and recovery context"
+    },
+    {
+      "id": "companion-observer",
+      "title": "Private TLS companion pairing and observer scope"
+    },
+    {
+      "id": "native-distribution",
+      "title": "Desktop native package install and recovery"
+    },
+    {
+      "id": "mobile-companion",
+      "title": "Native mobile client pairing and lifecycle"
     }
   ]
 }

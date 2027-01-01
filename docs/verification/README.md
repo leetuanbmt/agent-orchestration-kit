@@ -1,7 +1,7 @@
 # Project-local verification feature map
 A small feature index for selecting **actual user journeys**, not a replacement
 for requirements, RTM, test suites, task approval, or an alternative execution engine.
-AOK's own project map covers nine capability areas. Individual projects own their
+AOK's project map includes local operator surfaces, private HTTPS companion, desktop distribution and mobile companion. Individual projects own their
 feature names, test drivers, requirements, evidence and environment limitations.
 
 ## Use from the project root

@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "id": "native-distribution",
+  "sources": [
+    {
+      "id": "AC-1",
+      "path": "distribution/USER-GUIDE.md"
+    }
+  ],
+  "preconditions": [
+    "Run native build on intended OS with pinned uv and applicable renderer; use fresh disposable artifact/work directories. Install only QC package on isolated host; no provider auth."
+  ],
+  "cases": [
+    {
+      "id": "build",
+      "kind": "normal",
+      "surface": "Native packaging",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Native build script",
+      "steps": [
+        "Build from a committed exact source tree with actual bundled interpreter."
+      ],
+      "expected": "Artifact, checksums, source tree and platform receipt exist.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "distribution/build.py",
+      "command": "python distribution/build.py --out /tmp/aok-desktop-map-build --work /tmp/aok-desktop-map-work"
+    },
+    {
+      "id": "installed-smoke",
+      "kind": "recovery",
+      "surface": "Native installer",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Install package",
+      "steps": [
+        "Mount/copy or install, run CLI/MCP/SDK/Web, verify relocation and uninstall."
+      ],
+      "expected": "Installed executable works outside source and cleanup verified.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "driver": "distribution/smoke.py",
+      "command": "python distribution/smoke.py --artifacts /tmp/aok-desktop-map-build --work /tmp/aok-desktop-map-smoke --evidence /tmp/aok-desktop-map-evidence.json"
+    },
+    {
+      "id": "signed-release-update",
+      "kind": "security",
+      "surface": "Production release",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "Stable installer/update",
+      "steps": [
+        "Verify trusted signing/notarization, update across two real released versions and rollback."
+      ],
+      "expected": "Signed stable release with verified update and recovery.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "No product signing identities or released predecessor; QC-only installers, side-by-side manual update."
+    },
+    {
+      "id": "physical-gui",
+      "kind": "alternative",
+      "surface": "Native Desktop",
+      "requirements": [
+        "AC-1"
+      ],
+      "entry": "AOK app",
+      "steps": [
+        "Open installed app on actual OS graphical session, navigate and close/reopen."
+      ],
+      "expected": "Physical native window and accessibility verified.",
+      "evidence": [
+        "Actual user-path assertions, outcome receipt and exact candidate; no skipped or simulated native pass."
+      ],
+      "blocked_reason": "Graphical host availability is separate from packaging and offscreen evidence; physical native sessions not verified."
+    }
+  ]
+}

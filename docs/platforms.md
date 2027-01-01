@@ -119,3 +119,31 @@ actions. A remote public or multi-tenant Web deployment is **not** implemented: 
 authenticated host control plane, TLS, per-user/workspace authorization, runner isolation,
 credential ownership, audit logging, secure recovery, and a separate threat model. Do not
 publish the loopback port to the Internet to approximate desktop access.
+
+
+### Private HTTPS companion (Web and native mobile client)
+
+`aok companion` shares the existing dashboard over an explicit TLS listener for one
+trusted device, on configured projects only. It does not expose execution or approval.
+Use a certificate whose SAN matches the host and whose CA is trusted by the client;
+keep the key private (owner-only mode on POSIX; restrict its ACL on Windows) and never disable certificate verification. Example:
+
+```sh
+aok companion --project /absolute/path/to/worktree \
+  --bind 192.168.1.20 --host aok.example.internal --port 8766 \
+  --cert /private/certs/aok-chain.pem --key /private/certs/aok-key.pem
+```
+
+The default bind is IPv4 loopback. A specific RFC1918 address is allowed for a trusted
+private network; wildcard/public IPs are rejected. Use an authenticated private network
+where needed; do not port-forward this listener to the public Internet. Open the
+printed HTTPS URL on the device and enter the separately printed single-use code.
+The code expires after 10 minutes, eight invalid attempts close pairing, and the
+session expires after one hour. Stop the host process to revoke the connection.
+Restart to pair a new device; do not share the code or redirect terminal output to logs.
+Each `--project` must be an existing AOK worktree with task state. The selected
+project's tasks, evidence and checkout metadata are visible to the paired owner;
+raw attempt logs and account inventory are unavailable. No execution, account
+mutation, terminal access, remote human approval, or multi-tenant/team authority.
+Native Windows stays observer-only. This private single-device viewer is not the
+public hosted service or a cloud runtime.

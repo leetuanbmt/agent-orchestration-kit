@@ -1,0 +1,77 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        A00000000000000000000001 = {
+            isa = PBXProject;
+            attributes = { LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; };
+            buildConfigurationList = A00000000000000000000002;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = A00000000000000000000003;
+            productRefGroup = A00000000000000000000005;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A00000000000000000000006, A00000000000000000000018);
+        };
+        A00000000000000000000002 = { isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000C, A0000000000000000000000D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        A00000000000000000000003 = { isa = PBXGroup; children = (A00000000000000000000004, A00000000000000000000005, A00000000000000000000019); sourceTree = "<group>"; };
+        A00000000000000000000004 = { isa = PBXGroup; path = AOKCompanion; children = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012, A00000000000000000000013); sourceTree = "<group>"; };
+        A00000000000000000000005 = { isa = PBXGroup; name = Products; children = (A00000000000000000000014, A0000000000000000000001A); sourceTree = "<group>"; };
+        A00000000000000000000006 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A00000000000000000000007;
+            buildPhases = (A00000000000000000000008, A00000000000000000000009, A0000000000000000000000A);
+            buildRules = ();
+            dependencies = ();
+            name = AOKCompanion;
+            productName = AOKCompanion;
+            productReference = A00000000000000000000014;
+            productType = "com.apple.product-type.application";
+        };
+        A00000000000000000000007 = { isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000E, A0000000000000000000000F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        A00000000000000000000008 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000015, A00000000000000000000016); runOnlyForDeploymentPostprocessing = 0; };
+        A00000000000000000000009 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        A0000000000000000000000A = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000017); runOnlyForDeploymentPostprocessing = 0; };
+        A0000000000000000000000C = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+        A0000000000000000000000D = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+        A0000000000000000000000E = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = AOKCompanion/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = dev.aok.companion; PRODUCT_NAME = AOKCompanion; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; }; name = Debug; };
+        A0000000000000000000000F = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = AOKCompanion/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = dev.aok.companion; PRODUCT_NAME = AOKCompanion; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; }; name = Release; };
+        A00000000000000000000010 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+        A00000000000000000000011 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Origin.swift; sourceTree = "<group>"; };
+        A00000000000000000000012 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        A00000000000000000000013 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        A00000000000000000000014 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AOKCompanion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A00000000000000000000015 = { isa = PBXBuildFile; fileRef = A00000000000000000000010; };
+        A00000000000000000000016 = { isa = PBXBuildFile; fileRef = A00000000000000000000011; };
+        A00000000000000000000017 = { isa = PBXBuildFile; fileRef = A00000000000000000000013; };
+        A00000000000000000000018 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A0000000000000000000001B;
+            buildPhases = (A0000000000000000000001C, A0000000000000000000001D);
+            buildRules = ();
+            dependencies = (A0000000000000000000001E);
+            name = AOKCompanionUITests;
+            productName = AOKCompanionUITests;
+            productReference = A0000000000000000000001A;
+            productType = "com.apple.product-type.bundle.ui-testing";
+        };
+        A00000000000000000000019 = { isa = PBXGroup; path = AOKCompanionUITests; children = (A00000000000000000000020); sourceTree = "<group>"; };
+        A0000000000000000000001A = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AOKCompanionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+        A0000000000000000000001B = { isa = XCConfigurationList; buildConfigurations = (A00000000000000000000021, A00000000000000000000022); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        A0000000000000000000001C = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000023); runOnlyForDeploymentPostprocessing = 0; };
+        A0000000000000000000001D = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        A0000000000000000000001E = { isa = PBXTargetDependency; target = A00000000000000000000006; targetProxy = A0000000000000000000001F; };
+        A0000000000000000000001F = { isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000006; remoteInfo = AOKCompanion; };
+        A00000000000000000000020 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionUITests.swift; sourceTree = "<group>"; };
+        A00000000000000000000021 = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.aok.companion.uitests; PRODUCT_NAME = AOKCompanionUITests; TEST_TARGET_NAME = AOKCompanion; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+        A00000000000000000000022 = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.aok.companion.uitests; PRODUCT_NAME = AOKCompanionUITests; TEST_TARGET_NAME = AOKCompanion; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+        A00000000000000000000023 = { isa = PBXBuildFile; fileRef = A00000000000000000000020; };
+
+    };
+    rootObject = A00000000000000000000001;
+}

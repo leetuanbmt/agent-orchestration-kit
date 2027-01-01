@@ -49,6 +49,9 @@ const I18N = {
     allProjects: 'All projects', allWorktrees: 'All worktrees', clear: 'Clear filters', noMatches: 'No task matches these filters',
     viewTasks: 'View tasks', projectCounts: 'Needs action {needs} · Open {open} · Done {done}',
     showWorktrees: 'Show {n} worktrees without open tasks', hideWorktrees: 'Hide {n} worktrees without open tasks',
+    companionExpired: 'Companion session expired. Restart the companion on the host, then pair again.',
+    companionReadOnly: 'Companion · selected projects · view only',
+    companionLogUnavailable: 'Attempt logs are available only on the execution host.',
     tokenRequired: "Open the link printed by aok web (restart it if the link was used). In Desktop, close and reopen the application.",
     brand: 'Agent Orchestration Kit', brandCaption: 'WORKSPACE CONTROL', skipContent: 'Skip to content',
     overviewSubtitle: 'Decisions, active work and account capacity', tasksSubtitle: 'Find a task and see its next step',
@@ -103,7 +106,7 @@ const I18N = {
     accounts: 'Accounts',
     inProgress: 'In progress', nothingRunning: 'Nothing is running.',
     waitingLine: '{n} waiting on you', openOverview: 'Open overview',
-    stateAvailable: 'Available', stateQuota: 'Out of quota', stateAuth: 'Login needed',
+    stateAvailable: 'Routing available', stateQuota: 'Out of quota', stateAuth: 'Login needed',
     slotsShort: '{running} of {max} busy', slotsBusy: '{running} of {max} slots busy',
     pctLeft: '{n}% left', pctUsed: '{n}% used', resetsIn: 'resets in {time}', resetsNow: 'resets now', resetsOn: 'resets {date}', resetDone: 'reset',
     noQuotaShort: 'No quota reported yet', lastReportedQuota: 'Last reported: {value}',
@@ -168,6 +171,9 @@ const I18N = {
     allProjects: 'Tất cả dự án', allWorktrees: 'Tất cả worktree', clear: 'Xóa bộ lọc', noMatches: 'Không có tác vụ khớp với bộ lọc này',
     viewTasks: 'Xem tác vụ', projectCounts: 'Cần xử lý {needs} · Đang mở {open} · Xong {done}',
     showWorktrees: 'Hiện {n} worktree không có tác vụ mở', hideWorktrees: 'Ẩn {n} worktree không có tác vụ mở',
+    companionExpired: 'Phiên Companion hết hạn. Khởi động lại Companion trên máy chủ rồi kết nối lại.',
+    companionReadOnly: 'Companion · dự án đã chọn · chỉ xem',
+    companionLogUnavailable: 'Nhật ký chi tiết chỉ có trên máy thực thi.',
     tokenRequired: "Mở đường dẫn do aok web in ra (khởi động lại nếu đường dẫn đã được dùng). Nếu đang dùng Desktop, đóng rồi mở lại ứng dụng.",
     brand: 'Agent Orchestration Kit', brandCaption: 'ĐIỀU PHỐI WORKSPACE', skipContent: 'Đến nội dung chính',
     overviewSubtitle: 'Quyết định, tác vụ đang chạy và dung lượng tài khoản', tasksSubtitle: 'Tìm tác vụ và bước xử lý tiếp theo',
@@ -222,7 +228,7 @@ const I18N = {
     accounts: 'Tài khoản',
     inProgress: 'Đang thực hiện', nothingRunning: 'Không có tác vụ nào đang chạy.',
     waitingLine: '{n} mục đang chờ bạn', openOverview: 'Mở tổng quan',
-    stateAvailable: 'Sẵn sàng', stateQuota: 'Hết quota', stateAuth: 'Cần đăng nhập',
+    stateAvailable: 'Có thể định tuyến', stateQuota: 'Hết quota', stateAuth: 'Cần đăng nhập',
     slotsShort: '{running}/{max} đang bận', slotsBusy: '{running}/{max} slot đang bận',
     pctLeft: 'còn {n}%', pctUsed: 'đã dùng {n}%', resetsIn: 'đặt lại sau {time}', resetsNow: 'đặt lại ngay', resetsOn: 'đặt lại vào {date}', resetDone: 'đã đặt lại',
     noQuotaShort: 'Chưa có báo cáo quota', lastReportedQuota: 'Báo cáo gần nhất: {value}',
@@ -289,6 +295,7 @@ let language = navigator.language.toLowerCase().startsWith('vi') ? 'vi' : 'en';
 try { const saved = localStorage.getItem('dashboard-language'); if (['vi', 'en'].includes(saved)) language = saved; } catch {}
 let state = {view: 'overview', p: '', w: '', s: 'open', q: '', t: '', g: '', lang: language};
 let workflowQuery = '';
+const companionMode = document.documentElement.dataset.companion === 'true';
 let overview = null, timer = null, inFlight = false, disconnected = false, tokenRequired = false;
 let detailVersion = 0, taskData = null, detailError = '', returnFocus = null;
 let attemptLog = null, lastOk = null, technicalOpen = '';
@@ -872,9 +879,9 @@ function renderProviderOps(accounts) {
 function renderOverview() {
   document.documentElement.lang = state.lang; text($('brand-text'), tr('brand'));
   text($('brand-caption'), tr('brandCaption')); text($('skip-content'), tr('skipContent'));
-  text($('live'), tr(tokenRequired ? 'tokenRequired' : disconnected ? 'offline' : overview ? 'live' : 'loading'));
+  text($('live'), tr(tokenRequired ? (companionMode ? 'companionExpired' : 'tokenRequired') : disconnected ? 'offline' : overview ? 'live' : 'loading'));
   attr($('live'), 'class', disconnected ? 'live offline' : 'live'); $('content').classList.toggle('disconnected', disconnected);
-  text($('footer'), tr(overview?.observer ? (overview.host === 'windows' ? 'windowsObserver' : 'observerMode') : overview?.actions ? 'actionsEnabled' : 'viewOnly')); attr($('languages'), 'aria-label', tr('language')); attr($('nav'), 'aria-label', tr('mainNav'));
+  text($('footer'), tr(companionMode ? 'companionReadOnly' : overview?.observer ? (overview.host === 'windows' ? 'windowsObserver' : 'observerMode') : overview?.actions ? 'actionsEnabled' : 'viewOnly')); attr($('languages'), 'aria-label', tr('language')); attr($('nav'), 'aria-label', tr('mainNav'));
   text($('theme-label'), tr('theme'));
   selectOptions($('theme'), [['system', tr('themeSystem')], ['light', tr('themeLight')], ['dark', tr('themeDark')]], theme);
   renderSettings();
@@ -1615,7 +1622,8 @@ function renderDetail() {
   body.append(reviews);
   // (e) attempts and the live log.
   records(body, 'attempts', task.attempts, ['n', 'kind', 'outcome', 'started_at', 'ended_at', 'exit_code']);
-  renderLog(body, task);
+  if (companionMode) body.append(el('p', tr('companionLogUnavailable'), 'muted'));
+  else renderLog(body, task);
   // (f) raw fields, closed unless the reader opened them for this task.
   const technical = el('details', undefined, 'technical'), details = el('dl');
   technical.open = technicalOpen === state.t;

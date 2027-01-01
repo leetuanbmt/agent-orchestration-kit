@@ -74,6 +74,7 @@ def capabilities(runtime_rows: list[dict] | None = None) -> dict[str, Any]:
             "verification_strict": "BLOCKED" if reason or not strict else "AVAILABLE",
             "agent_recovery": "BLOCKED" if reason else "AVAILABLE",
             "remote_browser_execution": "LOCAL_HOST_REQUIRED",
+            "private_https_companion": "REQUIRES_TRUSTED_TLS_READ_ONLY",
         },
         "note": "Availability is a preflight only; verify installation, execution and recovery on this host.",
     }

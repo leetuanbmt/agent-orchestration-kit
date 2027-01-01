@@ -1175,7 +1175,7 @@ const scenarios = {
     const cl1 = await card('cl1').innerText().catch(() => '');
     check('cl1 has a state badge', await card('cl1').locator('.account-head .badge > .glyph[aria-hidden="true"]').count() === 1, cl1);
     check('cl1 is out of quota, or available with the lifted note',
-          /Out of quota/.test(cl1) || (/Available/.test(cl1) && /Quota mark lifted/.test(cl1)), cl1);
+          /Out of quota/.test(cl1) || (/Routing available/.test(cl1) && /Quota mark lifted/.test(cl1)), cl1);
     const meters = await card('cl2').locator('[role="meter"]').evaluateAll(nodes => nodes.map(m => ({
       now: Number(m.getAttribute('aria-valuenow')), min: m.getAttribute('aria-valuemin'), max: m.getAttribute('aria-valuemax'),
       label: m.getAttribute('aria-label'), width: m.querySelector('.meter-fill')?.style.width })));
@@ -1183,6 +1183,7 @@ const scenarios = {
       m.now >= 0 && m.now <= 100 && m.min === '0' && m.max === '100' && /: \d+% used$/.test(m.label || '')), JSON.stringify(meters));
     check('meter fills are sized through the CSSOM', meters.every(m => /%$/.test(m.width || '')), JSON.stringify(meters));
     const cl2 = await card('cl2').innerText().catch(() => '');
+    check('cl2 labels recorded routing state, not native readiness', /Routing available/.test(cl2), cl2);
     check('cl2 says how much is used', /\d+% used/.test(cl2), cl2);
     check('cl2 lists its slots and agent', /\d+ of \d+ slots busy/.test(cl2) && cl2.includes('claude2'), cl2);
     const panel = await page.locator('#fallback-panels').innerText().catch(() => '');
