@@ -72,7 +72,8 @@ def test_actual_cli_snapshot_is_private_redacted_and_non_mutating(repo, log_stor
     master, slave = pty.openpty()
     process = subprocess.Popen([sys.executable, "-m", "bridge", "logs", task_id, "--export"],
                                cwd=repo, stdin=slave, stdout=slave, stderr=slave)
-    os.close(slave)
+    # Keep a parent slave reference until the transcript is drained: macOS can
+    # discard unread PTY output when the last slave closes at child exit.
     try:
         transcript = bytearray()
         deadline = time.monotonic() + 10
@@ -81,21 +82,20 @@ def test_actual_cli_snapshot_is_private_redacted_and_non_mutating(repo, log_stor
                 transcript.extend(os.read(master, 4096))
         assert b"Type the task id to confirm" in transcript
         os.write(master, (task_id + "\n").encode())
-        assert process.wait(timeout=10) == 0
+        deadline = time.monotonic() + 10
+        while b"EXPORTED" not in transcript and time.monotonic() < deadline:
+            if select.select([master], [], [], 0.2)[0]:
+                transcript.extend(os.read(master, 65536))
+        assert process.wait(timeout=max(0.1, deadline - time.monotonic())) == 0
         while select.select([master], [], [], 0)[0]:
-            try:
-                chunk = os.read(master, 65536)
-            except OSError:
-                break
-            if not chunk:
-                break
-            transcript.extend(chunk)
+            transcript.extend(os.read(master, 65536))
         assert b"EXPORTED" in transcript
         assert b"synthetic-credential-value" not in transcript
     finally:
         if process.poll() is None:
             process.kill()
             process.wait()
+        os.close(slave)
         os.close(master)
     target, = (repo / ".aok/logs").glob("*.jsonl")
     assert stat.S_IMODE(target.parent.stat().st_mode) == 0o700
