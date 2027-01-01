@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify strict package receipt negative controls
+        run: python -m unittest discover -s distribution -p 'test_*.py'
       - if: runner.os == 'Windows'
         name: Install NSIS on build host
         run: choco install nsis --version=3.11.0 --allow-downgrade --yes --no-progress
@@ -38,8 +40,20 @@ jobs:
         run: python distribution/build.py --out "${{ runner.temp }}/native-artifacts" --work "${{ runner.temp }}/aok-build"
       - name: Verify installed package outside source tree
         run: python distribution/smoke.py --artifacts "${{ runner.temp }}/native-artifacts" --work "${{ runner.temp }}/aok-smoke" --evidence "${{ runner.temp }}/desktop-smoke.json"
-      - uses: actions/upload-artifact@v4
+      - name: Preserve receipts and diagnostics (no installers)
+        uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: desktop-diagnostics-${{ matrix.target }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/native-artifacts/SHA256SUMS
+            ${{ runner.temp }}/native-artifacts/distribution-receipt.json
+            ${{ runner.temp }}/desktop-smoke.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Publish QC installer only after installed-payload smoke succeeds
+        uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: desktop-qc-${{ matrix.target }}-${{ github.sha }}
           path: |

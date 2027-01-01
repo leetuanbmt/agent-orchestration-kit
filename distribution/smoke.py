@@ -15,7 +15,7 @@ import time
 from http.client import HTTPConnection
 from pathlib import Path
 
-from build import package_receipt, sha256
+from build import MAC_CLI_EXECUTABLE, MAC_DESKTOP_EXECUTABLE, package_receipt, sha256
 
 MCP_TEST = r'''
 import asyncio, os, sys
@@ -47,6 +47,48 @@ def run(*args, cwd, env, check=True, timeout=120):
 
 def evidence_write(path, report):
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+def verify_payload(actual, expected, report):
+    """Exact paths, hashes, types and executable modes; bounded useful CI diagnostics."""
+    missing = sorted(expected.keys() - actual.keys())
+    extra = sorted(actual.keys() - expected.keys())
+    changed = sorted(key for key in expected.keys() & actual.keys()
+                     if expected[key] != actual[key])
+    comparison = {
+        "expected_files": len(expected), "installed_files": len(actual),
+        "missing_count": len(missing), "extra_count": len(extra), "changed_count": len(changed),
+    }
+    report["payload_comparison"] = comparison
+    if missing or extra or changed:
+        comparison.update(
+            missing_examples=missing[:20], extra_examples=extra[:20],
+            changed_examples=[{"path": key, "expected": expected[key], "actual": actual[key]}
+                              for key in changed[:20]],
+        )
+        raise RuntimeError("installed payload differs from hashed build: " +
+                           json.dumps(comparison, ensure_ascii=True))
+
+
+def windows_install_directory(receipt):
+    """Only the disposable host account's fixed source-specific installation."""
+    import winreg
+
+    source = receipt["source"][:8]
+    expected = Path(os.environ["LOCALAPPDATA"]) / "Programs/AOK" / source
+    key = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AOK-" + source
+
+    def registered_path():
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as handle:
+                value, kind = winreg.QueryValueEx(handle, "InstallLocation")
+                if kind != winreg.REG_SZ or not isinstance(value, str):
+                    raise RuntimeError("unexpected Windows installation location registry type")
+                return Path(value)
+        except FileNotFoundError:
+            return None
+
+    return expected, registered_path
 
 
 def main():
@@ -82,6 +124,10 @@ def main():
                and key not in {"CODEX_HOME", "CLAUDE_CONFIG_DIR", "AGENT_BRIDGE_HOME",
                                "BRIDGE_PROJECT_ROOT", "AGENT_BRIDGE_AGENT", "PYTHONPATH", "PYTHONHOME",
                                "PYTHONUSERBASE", "VIRTUAL_ENV", "DISPLAY", "WAYLAND_DISPLAY"}}
+        # A native per-user installer must use the actual Windows profile;
+        # SHGetFolderPath can expand Local AppData using USERPROFILE. Only
+        # AOK app/agent processes use the disposable synthetic home below.
+        installer_env = env.copy()
         home = work / "home"
         home.mkdir()
         env.update(HOME=str(home), USERPROFILE=str(home), AGENT_BRIDGE_HOME=str(work / "state"),
@@ -96,6 +142,8 @@ def main():
         (poison / "bridge.py").write_text("raise RuntimeError('untrusted PYTHONPATH loaded')\n")
         env["PYTHONPATH"] = str(poison)
         cli = runtime = bundle = None
+        installed_by_smoke = False
+        registered_path = None
         try:
             if system == "Darwin":
                 mount = work / "mount"
@@ -108,19 +156,38 @@ def main():
                 finally:
                     run("hdiutil", "detach", mount, cwd=work, env=env)
                 run("codesign", "--verify", "--deep", "--strict", bundle, cwd=work, env=env)
-                cli = bundle / "Contents/MacOS/aok"
+                cli = bundle / "Contents" / "MacOS" / MAC_CLI_EXECUTABLE
                 runtime = bundle / "Contents/Resources/python/bin/python3.12"
             elif system == "Windows":
                 # Fixed per-user target on disposable runner; do not use /D.
-                bundle = Path(os.environ["LOCALAPPDATA"]) / "Programs/AOK" / receipt["source"][:8]
-                if bundle.exists():
-                    raise RuntimeError("clean install requires an unused source-specific path")
-                run(artifact, "/S", cwd=work, env=env, timeout=240)
+                bundle, registered_path = windows_install_directory(receipt)
+                if bundle.exists() or registered_path() is not None:
+                    raise RuntimeError("clean install requires an unused source-specific path and registry entry")
+                run(artifact, "/S", cwd=work, env=installer_env, timeout=240)
                 cli = bundle / "aok.exe"
                 runtime = bundle / "python/python.exe"
-                duplicate = run(artifact, "/S", cwd=work, env=env, check=False, timeout=120)
-                assert duplicate.returncode != 0, "duplicate installer silently overwrote active package"
-                report["checks"]["duplicate_install_refused"] = "PASS"
+                marker = bundle / "aok-installed.txt"
+                uninstaller = bundle / "Uninstall.exe"
+                location = registered_path()
+                report["windows_install_location"] = {
+                    "expected_directory_present": bundle.is_dir(),
+                    "registry_matches_expected": location is not None and location.resolve() == bundle.resolve(),
+                    "cli_present": cli.is_file(), "runtime_present": runtime.is_file(),
+                    "marker_present": marker.is_file(), "uninstaller_present": uninstaller.is_file(),
+                }
+                # The directory did not exist before the successful installer.
+                # Establish ownership before cleanup, never uninstall a prior package.
+                installed_by_smoke = (marker.is_file() and not marker.is_symlink()
+                                      and marker.read_bytes() == (receipt["source"][:8] + "\r\n").encode("ascii")
+                                      and uninstaller.is_file() and not uninstaller.is_symlink())
+                if not installed_by_smoke or not all(report["windows_install_location"].values()):
+                    raise RuntimeError("Windows installer did not establish the expected per-user package: " +
+                                       json.dumps(report["windows_install_location"]))
+                with uninstaller.open("rb") as stream:
+                    if stream.read(2) != b"MZ":
+                        raise RuntimeError("Windows uninstall executable has no PE header")
+                report["checks"]["windows_per_user_location"] = "PASS"
+                report["windows_uninstaller_sha256"] = sha256(uninstaller)
             else:
                 bundle = work / "AOK"
                 with tarfile.open(artifact, "r:gz") as archive:
@@ -131,14 +198,31 @@ def main():
             if system == "Windows":
                 for name in ("Uninstall.exe", "aok-installed.txt"):
                     installed.pop(name, None)
-            assert installed == receipt["files"], "installed payload differs from hashed build"
+            verify_payload(installed, receipt["files"], report)
             report["checks"]["installed_payload_exact"] = "PASS"
+            if system == "Windows":
+                duplicate = run(artifact, "/S", cwd=work, env=installer_env, check=False, timeout=120)
+                assert duplicate.returncode != 0, "duplicate installer silently overwrote active package"
+                after_duplicate = package_receipt(bundle)
+                for name in ("Uninstall.exe", "aok-installed.txt"):
+                    after_duplicate.pop(name, None)
+                verify_payload(after_duplicate, receipt["files"], report)
+                assert sha256(uninstaller) == report["windows_uninstaller_sha256"]
+                assert marker.read_bytes() == (receipt["source"][:8] + "\r\n").encode("ascii")
+                report["checks"]["duplicate_install_refused"] = "PASS"
             # No installed uv/python command is used by CLI or SDK.
             env["PATH"] = str(cli.parent) + os.pathsep + env["PATH"]
             def command(*parts, check=True):
                 return run(cli, *parts, cwd=project, env=env, check=check)
             assert "usage: aok" in command("--help").stdout
             assert "desktop" in command("desktop", "--help").stdout
+            if system == "Darwin":
+                desktop_launcher = bundle / "Contents" / "MacOS" / MAC_DESKTOP_EXECUTABLE
+                assert "usage: aok desktop" in run(desktop_launcher, "--help", cwd=project, env=env).stdout
+                report["checks"]["desktop_entrypoint_help"] = "PASS"
+            elif system == "Windows":
+                run(bundle / "AOK Desktop.exe", "--help", cwd=project, env=env)
+                report["checks"]["desktop_entrypoint_help"] = "PASS"
             assert "127.0.0.1" in command("web", "--help").stdout
             run(runtime, "-I", "-B", "-c", "from pathlib import Path; import sys, bridge, webview;"
                 "assert Path(bridge.__file__).resolve().is_relative_to(Path(sys.prefix).resolve());"
@@ -239,22 +323,24 @@ def main():
                 assert "usage: aok" in run(moved / relative, "--help", cwd=project, env=env).stdout
                 report["checks"]["relocated_package_launch"] = "PASS"
         finally:
-            if bundle and bundle.exists():
-                if system == "Windows":
-                    uninstaller = bundle / "Uninstall.exe"
-                    if uninstaller.exists():
-                        run(uninstaller, "/S", cwd=work, env=env, timeout=180)
+            try:
+                if bundle and bundle.exists():
+                    if system == "Windows" and installed_by_smoke:
+                        uninstaller = bundle / "Uninstall.exe"
+                        run(uninstaller, "/S", cwd=work, env=installer_env, timeout=180)
                         # NSIS copies its uninstaller to TEMP before deletion.
                         deadline = time.monotonic() + 30
-                        while bundle.exists() and time.monotonic() < deadline:
+                        while (bundle.exists() or registered_path() is not None) and time.monotonic() < deadline:
                             time.sleep(0.2)
                         assert not bundle.exists(), "installed runtime remains after uninstall"
+                        assert registered_path() is None, "installation registry entry remains after uninstall"
                         report["checks"]["windows_runtime_uninstall"] = "PASS"
-                else:
-                    shutil.rmtree(bundle)
-                    assert not bundle.exists()
-                    report["checks"]["package_removed"] = "PASS"
-            evidence_write(evidence, report)
+                    elif system != "Windows":
+                        shutil.rmtree(bundle)
+                        assert not bundle.exists()
+                        report["checks"]["package_removed"] = "PASS"
+            finally:
+                evidence_write(evidence, report)
     print(json.dumps(report, indent=2))
 
 

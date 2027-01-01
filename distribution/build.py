@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "distribution"
 PYTHON_VERSION = "3.12.16"
 UV_VERSION = "0.13.15"
+MAC_CLI_EXECUTABLE = "aok"
+MAC_DESKTOP_EXECUTABLE = "aok-desktop"
 
 
 def run(*args: str | Path, env=None, capture=False, cwd=ROOT) -> str:
@@ -37,11 +39,13 @@ def sha256(path: Path) -> str:
 
 def package_receipt(directory: Path) -> dict:
     """Hash bytes, link targets and executable modes; do not follow symlinks."""
+    if not directory.is_dir() or directory.is_symlink() or directory.is_junction():
+        raise RuntimeError("payload root is missing or not a real directory")
     items = {}
     for entry in sorted(directory.rglob("*")):
         relative = entry.relative_to(directory).as_posix()
-        if relative == "distribution-receipt.json":
-            continue
+        if entry.is_junction():
+            raise RuntimeError(f"unsupported payload junction: {relative}")
         if entry.is_symlink():
             if not entry.resolve(strict=True).is_relative_to(directory.resolve()):
                 raise RuntimeError(f"package link escapes payload: {relative}")
@@ -49,6 +53,8 @@ def package_receipt(directory: Path) -> dict:
         elif entry.is_file():
             items[relative] = {"sha256": sha256(entry),
                                "executable": bool(entry.stat().st_mode & 0o111)}
+        elif not entry.is_dir():
+            raise RuntimeError(f"unsupported payload entry: {relative}")
     return items
 
 
@@ -67,6 +73,10 @@ def clean_env(work: Path) -> dict:
     env.update(UV_CACHE_DIR=str(work / "cache"), UV_PYTHON_INSTALL_DIR=str(work / "managed"),
                UV_PYTHON_BIN_DIR=str(work / "bin"), UV_PYTHON_NO_REGISTRY="1",
                UV_LINK_MODE="copy",
+               # Hosted Intel macOS timed out connecting to PyPI at the
+               # default 10s/3 retries. Keep hash/TLS verification intact;
+               # allow only a bounded additional network margin.
+               UV_HTTP_CONNECT_TIMEOUT="20", UV_HTTP_RETRIES="4",
                PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
     return env
 
@@ -145,14 +155,22 @@ def main() -> None:
     elif system == "Darwin":
         bin_dir = bundle / "Contents" / "MacOS"
         bin_dir.mkdir()
-        shutil.copy2(DIST / "aok-macos", bin_dir / "aok")
-        shutil.copy2(DIST / "aok-desktop-macos", bin_dir / "AOK")
-        for path in bin_dir.iterdir():
-            path.chmod(0o755)
+        # Apple treats every executable in Contents/MacOS as code. Make
+        # both entrypoints actual Mach-O binaries, preserving execv semantics
+        # rather than relying on shell scripts and extended-attribute signing.
+        if MAC_CLI_EXECUTABLE.casefold() == MAC_DESKTOP_EXECUTABLE.casefold():
+            raise RuntimeError("macOS launcher names collide on case-insensitive APFS")
+        for name, flags in ((MAC_CLI_EXECUTABLE, []), (MAC_DESKTOP_EXECUTABLE, ["-DAOK_DESKTOP=1"])):
+            if (bin_dir / name).exists():
+                raise RuntimeError("macOS launcher already exists")
+            run("clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
+                *flags, DIST / "mac-launcher.c", "-o", bin_dir / name)
+            run("codesign", "--force", "--sign", "-", bin_dir / name)
+            run("codesign", "--verify", "--strict", bin_dir / name)
         (bundle / "Contents" / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleIdentifier": "io.github.leetuanbmt.aok",
             "CFBundleName": "AOK", "CFBundleDisplayName": "AOK",
-            "CFBundleExecutable": "AOK", "CFBundlePackageType": "APPL",
+            "CFBundleExecutable": MAC_DESKTOP_EXECUTABLE, "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": version, "CFBundleVersion": version,
             "NSHighResolutionCapable": True,
         }))

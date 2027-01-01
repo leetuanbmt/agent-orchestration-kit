@@ -20,7 +20,9 @@ concurrency:
 jobs:
   android:
     name: Android native APK and emulator
-    runs-on: ubuntu-latest
+    # Pin a supported runner image with the Android emulator's native system
+    # dependencies. Install SDK tooling explicitly regardless of image contents.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -30,17 +32,46 @@ jobs:
           java-version: '21'
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
-      - name: Official Android SDK and emulator
+      - name: Require accessible KVM before expensive SDK setup
+        shell: bash
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -accel-check
-          # GitHub-hosted Linux supports KVM. Fail rather than simulating success without a guest.
-          test -e /dev/kvm
-          if ! test -w /dev/kvm; then
+          set -euo pipefail
+          test -c /dev/kvm
+          if ! test -r /dev/kvm || ! test -w /dev/kvm; then
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod 660 /dev/kvm
           fi
-          test -w /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Official Android SDK and emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="$RUNNER_TEMP/aok-android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/aok-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/aok-android-avds"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          mobile/scripts/install-android-command-tools.sh "$ANDROID_HOME"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/20.0/bin/sdkmanager"
+          # The SDK manager closes stdin once license prompts are answered.
+          # Keep its actual status, not the resulting SIGPIPE from yes.
+          (set +o pipefail; yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses)
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -f "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/system.img"
+          # Permissions were made ready first; explicitly require accelerator status 0.
+          accel=$("$ANDROID_HOME/emulator/emulator" -accel-check 2>&1)
+          printf '%s\n' "$accel"
+          grep -qx '0' <<< "$accel"
+          {
+            printf 'ANDROID_HOME=%s\n' "$ANDROID_HOME"
+            printf 'ANDROID_SDK_ROOT=%s\n' "$ANDROID_SDK_ROOT"
+            printf 'ANDROID_USER_HOME=%s\n' "$ANDROID_USER_HOME"
+            printf 'ANDROID_AVD_HOME=%s\n' "$ANDROID_AVD_HOME"
+          } >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/cmdline-tools/20.0/bin" "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - name: Native client build, signature and origin policy
         run: |
           mobile/scripts/test-origin.sh
@@ -62,21 +93,24 @@ jobs:
         run: |
           set -euo pipefail
           export AOK="$PWD/.venv/bin/aok"
-          echo no | avdmanager create avd --name aok-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd aok-ci -port 5562 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -no-snapshot -memory 2048 -cores 2 > "$RUNNER_TEMP/aok-android-emulator.log" 2>&1 &
+          echo no | "$ANDROID_HOME/cmdline-tools/20.0/bin/avdmanager" create avd --name aok-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd aok-ci -port 5562 -no-window -no-audio -no-boot-anim -accel on -gpu swiftshader_indirect -no-metrics -no-snapshot -memory 2048 -cores 2 > "$RUNNER_TEMP/aok-android-emulator.log" 2>&1 &
           emulator_pid=$!
           cleanup() {
             adb -s "$ANDROID_SERIAL" emu kill >/dev/null 2>&1 || true
             kill "$emulator_pid" >/dev/null 2>&1 || true
-            avdmanager delete avd --name aok-ci >/dev/null 2>&1 || true
+            "$ANDROID_HOME/cmdline-tools/20.0/bin/avdmanager" delete avd --name aok-ci >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
           for attempt in $(seq 1 90); do
-            kill -0 "$emulator_pid" || exit 1
+            kill -0 "$emulator_pid" || { tail -60 "$RUNNER_TEMP/aok-android-emulator.log"; exit 1; }
             if [ "$(timeout 5 adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
             sleep 5
           done
-          test "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(timeout 10 adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1 || {
+            tail -60 "$RUNNER_TEMP/aok-android-emulator.log"
+            exit 1
+          }
           adb -s "$ANDROID_SERIAL" shell input keyevent 82
           python3 mobile/scripts/android-e2e.py
       - uses: actions/upload-artifact@v4
