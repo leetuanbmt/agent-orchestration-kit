@@ -916,9 +916,9 @@ progress::-webkit-progress-value { background:var(--accent); }
 .inspector-tabs { border-bottom:0; padding-top:8px; margin-bottom:12px; }
 .inspector-tab[aria-pressed="true"] { border-bottom:0; border-radius:5px; background:var(--surface-3); }
 #drawer .inspector-pane[data-pane="evidence"] .callout .command { border:0; background:var(--surface-2); }
-#drawer .inspector-pane .task-actions .primary-action { background:var(--text); color:var(--surface); border-radius:5px; }
-#drawer .inspector-pane .task-actions textarea { background:var(--surface-2); border:1px solid transparent; min-height:72px; }
-#drawer .inspector-pane .task-actions textarea:focus-visible { border-color:var(--border-strong); }
+
+
+
 #drawer .inspector-pane .task-actions .cancel-action { background:transparent; }
 #drawer .decision-evidence { border:0; background:transparent; padding:0; }
 #drawer .inspector-pane[data-pane="decision"] .task-actions > h3 { display:none; }
@@ -965,7 +965,7 @@ progress::-webkit-progress-value { background:var(--accent); }
 }
 
 /* Content and supporting metadata are related groups, not box cards. */
-#drawer .inspector-pane .task-actions textarea { border-bottom-color:var(--border-strong); }
+
 .evidence-content,.evidence-supporting { min-width:0; }
 .evidence-supporting .drawer-section pre,.evidence-supporting .drawer-section code { overflow-wrap:anywhere; }
 .workspace-wordmark { font-size:12px; font-weight:700; letter-spacing:.04em; color:var(--text-muted); }
@@ -973,4 +973,68 @@ progress::-webkit-progress-value { background:var(--accent); }
   #app[data-view="inbox"] .page-heading { display:flex; align-items:center; gap:12px; }
   #drawer.docked .inspector-pane[data-pane="evidence"] > .evidence-content { grid-column:1; }
   #drawer.docked .inspector-pane[data-pane="evidence"] > .evidence-supporting { grid-column:2; }
+}
+
+/* Sonora-inspired component craft: quiet filled inputs, explicit focus and one
+   primary action. Keep AOK's native input semantics, validation and dispatch. */
+#app input[type="search"], #app select {
+  background:var(--surface-2); border:0; border-radius:9px; min-height:40px;
+  padding-inline:12px; font-size:13px;
+}
+#app select { padding-inline-end:10px; }
+#app input[type="search"]:focus-visible, #app select:focus-visible {
+  outline:2px solid var(--accent); outline-offset:1px;
+}
+#drawer .task-actions { max-width:min(100%,520px); }
+#drawer .task-actions .action-help { color:var(--text-muted); font-size:13px; line-height:1.55; margin:0 0 18px; }
+#drawer .task-actions form { gap:10px; margin-block:12px; }
+#drawer .task-actions .action-input-label { font-size:13px; font-weight:550; min-height:0; margin-top:4px; }
+#drawer .task-actions .action-input {
+  width:100%; min-height:108px; font:inherit; line-height:1.55;
+  padding:14px 16px; border:0; border-radius:11px; background:var(--surface-2);
+  resize:none; overflow:auto; field-sizing:content; max-height:240px; color:var(--text);
+}
+#drawer .task-actions .action-input::placeholder { color:var(--text-muted); opacity:1; }
+#drawer .task-actions .action-input:focus-visible {
+  outline:2px solid var(--accent); outline-offset:2px;
+}
+#drawer .task-actions .decision-options { display:block; padding:0; min-width:0; margin:0 0 8px; }
+#drawer .task-actions .decision-segments {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+  background:var(--surface-2); padding:5px; border-radius:11px; min-width:0;
+}
+#drawer .task-actions .decision-options legend {
+  font-size:13px; font-weight:550; margin:0 0 8px; padding:0;
+}
+#drawer .task-actions .decision-option {
+  position:relative; justify-content:center; min-width:0; min-height:44px; height:auto;
+  padding:10px 7px; margin:0; border-radius:8px; cursor:pointer;
+  background:transparent; color:var(--text-muted); font-weight:500;
+}
+#drawer .task-actions .decision-option input[type="radio"] {
+  position:absolute; inset:0; margin:0; padding:0; width:100%; height:100%; opacity:0; cursor:pointer;
+}
+#drawer .task-actions .decision-option:hover { background:var(--surface-3); color:var(--text); }
+#drawer .task-actions .decision-option:has(input:checked) { background:var(--surface-3); color:var(--text); font-weight:650; }
+#drawer .task-actions .decision-option:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:1px; }
+#drawer .task-actions .decision-text { min-width:0; overflow-wrap:anywhere; text-align:center; }
+#drawer .task-actions .decision-mark { width:0; height:0; overflow:hidden; }
+#drawer .task-actions .decision-option:has(input:checked) .decision-mark { width:10px; height:16px; overflow:visible; }
+#drawer .task-actions .decision-option:has(input:checked) .decision-mark::after { content:"✓"; font-size:12px; color:var(--accent); }
+#drawer .task-actions .primary-action,#drawer .task-actions .danger-action {
+  width:100%; min-height:44px; height:auto; justify-content:center; padding:12px 15px;
+  border-radius:9px; font-size:14px; font-weight:650; line-height:1.3; margin-top:3px;
+}
+#drawer .task-actions .primary-action { background:var(--accent); color:var(--on-accent); }
+#drawer .task-actions .danger-action { background:var(--alert-bg); color:var(--st-blocked); }
+#drawer .task-actions .cancel-action { min-height:44px; padding:10px 0; background:transparent; color:var(--st-blocked); font-size:13px; }
+#drawer .task-actions .form-check-option {
+  min-height:44px; padding:9px 12px; gap:10px; background:var(--surface-2); border-radius:9px;
+}
+#drawer .task-actions .form-check-option input { width:18px; height:18px; accent-color:var(--accent); flex:0 0 auto; }
+#drawer .task-actions fieldset:disabled .decision-option,
+#drawer .task-actions fieldset:disabled .action-input { cursor:not-allowed; opacity:.6; }
+#drawer .task-actions fieldset:disabled .decision-option input { cursor:not-allowed; }
+@media(max-width:420px) {
+  #drawer .task-actions .decision-option { font-size:12px; padding-inline:4px; }
 }

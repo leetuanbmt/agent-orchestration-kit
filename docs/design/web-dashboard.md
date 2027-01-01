@@ -59,7 +59,7 @@ functionality and workflows. The neutral graphite/light palette is consistent ac
 Wide Inbox uses a 54 px icon rail, a single task/project explorer, 48 px toolbar,
 existing scope controls, and an unframed detail surface. Scope controls return to their
 mobile sidebar locations when resizing. See [Orca-informed flat UI](../artifacts/orca-informed-flat-ui/README.md).
-Visual approval remains pending.
+Visual approval remains pending. The [Sonora-informed form components](../artifacts/sonora-informed-form-components/README.md) retain native radio semantics, required labels and actual AOK actions while replacing default widget styling with filled segmented controls, bounded input fields and a single clear primary CTA.
 
 ## Command center refresh
 
@@ -178,7 +178,7 @@ audit measures it again on the rendered page.
 
 Type: system UI font; 12 / 13 / 14 (body) / 17 (section titles) / 24 (page title) / 26 px (stat values); weight 500
 for controls, 650–700 for headings and selected items; tabular figures for counts and times. Spacing:
-4, 8, 12, 16, 24, 32 px. Radius: 5 px for controls, square panels and rows. Shadows only on the
+4, 8, 12, 16, 24, 32 px. Radius: restrained controls (5 px compact workspace chrome, 9–11 px filled form components); square panels and rows. No decorative form border; focus and state cues remain visible. Shadows only on the
 drawer and the phone sidebar. Motion: color transitions under 150 ms, none with
 `prefers-reduced-motion`.
 

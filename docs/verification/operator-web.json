@@ -24,9 +24,9 @@
       ],
       "entry": "aok web",
       "steps": [
-        "Open default Inbox, inspect duplicate task IDs across two real Git fixture projects, switch Evidence/Activity/Decision, filter and navigate, reject stale approval, resize to phone, approve clean review. Verify the existing project scope controls work in the unified desktop explorer and mobile navigation."
+        "Open default Inbox, inspect duplicate task IDs across two real Git fixture projects, switch Evidence/Activity/Decision, filter and navigate, reject stale approval, resize to phone, approve clean review. Verify the existing project scope controls work in the unified desktop explorer and mobile navigation. Verify actual filled form targets, required notes, keyboard radio selection and exclusive per-task choice."
       ],
-      "expected": "Correct checkout and actual business checks, isolated drafts, stale review refused, clean review removes exactly one item, evidence and decision remain separate; no false authority or horizontal overflow. Scope controls reparent only for visual layout and keep the same state effects.",
+      "expected": "Correct checkout and actual business checks, isolated drafts, stale review refused, clean review removes exactly one item, evidence and decision remain separate; no false authority or horizontal overflow. Scope controls reparent only for visual layout and keep the same state effects. Accessible decision inputs have adequate touch targets and preserve native validation and dispatch; visual taste is not an automatic verdict.",
       "evidence": [
         "real browser assertions, actual code verification commands, light and dark runtime screenshots, authoritative CLI state"
       ],

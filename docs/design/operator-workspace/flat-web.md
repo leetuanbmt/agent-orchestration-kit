@@ -28,3 +28,5 @@ Senior design review and current runtime evidence: [visual acceptance and findin
 The current local engineering-first design candidate is documented in [engineering workbench visual evidence](../../artifacts/engineering-workbench-visual/README.md). Prior screenshots remain historical until owner visual acceptance.
 
 The [Orca-informed flat candidate](../../artifacts/orca-informed-flat-ui/README.md) is presentation-only and keeps AOK workflows. On wide Inbox only, the existing 224px navigation rail becomes a 54px icon rail, with the project list integrated into the task explorer.
+
+Form controls use the [Sonora-informed component contract](../../artifacts/sonora-informed-form-components/README.md): filled, rounded input and selection surfaces, visible accessible focus/validation, native semantics, and a primary CTA. No copied business workflow.

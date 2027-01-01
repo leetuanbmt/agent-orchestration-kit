@@ -37,7 +37,7 @@ const I18N = {
     actionsEnabled: 'Actions enabled · start with --read-only to turn them off',
     actionRework: 'Rework', actionBlock: 'Block', submitReview: 'Submit review', actionRun: 'Run',
     actionFeedback: 'Feedback (optional)', freshSession: 'Start a fresh provider session', effectHeld: 'External effect is held. Human reconciliation must establish NOT_APPLIED before resuming.', cancelTask: 'Cancel task', cancelReason: 'Reason (required)',
-    confirmCancel: 'Confirm cancel', actionNotes: 'Notes (required)', actionSuccess: 'Request accepted.',
+    confirmCancel: 'Confirm cancel', actionNotes: 'Notes (required)', notesPlaceholder:'What did you verify, and why this decision?', feedbackPlaceholder:'Optional context for the next attempt', reasonPlaceholder:'Why is this task being cancelled?', actionSuccess: 'Request accepted.',
     actionError: 'Request failed.',
 
     workflow: 'Workflow', workflowTitle: '{id} · {objective}', workflowProgress: '{done} of {total} steps done',
@@ -130,6 +130,7 @@ const I18N = {
     accountsHint: 'Accounts are added and logged in by a person in a terminal:'
   },
   vi: {
+    notesPlaceholder:'Bạn đã xác minh điều gì, và vì sao chọn quyết định này?', feedbackPlaceholder:'Ngữ cảnh bổ sung cho lần thực hiện tiếp theo', reasonPlaceholder:'Vì sao cần hủy tác vụ này?',
     inspectorEvidence:'Bằng chứng', inspectorActivity:'Hoạt động', inspectorDecision:'Quyết định', inspectorTabs:'Chế độ tác vụ', inspectorNoAction:'Không có quyết định cục bộ khả dụng cho tác vụ này. Kiểm tra bằng chứng và sử dụng máy thực thi được cấp quyền nếu cần thao tác.', inspectorDecisionHint:'Kiểm tra bằng chứng và đúng checkout trước khi gửi quyết định.', inbox:'Hộp việc', inboxSubtitle:'Duyệt kết quả và xử lý công việc bị gián đoạn', inboxHeading:'Cần bạn xử lý', inboxAll:'Tất cả', inboxReview:'Chờ duyệt', inboxAction:'Can thiệp', inboxCount:'{n} mục', inboxEmpty:'Không có việc đang chờ trong phạm vi này.', inboxFiltered:'Không có việc thuộc nhóm này.', inboxSelect:'Kiểm tra tác vụ', inboxSelectHint:'Chọn một mục để xem đúng checkout, bằng chứng xác minh và bước tiếp theo. Quyết định của bạn gắn với tác vụ đã ghi nhận.', inboxFirst:'Kiểm tra mục đầu tiên', inboxShowTasks:'Xem mọi tác vụ', inboxInspector:'Chi tiết tác vụ', inboxFilterLabel:'Lọc việc cần xử lý', inboxCleared:'Mục này không còn trong hàng chờ. Chi tiết tác vụ vẫn hiển thị tại đây.',
     workflows:'Quy trình', workflowsSubtitle:'Theo dõi các bước và quyết định liên quan giữa các dự án',
     workflowHint:'Quy trình do planner tạo trong registry cục bộ; tác vụ riêng nằm ở Tác vụ.',
@@ -1401,10 +1402,11 @@ function taskActions(task) {
     }
   }
   function area(form, name, label, required, max) {
-    const field = el('textarea'); field.name = name; field.id = 'action-' + name;
+    const field = el('textarea',undefined,'action-input'); field.name = name; field.id = 'action-' + name;
     field.required = required; field.maxLength = max; field.rows = 3;
+    field.placeholder=tr({notes:'notesPlaceholder',feedback:'feedbackPlaceholder',reason:'reasonPlaceholder'}[name]);
     field.value = draft[name] || ''; field.oninput = ()=>{draft[name]=field.value;};
-    const caption = el('label', tr(label)); caption.htmlFor = field.id;
+    const caption = el('label', tr(label),'action-input-label'); caption.htmlFor = field.id;
     form.append(caption, field); return field;
   }
   function form(action, label, fields) {
@@ -1449,13 +1451,15 @@ function taskActions(task) {
     });
   }
   if (task.state === 'REVIEW') {
-    controls.append(el('p', tr('readDiff')));
+    controls.append(el('p', tr('readDiff'),'action-help'));
     form('review', 'submitReview', node => {
-      const radios = el('fieldset'); radios.append(el('legend', tr('reviewDecision')));
+      const radios = el('fieldset',undefined,'decision-options'); radios.append(el('legend', tr('reviewDecision')));
+      const segments=el('div',undefined,'decision-segments'); radios.append(segments);
       for (const [value, label] of [['approve', 'approve'], ['rework', 'actionRework'], ['block', 'actionBlock']]) {
-        const caption = el('label'), input = el('input');
+        const caption = el('label',undefined,'decision-option'), input = el('input');
         input.type = 'radio'; input.name = 'decision'; input.value = value; input.required = true;
-        caption.append(input, el('span', tr(label))); input.checked=draft.decision===value; input.onchange=()=>{if(input.checked)draft.decision=value;}; radios.append(caption);
+        const mark=el('span',undefined,'decision-mark');attr(mark,'aria-hidden','true');
+        caption.append(input, el('span', tr(label),'decision-text'),mark); input.checked=draft.decision===value; input.onchange=()=>{if(input.checked)draft.decision=value;}; segments.append(caption);
       }
       node.append(radios);
       const notes = area(node, 'notes', 'actionNotes', true, 4000);
@@ -1469,7 +1473,7 @@ function taskActions(task) {
       controls.append(el('p', tr('effectHeld'), 'action-warning'));
     } else form('resume', 'resume', node => {
       const feedback = area(node, 'feedback', 'actionFeedback', false, 4000);
-      const caption = el('label'), fresh = el('input');
+      const caption = el('label',undefined,'form-check-option'), fresh = el('input');
       fresh.type = 'checkbox'; fresh.checked = draft.freshSession === true;
       fresh.onchange = () => { draft.freshSession = fresh.checked; };
       caption.append(fresh, el('span', tr('freshSession'))); node.append(caption);
@@ -1611,7 +1615,7 @@ function groupInspector(body, task, actions) {
     summary.append(el('strong',count?tr('evidenceCount',{passed:pass,total:count}):tr('noEvidence')));
     const scope=task.scope_violations?.length || 0;
     summary.append(el('span',scope?`${tr('scope_violations')}: ${scope}`:tr('scopeClear')));
-    panes.decision.prepend(hint,summary);
+    if(task.state==='REVIEW') panes.decision.prepend(summary); else panes.decision.prepend(hint,summary);
   } else panes.decision.append(el('p',tr('inspectorNoAction'),'decision-hint'));
   // Group the existing evidence elements into content and supporting metadata.
   // No extra data fetch, action or task workflow is introduced.

@@ -61,6 +61,21 @@ const scenarios = {
     await page.screenshot({path:cfg.shots+'/inbox-activity-dark.png'});
     await decision();
     check('decision navigation reveals actual notes without submitting',await notes().isVisible());
+    const styled=await page.locator('.task-actions .decision-option').evaluateAll(nodes=>nodes.map(n=>({
+      height:n.getBoundingClientRect().height, radius:parseFloat(getComputedStyle(n).borderRadius),
+      radio:n.querySelector('input')?.type,
+    })));
+    check('actual decision choices are accessible filled control targets, not tiny raw radios',
+      styled.length===3 && styled.every(s=>s.height>=44 && s.radius>=8 && s.radio==='radio'),JSON.stringify(styled));
+    check('actual notes keeps its label, filled padding and required validation',
+      await notes().evaluate(n=>n.required && parseFloat(getComputedStyle(n).paddingLeft)>=12 && n.placeholder.length>0));
+    const approve = page.locator('.task-actions').getByLabel('Approve',{exact:true});
+    const rework = page.locator('.task-actions').getByLabel('Rework',{exact:true});
+    await approve.check();
+    await approve.press('ArrowRight');
+    check('segmented decision retains native radio keyboard semantics',await rework.isChecked() && !await approve.isChecked());
+    await rework.press('ArrowLeft');
+    check('selection remains exclusive',await approve.isChecked() && !await rework.isChecked());
     await page.screenshot({path:cfg.shots+'/inbox-decision-dark.png'});
     await pane('evidence').click();
     if (cfg.axe) {
@@ -73,6 +88,7 @@ const scenarios = {
     check('keyboard selects next evidence without closing', await rev2.getAttribute('aria-current')==='true');
     // Task-specific draft must not bleed into another approval.
     await decision();
+    check('visual radio selection does not bleed across tasks',!await page.locator('.task-actions').getByLabel('Approve',{exact:true}).isChecked());
     await page.locator('.task-actions').getByLabel('Notes (required)',{exact:true}).fill('Reviewed independent fixture evidence.');
     await rev1.click();
     await decision();
@@ -95,6 +111,7 @@ const scenarios = {
     await page.waitForFunction(()=>document.getElementById('drawer').getAttribute('role')==='dialog');
     check('mobile uses accessible modal and exact task', await page.locator('#drawer').getAttribute('aria-modal')==='true' && (await page.locator('.drawer-checkout').innerText()).includes(cfg.secondRoot));
     check('no horizontal scroll',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.locator('.task-actions').getByLabel('Approve',{exact:true}).check();
     await page.screenshot({path:cfg.shots+'/inbox-decision-phone.png'});
     await pane('evidence').click();
     await page.screenshot({path:cfg.shots+'/inbox-review-phone.png'});
